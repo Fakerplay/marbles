@@ -1,0 +1,316 @@
+{
+ "task": "t5-compat",
+ "sourceCommit": "1edad26",
+ "command": "python3 build.py --release",
+ "environment": "Chromium (Playwright), headless, SwiftShader software rendering, 2 cores; no GPU, no other engine",
+ "release": {
+  "bundle": "app.4d67c61c.js",
+  "bundleBytes": 777198,
+  "indexHtmlBytes": 19393,
+  "wwwBytes": 4858598,
+  "zipBytes": 4210870,
+  "zipSha256": "300521863f2ee390ece31446ff9795901ebb4f77c8ed3d4c9e0e96c94e17aa64",
+  "bundleSha256": "dd504050534a303159815c8bdac51e85448f3a07e81448e9cdafa91cc5ced30e"
+ },
+ "suites": {
+  "q_compat": [
+   {
+    "rc": 0,
+    "seconds": 21,
+    "lastLine": "q_compat: ALL PASS (run before the chain, build app.2aa324a3.js)",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 21,
+    "lastLine": "q_compat: ALL PASS (run before the chain, build app.2aa324a3.js)",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 20,
+    "lastLine": "q_compat: ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_release": [
+   {
+    "rc": 0,
+    "seconds": 72,
+    "lastLine": "q_release: ALL PASS (16 checks)",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 74,
+    "lastLine": "q_release: ALL PASS (16 checks)",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 72,
+    "lastLine": "q_release: ALL PASS (16 checks)",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 74,
+    "lastLine": "q_release: ALL PASS (16 checks)",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 82,
+    "lastLine": "q_release: ALL PASS (16 checks)",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "t_flow_desk": [
+   {
+    "rc": 0,
+    "seconds": 23,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 23,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "t_flow_phone": [
+   {
+    "rc": 0,
+    "seconds": 8,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 8,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_quality": [
+   {
+    "rc": 1,
+    "seconds": 176,
+    "lastLine": "q_quality: 2 FAILED of 123",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 160,
+    "lastLine": "playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 176,
+    "lastLine": "q_quality: 2 FAILED of 123",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 160,
+    "lastLine": "playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 194,
+    "lastLine": "q_quality: ALL PASS (123 checks)",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_load": [
+   {
+    "rc": 0,
+    "seconds": 51,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 51,
+    "lastLine": "ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_text": [
+   {
+    "rc": 1,
+    "seconds": 39,
+    "lastLine": "",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 36,
+    "lastLine": "q_text: FAILED",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 39,
+    "lastLine": "",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 1,
+    "seconds": 36,
+    "lastLine": "q_text: FAILED",
+    "listedIn": "chain.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 38,
+    "lastLine": "q_text: ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_games": [
+   {
+    "rc": 0,
+    "seconds": 18,
+    "lastLine": "q_games: ALL PASS (19 checks)",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 18,
+    "lastLine": "q_games: ALL PASS (19 checks)",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_edge": [
+   {
+    "rc": 0,
+    "seconds": 44,
+    "lastLine": "q_edge: ALL PASS (46 checks)",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 44,
+    "lastLine": "q_edge: ALL PASS (46 checks)",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "q_perf": [
+   {
+    "rc": 0,
+    "seconds": 11,
+    "lastLine": "q_perf: ALL PASS",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 11,
+    "lastLine": "q_perf: ALL PASS",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "t_misc": [
+   {
+    "rc": 0,
+    "seconds": 113,
+    "lastLine": "reduced motion: ghost none / Drag sideways to aim, pull down, then let go | tray 2 flying 0 []",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 113,
+    "lastLine": "reduced motion: ghost none / Drag sideways to aim, pull down, then let go | tray 2 flying 0 []",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "t_vis": [
+   {
+    "rc": 0,
+    "seconds": 149,
+    "lastLine": "[]",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 149,
+    "lastLine": "[]",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "t_real": [
+   {
+    "rc": 0,
+    "seconds": 30,
+    "lastLine": "geometries before/after 8 new games 19 19 stuck 0 errors [] state aim timers 0",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 30,
+    "lastLine": "geometries before/after 8 new games 19 19 stuck 0 errors [] state aim timers 0",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "browser_realtime": [
+   {
+    "rc": 0,
+    "seconds": 158,
+    "lastLine": "browser_realtime: all passed",
+    "listedIn": "chain_build_082bc3ff.txt"
+   },
+   {
+    "rc": 0,
+    "seconds": 158,
+    "lastLine": "browser_realtime: all passed",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "shots": [
+   {
+    "rc": 0,
+    "seconds": 33,
+    "lastLine": "",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "netload_high": [
+   {
+    "rc": 0,
+    "seconds": 17,
+    "lastLine": "",
+    "listedIn": "chain.txt"
+   }
+  ],
+  "netload_low_phone": [
+   {
+    "rc": 0,
+    "seconds": 8,
+    "lastLine": "",
+    "listedIn": "chain.txt"
+   }
+  ]
+ },
+ "highPictures": {
+  "cmp_baseline": [
+   "picture                    mean abs      p99      max  note",
+   "1_start_1280x720              1.954     10.0       42  ",
+   "2_aim_1280x720                1.367      6.0       38  ",
+   "3_ring_1280x720               2.033     10.0       39  ",
+   "4_aim_390x844                 4.461     28.0      131  B resampled from 780x1688 to 682x1477",
+   "contact sheets in perf/shots/final/high_vs_baseline"
+  ],
+  "cmp_t2ref": [
+   "picture                    mean abs      p99      max  note",
+   "1_start_1280x720              1.954     10.0       42  ",
+   "2_aim_1280x720                1.367      6.0       38  ",
+   "3_ring_1280x720               2.033     10.0       39  ",
+   "4_aim_390x844                 1.976      9.0       61  ",
+   "contact sheets in perf/shots/final/high_vs_t2ref"
+  ]
+ },
+ "note": "Suite entries list every run in order; see the t5 report for which build each run used. Frame rates are not measured on this machine."
+}

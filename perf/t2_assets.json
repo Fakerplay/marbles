@@ -1,0 +1,202 @@
+{
+ "sets": {
+  "full": {
+   "files": {
+    "dirtD": {
+     "url": "full/dirt_diff.webp",
+     "bytes": 1092550,
+     "size": 2048,
+     "quality": 80
+    },
+    "dirtN": {
+     "url": "full/dirt_nor.webp",
+     "bytes": 874962,
+     "size": 2048,
+     "quality": 66,
+     "normalMeanDeg": 4.093,
+     "normalP99Deg": 13.449
+    },
+    "dirtA": {
+     "url": "full/dirt_arm.webp",
+     "bytes": 26642,
+     "size": 1024,
+     "quality": 72
+    },
+    "grassD": {
+     "url": "full/grass_diff.webp",
+     "bytes": 228418,
+     "size": 1024,
+     "quality": 62
+    },
+    "grassN": {
+     "url": "full/grass_nor.webp",
+     "bytes": 81822,
+     "size": 512,
+     "quality": 72,
+     "normalMeanDeg": 8.777,
+     "normalP99Deg": 26.34
+    },
+    "grassA": {
+     "url": "full/grass_arm.webp",
+     "bytes": 37364,
+     "size": 512,
+     "quality": 62
+    },
+    "skinD": {
+     "url": "full/skin_diff.webp",
+     "bytes": 17090,
+     "size": 1024,
+     "quality": 80
+    },
+    "skinN": {
+     "url": "full/skin_nor.webp",
+     "bytes": 9118,
+     "size": 1024,
+     "quality": 88,
+     "normalMeanDeg": 0.2,
+     "normalP99Deg": 2.664
+    },
+    "skinR": {
+     "url": "full/skin_rough.webp",
+     "bytes": 12792,
+     "size": 1024,
+     "quality": 72
+    }
+   },
+   "sky": {
+    "energyRatio": 1.0014404278360753,
+    "tonemappedMeanRelError": 0.014398741334207342,
+    "tonemappedMeanOfRelError": 0.04125949221617656,
+    "display8MeanAbs": 1.927850564320882,
+    "display8P99": 11.0,
+    "display8Max": 89.0,
+    "skyHalfDisplay8P999": 32.0,
+    "smoothSkyShare": 0.32325124740600586,
+    "smoothSkyLowpassErrP999": 1.3192862494944708,
+    "smoothSkyLowpassErrMax": 1.7561296802867559,
+    "peakSource": 40.125,
+    "peakDecoded": 43.71328821614066,
+    "peakRatio": 1.0894277437044402,
+    "sunSource": [
+     1761,
+     377
+    ],
+    "sunDecoded": [
+     1753,
+     384
+    ],
+    "k": 5.45,
+    "baseBytes": 482396,
+    "gainBytes": 4144,
+    "quality": 91
+   },
+   "textures": 2380758,
+   "skyBytes": 486540,
+   "hand": 300324,
+   "bytes": 3167622,
+   "gpuBytes": 92274685
+  },
+  "half": {
+   "files": {
+    "dirtD": {
+     "url": "half/dirt_diff.webp",
+     "bytes": 152622,
+     "size": 1024,
+     "quality": 74
+    },
+    "dirtN": {
+     "url": "half/dirt_nor.webp",
+     "bytes": 269578,
+     "size": 1024,
+     "quality": 78,
+     "normalMeanDeg": 4.359,
+     "normalP99Deg": 14.534
+    },
+    "dirtA": {
+     "url": "half/dirt_arm.webp",
+     "bytes": 6318,
+     "size": 512,
+     "quality": 72
+    },
+    "grassD": {
+     "url": "half/grass_diff.webp",
+     "bytes": 82506,
+     "size": 512,
+     "quality": 80
+    },
+    "grassN": {
+     "url": "half/grass_nor.webp",
+     "bytes": 22468,
+     "size": 256,
+     "quality": 84,
+     "normalMeanDeg": 6.598,
+     "normalP99Deg": 20.451
+    },
+    "grassA": {
+     "url": "half/grass_arm.webp",
+     "bytes": 11588,
+     "size": 256,
+     "quality": 78
+    },
+    "skinD": {
+     "url": "half/skin_diff.webp",
+     "bytes": 6676,
+     "size": 512,
+     "quality": 80
+    },
+    "skinN": {
+     "url": "half/skin_nor.webp",
+     "bytes": 2438,
+     "size": 512,
+     "quality": 88,
+     "normalMeanDeg": 0.217,
+     "normalP99Deg": 2.899
+    },
+    "skinR": {
+     "url": "half/skin_rough.webp",
+     "bytes": 4622,
+     "size": 512,
+     "quality": 72
+    }
+   },
+   "sky": {
+    "energyRatio": 1.0011810972010415,
+    "tonemappedMeanRelError": 0.018487756136921826,
+    "tonemappedMeanOfRelError": 0.052109417687196666,
+    "display8MeanAbs": 2.2437572479248047,
+    "display8P99": 13.0,
+    "display8Max": 79.0,
+    "skyHalfDisplay8P999": 34.0,
+    "smoothSkyShare": 0.2949180603027344,
+    "smoothSkyLowpassErrP999": 1.3001282128909584,
+    "smoothSkyLowpassErrMax": 1.8270885081093389,
+    "peakSource": 40.125,
+    "peakDecoded": 43.32433162275827,
+    "peakRatio": 1.0797341214394585,
+    "sunSource": [
+     879,
+     189
+    ],
+    "sunDecoded": [
+     884,
+     196
+    ],
+    "k": 5.45,
+    "baseBytes": 102926,
+    "gainBytes": 1493,
+    "quality": 88
+   },
+   "textures": 558816,
+   "skyBytes": 104419,
+   "hand": 300324,
+   "bytes": 963559,
+   "gpuBytes": 23068669
+  }
+ },
+ "hand": {
+  "bytes": 300324,
+  "maxPositionErrorMm": 0.0033974647521972656,
+  "maxNormalErrorDeg": 0.02797645330429077
+ },
+ "failed": []
+}

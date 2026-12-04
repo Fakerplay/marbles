@@ -5,6 +5,7 @@
   "description": "Build tooling for the Marbles static site (python3 build.py --release)",
   "license": "UNLICENSED",
   "dependencies": {
+    "@supabase/realtime-js": "2.120.0",
     "three": "0.160.0"
   },
   "devDependencies": {

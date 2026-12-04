@@ -58,3 +58,15 @@ Section 5's suites beyond `q_edge.py` and `q_quality.py`; case 7; the 844x390 pa
 4. Defects: number, severity (blocks play, wrong but playable, cosmetic), exact steps, expected, seen, evidence path. Suspected cause only if you saw it.
 5. Changed checks: justified or weakened, one line each.
 6. What could not be tested here and what the user should try first on the Mac and with a real Supabase project (a short ordered list with what to send back: the readout's `Copy report` on High, Auto and Medium after 60 s; a two-device game).
+
+
+---
+
+## Appendix (added by the dispatcher after r3-online)
+- Release under test: `/home/claude/marbles_src/release/marbles-site.zip`, sha256 `01951ca61372c468ddcc84ca3ad5f23ccfb86de2baef5f4c66a07cc055a59a87`, 4,244,868 B, from master `0634c17`. Main bundle `app.bec5392b.js`; split chunks `net.NRMNR7UB.js`, `net_supabase.6NJCVGHD.js`, `chunk.73S35ZUP.js` (106 B, preloaded). `online.json` points at the live Supabase project (public URL + publishable key, aimHz 4).
+- Dispatcher rulings: N4 aim-follow (0.02 rad within 500 ms) is judged on real devices; on this machine report the message arrival time and the frame time separately. N6 is judged on online play's own share (14.1 KB against cefa71a); report the total growth against 6095035 (17.6 KB) as a note.
+- Checks r3 changed (judge each: legitimate or weakened): check_release.py (chunks, online.json, new chunk checks, first-load bytes, referenced-file rule), q_release.py (expected requests include the 106 B chunk), urlscan.py (three INERT strings from @supabase/realtime-js), q_text.py (online cards, data-raw codes and links, polling waits), new q_online.py (1.2 s pause before aiming).
+- Ran on the final bundle by r3: check_release, q_release, q_games, t_misc, q_online. Ran one edit earlier (only the online aim ease differs): run_all, q_quality, q_text, q_compat, q_edge, q_load, t_flow x2, net tests. Not run by anyone in round 2: q_perf, t_vis, t_real, browser_realtime, q_look, measure.py, sub-folder serving.
+- Never exercised end to end: typing a room code to join; Reconnecting / Connection lost / Try again in a live session; sync catch-up with a shot in flight; page hidden mid-shot; correction glide. Prioritise the first three through the local relay (tools/net/relay.mjs, which can drop a client).
+- Live Supabase: one short headless game passed for r3. You may play ONE more short game through the real project; keep traffic small; change no project setting.
+- Machine: two cores, software rendering, ONE browser job at a time. Budget about 45 minutes.

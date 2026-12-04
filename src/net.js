@@ -13,6 +13,7 @@ export const T={
   resultWait:5000,       // the watcher waits this long after its own rest for the shooter's result
   holdMax:15000,         // a result that arrived mid-simulation is applied at the latest after this long (the game never called rested)
   reconnect:[1000,2000,4000,8000],reconnectFor:60000,      // own socket closed: retry delays (last one repeats) and when to give up
+  roomRate:8,            // messages a second in one room, both directions together: aim messages give way so that shot, result, acks and a ping still fit
   joinTimeout:10000,     // a transport join that has not settled after this long counts as failed
 };
 export const LIM={xy:1900,size:4096,name:24};   // physics bounds (mm), largest message (bytes of JSON), longest name
@@ -139,7 +140,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
   let conn='off';          // off | connecting | open | closed (reconnecting) | lost | full | left
   let everOpen=false,joinGen=0,dead=false;
   let members=[];          // presence, ordered by (t0,pid)
-  let heard=0,peerBye=false,awaySince=null,wasAway=false;
+  let heard=0,peerBye=false,awaySince=null,wasAway=false,gotPresence=false;
   let n=0;                 // own message counter; starts from the clock so that a reloaded tab never reuses a number
   const pend=new Map();    // reliable messages not yet acknowledged: i -> {m,tries,next}
   const seen=new Map();    // reliable messages already handled: 'from:i' -> true (bounded)
@@ -153,6 +154,8 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
   let asking=false,helloN=0,helloNext=0,helloLast=-1e9,helloNull=new Set();
   let lastPing=0,reconn=null,tickId=null;
   let aimSent=null,aimSentAt=-1e9,aimNext=null,aimTimer=null;
+  const traffic=[];        // times of the messages of the last second, sent and received
+  const tally=()=>{const t=now();traffic.push(t);while(traffic.length&&t-traffic[0]>=1000)traffic.shift()};
   let corrections=0,sent=0,received=0,lastError=null,lastStatus='off',lastAway=-1,lastPeerName=null;
 
   const haveOf=()=>S?{g:S.g,t:S.t,k:S.k,h,a:S.by===S.sh?1:0}:null;
@@ -167,7 +170,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     if(n===0)n=(Math.floor(now())%1e9)*1000;
     const m={v:PROTO,t,from:me.pid,i:n++,...fields};
     if(RELIABLE[t])pend.set(m.i,{m,tries:0,next:0});
-    if(conn==='open'){try{transport.send(m);sent++}catch(e){lastError='send: '+(e&&e.message)}
+    if(conn==='open'){try{transport.send(m);sent++;tally()}catch(e){lastError='send: '+(e&&e.message)}
       if(RELIABLE[t]){const p=pend.get(m.i);p.tries=1;p.next=now()+T.resend}}
     return m.i;
   }
@@ -193,7 +196,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     if(conn==='open'&&S&&seat>=0){
       const away=peerAway();
       if(away&&awaySince===null)awaySince=now();
-      if(!away&&awaySince!==null){awaySince=null;if(wasAway){settled=false;ask(true)}}   // the peer is back: compare notes
+      if(!away&&awaySince!==null){awaySince=null;if(wasAway){settled=false;asking=true;helloNext=now()+T.helloGap}}   // the peer is back: compare notes (its own hello usually comes first)
       wasAway=away;
     }else if(conn==='open'){awaySince=null;wasAway=false}
     const s=statusNow(),a=s==='peer-away'?awayS():0,pn=S&&seat>=0?S.names[1-seat]:null;
@@ -236,7 +239,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
   function onMessage(msg){
     if(dead)return;
     const m=validate(msg);if(!m||m.from===me.pid)return;
-    received++;
+    received++;if(S&&seat>=0&&S.seats.indexOf(m.from)>=0)tally();
     const p=peerPid();if(p&&m.from===p){heard=now();if(m.t!=='bye')peerBye=false}
     if(m.t==='ack'){if(m.to===me.pid){const q=pend.get(m.a);if(q){pend.delete(m.a);if(m.a===startI)tentative=false;if(p&&m.from===p&&(q.m.t==='sync'||q.m.t==='start'||q.m.t==='result')&&q.m.S&&hashOf(q.m.S)===h)settled=true}}refresh();return}
     if(RELIABLE[m.t]){
@@ -255,7 +258,8 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
         if(!S||seat<0){if(m.have===null)helloNull.add(m.from);return true}
         if(fromPeer){
           const c=m.have?cmpHave(haveOf(),m.have):1;
-          if(c<0)ask(tentative);else{if(c===0&&m.have){settled=true;asking=false}sendSync(m.from)}
+          if(c<0)ask(tentative);else if(c===0&&m.have&&!flying){settled=true;asking=false;raw('ping',{have:haveOf()})}   // same snapshot, nothing in flight: a ping says so
+          else{if(c===0&&m.have){settled=true;asking=false}sendSync(m.from)}
           if(m.have&&m.have.g===S.g)tentative=false;
         }else if(!present(p)||peerBye||now()-heard>T.vacant){            // a stranger takes the vacant seat
           const seats=[...S.seats],names=[...S.names],mem=members.find(x=>x.pid===m.from);
@@ -343,14 +347,14 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     }
     if(conn==='open'){
       for(const[i,q]of pend){if(t<q.next)continue;if(q.tries>=T.tries){pend.delete(i);continue}
-        try{transport.send(q.m);sent++}catch(e){}q.tries++;q.next=t+T.resend}
+        try{transport.send(q.m);sent++;tally()}catch(e){}q.tries++;q.next=t+T.resend}
       if(S&&seat>=0&&t-lastPing>=T.ping){lastPing=t;raw('ping',{have:haveOf()})}
       if((!S||seat<0||asking)&&members.length>1&&t>=helloNext){
         if(!S&&members[0].pid===me.pid&&(helloN>=T.helloFast||members.every(x=>x.pid===me.pid||helloNull.has(x.pid))))hostStart(null);
         else{helloLast=t;raw('hello',{have:haveOf()});helloN++;helloNext=t+(helloN<T.helloFast?T.helloGap:helloN===T.helloFast?T.helloGap:T.helloSlow)}
       }
       if(!S&&members.length>1&&members[0].pid===me.pid&&helloN>0&&members.every(x=>x.pid===me.pid||helloNull.has(x.pid)))hostStart(null);
-      if(own&&t-ownAt>=T.resultWait){if(peerAway())finishTurn(own,null);else{ownAt=t;ask(true)}}
+      if(own&&t-ownAt>=T.resultWait){if(gotPresence&&peerAway())finishTurn(own,null);else{ownAt=t;ask(true)}}
       if(held&&t-heldAt>=T.holdMax){const N=held;finishTurn(N,null)}
     }
     refresh();
@@ -373,7 +377,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     return Promise.resolve(pr).then(()=>{
       if(done||gen!==joinGen||dead)return false;done=true;clock.clearTimeout(to);
       const first=!everOpen;conn='open';everOpen=true;reconn=null;heard=now();peerBye=false;lastPing=now();
-      helloN=0;helloNext=now();helloNull=new Set();asking=!!S;settled=false;
+      helloN=0;helloNext=now();helloNull=new Set();asking=!!S;settled=false;gotPresence=false;if(own)ownAt=now();if(held)heldAt=now();
       for(const q of pend.values()){q.tries=Math.min(q.tries,T.tries-3);q.next=now()}
       if(first&&S)emit('sync',{S,flying:null,reason:'restore'});
       refresh();return true;
@@ -385,6 +389,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     if(dead||!Array.isArray(list))return;
     members=list.filter(x=>x&&HEX.test(x.pid)&&fin(x.t0)).map(x=>({pid:x.pid,t0:x.t0,name:typeof x.name==='string'?x.name.slice(0,LIM.name):''}))
       .sort((a,b)=>a.t0-b.t0||(a.pid<b.pid?-1:a.pid>b.pid?1:0));
+    gotPresence=true;
     const p=peerPid();if(p&&present(p)&&awaySince!==null&&!peerBye&&now()-heard>T.peerSilent)heard=now()-T.peerSilent+T.ping+T.tick*2;   // back in the room: allow one ping interval
     refresh();
   });
@@ -422,6 +427,8 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
       const gap=1000/cfg.aimHz,flush=()=>{
         aimTimer=null;const v=aimNext;aimNext=null;
         if(!v||!S||S.cur!==seat||flying||conn!=='open'||(aimSent&&aimSent.k===S.k&&aimSent.yaw===v.yaw&&aimSent.cock===v.cock))return;
+        const t=now();while(traffic.length&&t-traffic[0]>=1000)traffic.shift();
+        if(traffic.length>=T.roomRate-3){aimNext=v;aimTimer=clock.setTimeout(flush,traffic[0]+1001-t);return}   // the room is busy: this aim waits
         aimSent={k:S.k,yaw:v.yaw,cock:v.cock};aimSentAt=now();raw('aim',{k:S.k,yaw:v.yaw,cock:v.cock});
       };
       if(aimTimer!==null)return true;

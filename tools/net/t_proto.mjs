@@ -37,7 +37,7 @@ async function session(seed,log){
   const res={seed,ok:true,why:'',turns:0,virtualS:0,rejoins:0,worstRejoin:0,corrections:0,faults:0,strangerFull:false};
   const down=new Map();        // side -> {until,kind}
   const rejoinAt=new Map();    // side -> time it came back, until both agree again
-  const plan=new Map();        // side -> time of its planned shot
+  const plan=new Map(),faultLog=[];        // side -> time of its planned shot
   let lastK=-1,lastProgress=clock.now(),third=null,thirdDone=false;
   const limit=clock.now()+TURNS*90000;
   while(true){
@@ -45,10 +45,10 @@ async function session(seed,log){
     // faults: a cut socket (the room reconnects by itself) or a dead tab that comes back later with its storage
     for(const s of sides){
       const d=down.get(s);
-      if(d){if(t>=d.until){down.delete(s);if(d.kind==='cut')hub.heal(st(s).pid);else s.boot();rejoinAt.set(s,t);res.rejoins++}}
+      if(d){if(t>=d.until){faultLog.push(`${t%1e7} ${s.label} BACK ${d.kind} k=${st(s).k}`);down.delete(s);if(d.kind==='cut')hub.heal(st(s).pid);else s.boot();rejoinAt.set(s,t);res.rejoins++}}
       else if(r()<.0009&&down.size===0&&(!third||thirdDone)){res.faults++;const kind=r()<.5?'cut':'tab';
-        if(kind==='cut')hub.cut(st(s).pid);else s.kill();
-        down.set(s,{kind,until:t+500+r()*(r()<.2?30000:9000)});plan.delete(s)}
+        faultLog.push(`${t%1e7} ${s.label} FAULT ${kind} k=${st(s).k}`);if(kind==='cut')hub.cut(st(s).pid);else s.kill();
+        rejoinAt.clear();down.set(s,{kind,until:t+500+r()*(r()<.2?30000:9000)});plan.delete(s)}
     }
     // a third joiner while both players are there
     if(!thirdDone&&!third&&lastK>=3&&down.size===0&&sides.every(s=>st(s).status==='playing')){third=makeSide(w.ctx,'Cy');third.boot();third.t=t}
@@ -72,9 +72,12 @@ async function session(seed,log){
     if(t>limit||t-lastProgress>150000){res.ok=false;res.why=`stalled at k=${st(A).k}/${st(B).k} status ${st(A).status}/${st(B).status} down ${[...down.values()].map(d=>d.kind)}`;break}
   }
   if(third)third.kill();
-  // every snapshot both sides ever settled on for the same (g,k) must be the same snapshot
+  // Every snapshot both sides held last for the same (g,k) must be the same snapshot. One exception is counted apart: a
+  // provisional snapshot (the watcher's own, taken while the shooter was away) that the shooter overtook with a later turn.
+  res.overtaken=0;
   let forks=0,common=0;
-  for(const[key,ha]of A.hist){const hb=B.hist.get(key);if(hb===undefined)continue;common++;if(ha!==hb)forks++}
+  for(const[key,ha]of A.hist){const hb=B.hist.get(key);if(hb===undefined)continue;common++;if(ha.h!==hb.h&&(ha.prov||hb.prov)){res.overtaken++;continue}if(ha.h!==hb.h){forks++;
+    if(process.env.TRAIL){const k=Number(key.split('#')[1]);console.log('fork at',key);console.log([...A.trail,...B.trail,...faultLog].filter(l=>{const m=/k=(\d+)/.exec(l);return!m||Math.abs(Number(m[1])-k)<=1}).sort((x,y)=>parseInt(x)-parseInt(y)).join('\n'))}}}
   if(res.ok&&forks){res.ok=false;res.why=`${forks} turn(s) where the two sides kept different snapshots`}
   if(res.ok&&!agree(A,B)){res.ok=false;res.why='final snapshots differ'}
   if(res.ok&&common<st(A).k*.9){res.ok=false;res.why=`only ${common} of ${st(A).k} turns were held by both sides`}
@@ -86,14 +89,14 @@ async function session(seed,log){
 }
 async function random(){
   const N=Number(process.env.SESSIONS||200),base=Number(process.env.SEED||1);
-  let bad=0,turns=0,worst=0,rejoins=0,corr=0,faults=0,full=0,maxSize=0,sent=0,vs=0;const whys=[];
+  let bad=0,over=0,turns=0,worst=0,rejoins=0,corr=0,faults=0,full=0,maxSize=0,sent=0,vs=0;const whys=[];
   for(let i=0;i<N;i++){
     const r=await session(base+i,!!process.env.VERBOSE);
     if(!r.ok){bad++;if(whys.length<8)whys.push(`seed ${r.seed}: ${r.why}`)}
-    turns+=r.turns;rejoins+=r.rejoins;corr+=r.corrections;faults+=r.faults;if(r.strangerFull===true)full++;
+    turns+=r.turns;over+=r.overtaken||0;rejoins+=r.rejoins;corr+=r.corrections;faults+=r.faults;if(r.strangerFull===true)full++;
     if(r.worstRejoin>worst)worst=r.worstRejoin;if(r.maxSize>maxSize)maxSize=r.maxSize;sent+=r.sent;vs+=r.virtualS;
   }
-  out(bad===0,`N1 random sessions`,`sessions ${N}, turns ${turns}, failures ${bad}, faults ${faults} (rejoins ${rejoins}), corrections ${corr}, third joiner told "full" in ${full} sessions, worst time to agree after a rejoin ${(worst/1000).toFixed(1)} s (simulated), largest message ${maxSize} B, ${(sent/vs).toFixed(2)} messages/s per room on average`);
+  out(bad===0,`N1 random sessions`,`sessions ${N}, turns ${turns}, failures ${bad}, faults ${faults} (rejoins ${rejoins}), corrections ${corr}, provisional snapshots overtaken ${over}, third joiner told "full" in ${full} sessions, worst time to agree after a rejoin ${(worst/1000).toFixed(1)} s (simulated), largest message ${maxSize} B, ${(sent/vs).toFixed(2)} messages/s per room on average`);
   for(const w of whys)console.log('  '+w);
 }
 

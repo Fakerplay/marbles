@@ -44,8 +44,8 @@ export function toyRest(S,fly,wobble=0,turns=TURNS){
 
 // One player's tab. ctx = {clock, connect() -> transport, code, cfg, rnd, wobble(side) -> 0..3, flight() -> ms, turns}
 export function makeSide(ctx,label,storage=makeStorage()){
-  const side={label,storage,room:null,transport:null,events:[],hist:new Map(),table:null,restId:null,alive:false,counts:{},aims:[],shots:[]};
-  const note=S=>{if(S)side.hist.set(S.g+'#'+S.k,hashOf(S))};
+  const side={label,storage,room:null,transport:null,events:[],hist:new Map(),table:null,restId:null,alive:false,counts:{},aims:[],shots:[],trail:[]};
+  const note=S=>{if(S)side.hist.set(S.g+'#'+S.k,{h:hashOf(S),prov:S.k>0&&S.by!==S.sh})};
   function planRest(fly){
     if(side.restId!==null)ctx.clock.clearTimeout(side.restId);
     const room=side.room;
@@ -62,7 +62,8 @@ export function makeSide(ctx,label,storage=makeStorage()){
     room.on(ev=>{
       if(room!==side.room)return;
       side.events.push(ev);side.counts[ev.type]=(side.counts[ev.type]||0)+1;
-      if(ev.type==='start'||ev.type==='sync'||ev.type==='adopt'){side.table=ev.S;note(ev.S)}
+      if(ev.type==='start'||ev.type==='sync'||ev.type==='adopt'){side.table=ev.S;note(ev.S);side.trail.push(`${ctx.clock.now()%1e7} ${label} ${ev.type}${ev.reason?'/'+ev.reason:''}${ev.provisional?'/prov':''}${ev.corrected?'/corr':''} k=${ev.S.k} cur=${ev.S.cur} by=${ev.S.by} sh=${ev.S.sh} ${hashOf(ev.S)}${ev.flying?' flying':''}`)}
+      if(ev.type==='shot')side.trail.push(`${ctx.clock.now()%1e7} ${label} shot k=${ev.k}`);
       if(ev.type==='sync'&&ev.flying)planRest(ev.flying);
       if(ev.type==='shot'){side.shots.push(ev);planRest({k:room.state.S.k,x:ev.x,y:ev.y,yaw:ev.yaw,c:ev.c})}
       if(ev.type==='aim')side.aims.push({t:ctx.clock.now(),...ev});
@@ -70,9 +71,9 @@ export function makeSide(ctx,label,storage=makeStorage()){
     return room.join(ctx.code);
   };
   // The local player shoots (returns false when the room refuses).
-  side.shoot=(s)=>{const k=side.room.state.k;if(!side.room.shot(s))return false;planRest({k,...s});return true};
+  side.shoot=(s)=>{const k=side.room.state.k;if(!side.room.shot(s))return false;side.trail.push(`${ctx.clock.now()%1e7} ${label} SHOOT k=${k}`);planRest({k,...s});return true};
   // The tab dies without a word (closed, crashed or reloading): the snapshot stays in its storage.
-  side.kill=()=>{if(!side.alive)return;side.alive=false;side.room.halt();try{side.transport.leave()}catch(e){}if(side.restId!==null){ctx.clock.clearTimeout(side.restId);side.restId=null}};
+  side.kill=()=>{if(!side.alive)return;side.trail.push(`${ctx.clock.now()%1e7} ${label} KILLED`);side.alive=false;side.room.halt();try{side.transport.leave()}catch(e){}if(side.restId!==null){ctx.clock.clearTimeout(side.restId);side.restId=null}};
   side.have=()=>{const S=side.room&&side.room.state.S;return S?S.g+'#'+S.k+'#'+hashOf(S):'none'};
   return side;
 }

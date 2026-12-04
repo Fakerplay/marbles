@@ -153,8 +153,9 @@ async function copy(){
   if(!box){box=document.createElement('div');box.id='diagCopy';box.setAttribute('role','dialog');box.setAttribute('aria-label','Performance report');
     const p=box.appendChild(document.createElement('div'));p.textContent='Select the text below and copy it';
     const ta=box.appendChild(document.createElement('textarea'));ta.readOnly=true;ta.setAttribute('aria-label','Performance report');
-    const b=box.appendChild(document.createElement('button'));b.type='button';b.textContent='Close';b.onclick=()=>{box.hidden=true};
-    box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')box.hidden=true});document.body.appendChild(box)}
+    const b=box.appendChild(document.createElement('button'));b.type='button';b.textContent='Close';// closing also gives up the keyboard focus, which would otherwise stay in the hidden text box and swallow the game's keys
+    const shut=()=>{box.hidden=true;if(box.contains(document.activeElement))document.activeElement.blur()};b.onclick=shut;
+    box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')shut()});document.body.appendChild(box)}
   const ta=box.querySelector('textarea');ta.value=t;box.hidden=false;ta.focus();ta.select();
 }
 

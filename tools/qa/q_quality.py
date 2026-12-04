@@ -218,10 +218,12 @@ async def main():
         for W,H,touch in((390,844,True),(844,390,True),(1280,720,False),(2560,1440,False)):
             pg=await open_page(p,W,H,touch=touch,query='?stats=1');await ev(pg,"try{localStorage.clear()}catch(e){}");await ev(pg,HIDE);await step(pg,120)
             await pg.wait_for_timeout(300)   # web fonts
-            # The game's own first toast ends on a 2 s timer that was started on the real clock, before the harness switched to the
-            # virtual one. Let it end first, or it can remove the toast this check is about to show (seen on the release build at
-            # the two phone sizes, where the page is ready sooner).
-            await pg.wait_for_function("!document.getElementById('toast').classList.contains('show')",timeout=10000)
+            # The game's own first toast ("Knock every marble out of the ring") ends on a 2 s timer of its own. If it is still up when
+            # this check shows its toast, that timer removes the check's toast before the rectangles are read (seen on the release
+            # build at the two phone sizes). Let the game's toast end first; the timer may run on the virtual or on the real clock.
+            for _ in range(40):
+                if await ev(pg,"!document.getElementById('toast').classList.contains('show')"):break
+                await step(pg,10);await pg.wait_for_timeout(100)
             # the fullest HUD: both trays full, the longest toast and prompt, the keyboard power bar
             await ev(pg,"""(()=>{for(const[i,n]of[[0,7],[1,6]]){const tr=document.querySelector('#p'+i+' .tray');for(let k=0;k<n;k++)tr.appendChild(document.createElement('i'))}
               document.getElementById('toastT').textContent='+3, but your shooter stopped in the ring';document.getElementById('toast').classList.add('show');

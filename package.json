@@ -1,0 +1,14 @@
+{
+  "name": "marbles-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build tooling for the Marbles static site (python3 build.py --release)",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.1.0",
+    "esbuild": "0.24.0"
+  }
+}

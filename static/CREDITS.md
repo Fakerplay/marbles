@@ -1,0 +1,31 @@
+# Marbles: credits and licences
+
+Marbles is built from the following work by other people. Thank you.
+
+## In the site
+
+**three.js** {{THREE_VERSION}} (3D engine, bundled into `app.<hash>.js`). MIT licence. {{THREE_COPYRIGHT}}. The full licence text is below; the licence comments of the bundled code are in `app.<hash>.js.LEGAL.txt` beside the bundle.
+
+**Inter** (the typeface of the interface, weights 400 and 500, Latin subset, `fonts/inter-400.woff2` and `fonts/inter-500.woff2`). SIL Open Font Licence, version 1.1. {{INTER_COPYRIGHT}}. The files come unchanged from the `@fontsource/inter` package, version {{FONTSOURCE_VERSION}}. The full licence text is below.
+
+**Ground textures and sky** (photo-scanned packed earth and grass, and the high-dynamic-range sky, in `assets/`). From Poly Haven, released under CC0 (public domain dedication).
+
+**Arm and hand mesh** (in `assets/`). Made from the MakeHuman base mesh, released under CC0 (public domain dedication).
+
+{{ASSET_SOURCES}}
+
+## Used to build the site, not part of it
+
+**esbuild** {{ESBUILD_VERSION}} (bundler and minifier). MIT licence.
+
+## Licence text: three.js (MIT)
+
+```
+{{THREE_LICENSE}}
+```
+
+## Licence text: Inter (SIL Open Font Licence 1.1)
+
+```
+{{INTER_LICENSE}}
+```

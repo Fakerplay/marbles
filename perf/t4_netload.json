@@ -1,0 +1,403 @@
+{
+ "tool": "tools/net/netload.py",
+ "url": "http://localhost:8786/",
+ "q": "",
+ "phone": false,
+ "note": "cold load, cache disabled; times until the start card are dominated by software rendering on the build machine",
+ "runs": [
+  {
+   "profile": "unthrottled",
+   "url": "http://localhost:8786/",
+   "viewport": "1280x720 ratio 1",
+   "requests": 17,
+   "totalBytes": 11568665,
+   "totalTransferBytes": 11571924,
+   "assetBytes": 10733003,
+   "nonAssetBytes": 835662,
+   "firstPaintMs": 132,
+   "firstContentfulPaintMs": 132,
+   "lastAssetByteMs": 439,
+   "startCardMs": 2313,
+   "navigation": {
+    "responseStart": 34,
+    "domInteractive": 49,
+    "domContentLoaded": 188
+   },
+   "wallSeconds": 27.6,
+   "compressed": [],
+   "requestedTwice": [],
+   "failed": [],
+   "externalBlocked": [],
+   "messages": [],
+   "files": [
+    {
+     "file": "index.html",
+     "bytes": 18304,
+     "transfer": 18493,
+     "status": 200,
+     "encoding": "",
+     "startMs": 0,
+     "endMs": 36,
+     "failed": null
+    },
+    {
+     "file": "app.2f620c76.js",
+     "bytes": 766557,
+     "transfer": 766753,
+     "status": 200,
+     "encoding": "",
+     "startMs": 43,
+     "endMs": 81,
+     "failed": null
+    },
+    {
+     "file": "fonts/inter-500.woff2",
+     "bytes": 24368,
+     "transfer": 24558,
+     "status": 200,
+     "encoding": "",
+     "startMs": 43,
+     "endMs": 79,
+     "failed": null
+    },
+    {
+     "file": "fonts/inter-400.woff2",
+     "bytes": 23692,
+     "transfer": 23882,
+     "status": 200,
+     "encoding": "",
+     "startMs": 86,
+     "endMs": 123,
+     "failed": null
+    },
+    {
+     "file": "assets/manifest.json",
+     "bytes": 2741,
+     "transfer": 2936,
+     "status": 200,
+     "encoding": "",
+     "startMs": 185,
+     "endMs": 227,
+     "failed": null
+    },
+    {
+     "file": "assets/hand.json",
+     "bytes": 940343,
+     "transfer": 940540,
+     "status": 200,
+     "encoding": "",
+     "startMs": 246,
+     "endMs": 279,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_arm.jpg",
+     "bytes": 98408,
+     "transfer": 98598,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 395,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_diff.jpg",
+     "bytes": 1359667,
+     "transfer": 1359859,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 346,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_nor.jpg",
+     "bytes": 1428491,
+     "transfer": 1428683,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 320,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_arm.jpg",
+     "bytes": 252815,
+     "transfer": 253006,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 400,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_diff.jpg",
+     "bytes": 1319848,
+     "transfer": 1320040,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 349,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_nor.jpg",
+     "bytes": 478533,
+     "transfer": 478724,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 401,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_diff.jpg",
+     "bytes": 206343,
+     "transfer": 206534,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 400,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_nor.jpg",
+     "bytes": 152160,
+     "transfer": 152351,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 417,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_rough.jpg",
+     "bytes": 216728,
+     "transfer": 216919,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 418,
+     "failed": null
+    },
+    {
+     "file": "assets/sky_m.png",
+     "bytes": 4032202,
+     "transfer": 4032393,
+     "status": 200,
+     "encoding": "",
+     "startMs": 247,
+     "endMs": 439,
+     "failed": null
+    },
+    {
+     "file": "assets/sky_e.png",
+     "bytes": 247465,
+     "transfer": 247655,
+     "status": 200,
+     "encoding": "",
+     "startMs": 248,
+     "endMs": 418,
+     "failed": null
+    }
+   ]
+  },
+  {
+   "profile": "4 Mbit/s down, 1 Mbit/s up, 100 ms latency",
+   "url": "http://localhost:8786/",
+   "viewport": "1280x720 ratio 1",
+   "requests": 17,
+   "totalBytes": 11568665,
+   "totalTransferBytes": 11571924,
+   "assetBytes": 10733003,
+   "nonAssetBytes": 835662,
+   "firstPaintMs": 276,
+   "firstContentfulPaintMs": 276,
+   "lastAssetByteMs": 23878,
+   "startCardMs": 26304,
+   "navigation": {
+    "responseStart": 109,
+    "domInteractive": 154,
+    "domContentLoaded": 2121
+   },
+   "wallSeconds": 51.8,
+   "compressed": [],
+   "requestedTwice": [],
+   "failed": [],
+   "externalBlocked": [],
+   "messages": [],
+   "files": [
+    {
+     "file": "index.html",
+     "bytes": 18304,
+     "transfer": 18493,
+     "status": 200,
+     "encoding": "",
+     "startMs": 0,
+     "endMs": 150,
+     "failed": null
+    },
+    {
+     "file": "fonts/inter-500.woff2",
+     "bytes": 24368,
+     "transfer": 24558,
+     "status": 200,
+     "encoding": "",
+     "startMs": 123,
+     "endMs": 357,
+     "failed": null
+    },
+    {
+     "file": "app.2f620c76.js",
+     "bytes": 766557,
+     "transfer": 766753,
+     "status": 200,
+     "encoding": "",
+     "startMs": 124,
+     "endMs": 1894,
+     "failed": null
+    },
+    {
+     "file": "fonts/inter-400.woff2",
+     "bytes": 23692,
+     "transfer": 23882,
+     "status": 200,
+     "encoding": "",
+     "startMs": 244,
+     "endMs": 456,
+     "failed": null
+    },
+    {
+     "file": "assets/manifest.json",
+     "bytes": 2741,
+     "transfer": 2936,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2119,
+     "endMs": 2242,
+     "failed": null
+    },
+    {
+     "file": "assets/hand.json",
+     "bytes": 940343,
+     "transfer": 940540,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2244,
+     "endMs": 13512,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_diff.jpg",
+     "bytes": 1359667,
+     "transfer": 1359859,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2245,
+     "endMs": 17043,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_nor.jpg",
+     "bytes": 1428491,
+     "transfer": 1428683,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2245,
+     "endMs": 17331,
+     "failed": null
+    },
+    {
+     "file": "assets/dirt_arm.jpg",
+     "bytes": 98408,
+     "transfer": 98598,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2246,
+     "endMs": 3540,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_arm.jpg",
+     "bytes": 252815,
+     "transfer": 253006,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2246,
+     "endMs": 6684,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_diff.jpg",
+     "bytes": 1319848,
+     "transfer": 1320040,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2246,
+     "endMs": 16821,
+     "failed": null
+    },
+    {
+     "file": "assets/grass_nor.jpg",
+     "bytes": 478533,
+     "transfer": 478724,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2246,
+     "endMs": 8085,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_diff.jpg",
+     "bytes": 206343,
+     "transfer": 206534,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2246,
+     "endMs": 9252,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_nor.jpg",
+     "bytes": 152160,
+     "transfer": 152351,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2247,
+     "endMs": 10003,
+     "failed": null
+    },
+    {
+     "file": "assets/skin_rough.jpg",
+     "bytes": 216728,
+     "transfer": 216919,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2247,
+     "endMs": 11944,
+     "failed": null
+    },
+    {
+     "file": "assets/sky_e.png",
+     "bytes": 247465,
+     "transfer": 247655,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2247,
+     "endMs": 14779,
+     "failed": null
+    },
+    {
+     "file": "assets/sky_m.png",
+     "bytes": 4032202,
+     "transfer": 4032393,
+     "status": 200,
+     "encoding": "",
+     "startMs": 2247,
+     "endMs": 23878,
+     "failed": null
+    }
+   ]
+  }
+ ]
+}

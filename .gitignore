@@ -1,6 +1,8 @@
 shared/three
 site/
 dist/
+release/
+node_modules/
 /shots/
 src_before_merge/
 __pycache__/

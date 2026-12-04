@@ -1,0 +1,38 @@
+# Optional sample for Apache. The site works without it.
+# To use it, copy this file into the folder you upload, next to index.html. It works in a sub-folder as it is.
+# Each block only takes effect if the server has that module switched on.
+
+# Content types
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType application/json .json
+  AddType image/webp .webp
+  AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+  AddType application/octet-stream .bin
+  AddDefaultCharset utf-8
+</IfModule>
+
+# Compression for the text files (images and fonts are already compressed)
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/javascript application/javascript application/json image/svg+xml text/plain application/octet-stream
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/javascript application/javascript application/json image/svg+xml text/plain application/octet-stream
+</IfModule>
+
+# Caching. Later blocks win over earlier ones.
+<IfModule mod_headers.c>
+  # addresses that change when the content changes: keep for a year
+  <FilesMatch "\.(js|webp|jpg|png|bin|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # icons and the sharing picture are also asked for by their plain names: a day
+  <FilesMatch "^(favicon\.ico|icon\.svg|apple-touch-icon\.png|social\.jpg)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  # the page and the asset list: check with the server on every visit
+  <FilesMatch "^(index\.html|manifest\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

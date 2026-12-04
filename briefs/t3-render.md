@@ -145,3 +145,8 @@ Texture-set sizes are `t2-assets`'s job; for the memory row, report your part (s
 
 ### B7. In your report, additionally
 A before/after table per tier and viewport (passes, triangles, draw calls, shadow size, buffers and their sizes, estimated memory split into textures and your part, JS ms per frame), which glass variant Medium uses and why, and the list of every visual difference between tiers.
+
+
+---
+
+## Appendix (added by the dispatcher after wave 1): read /home/claude/marbles_src/briefs/t1-interfaces.md before starting. It gives the exact module signatures, manifest format, tool commands, baseline numbers and what t1 left unverified.

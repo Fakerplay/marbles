@@ -144,3 +144,8 @@ release/marbles-site.zip   the four entries above, zipped
 
 ### B7. In your report, additionally
 The exact commands to build and to verify, the size table, the `netload.py` output, the list of files in `release/`, and the text of the README's "what to send back from a device test" section.
+
+
+---
+
+## Appendix (added by the dispatcher after wave 1): read /home/claude/marbles_src/briefs/t1-interfaces.md before starting. It gives the exact module signatures, manifest format, tool commands, baseline numbers and what t1 left unverified.

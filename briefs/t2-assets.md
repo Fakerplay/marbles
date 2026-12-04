@@ -122,3 +122,8 @@ Read only: everything else, in particular `src/main.js`, `src/quality.js`, `src/
 
 ### B7. In your report, additionally
 A table per file (source resolution and bytes, shipped resolution, quality setting and bytes for each set), the sky encoding parameters and error metrics, the totals against budget, and the contact sheets' paths.
+
+
+---
+
+## Appendix (added by the dispatcher after wave 1): read /home/claude/marbles_src/briefs/t1-interfaces.md before starting. It gives the exact module signatures, manifest format, tool commands, baseline numbers and what t1 left unverified.

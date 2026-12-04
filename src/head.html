@@ -2,9 +2,23 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Marbles</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="A realistic first-person game of ring marbles in your browser: flick your shooter at the chalk ring and knock the marbles out, solo or with two players.">
+<meta name="theme-color" content="#3a2c18">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Marbles"><meta property="og:title" content="Marbles">
+<meta property="og:description" content="A realistic first-person game of ring marbles in your browser: flick your shooter at the chalk ring and knock the marbles out, solo or with two players.">
+<meta property="og:image" content="social.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A hand about to flick a glass shooter at a chalk ring of marbles on packed earth">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Marbles">
+<meta name="twitter:description" content="A realistic first-person game of ring marbles in your browser: flick your shooter at the chalk ring and knock the marbles out, solo or with two players.">
+<meta name="twitter:image" content="social.jpg"><meta name="twitter:image:alt" content="A hand about to flick a glass shooter at a chalk ring of marbles on packed earth">
+<!--build:site-url: build.py --site-url URL puts a canonical link and og:url here and makes the two image addresses above absolute-->
+<link rel="icon" href="favicon.ico" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/inter-500.woff2" as="font" type="font/woff2" crossorigin>
+<!--build:head: build.py puts the bundle's modulepreload link here in the release build-->
 <style>
+/* Inter 400 and 500, Latin subset, served from this site (SIL Open Font Licence 1.1, see CREDITS.txt). build.py adds ?v=<hash> to these addresses */
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-500.woff2) format("woff2")}
 /* VOICE: playful, dusty, afternoon-in-the-lane
    IDEA: crouched on packed earth, eye level with your own hand, flicking at the chalk ring
    PICTURE: full-screen first-person 3D scene; your hand in the foreground
@@ -92,6 +106,9 @@ button.lnk{background:none;border-color:transparent;color:var(--mut);backdrop-fi
 .stats.solo{text-align:center}.stats.solo .n{text-align:center;font-size:22px}
 #ovTag{display:inline-block;margin:0 0 12px;padding:4px 10px;border-radius:999px;background:#ffd37a;color:#2a1b0e;font-weight:500;font-size:13px}#ovTag[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink);font-weight:500;background:#3a2c18;z-index:5;text-align:center}
+noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;color:var(--ink);font-weight:500;background:#3a2c18;z-index:6;text-align:center}
+/* the start card uses the 400 weight: ask for it while the loading screen is up, so the card does not appear in a fallback font first */
+#load::after{content:"\00a0";position:absolute;font-weight:400;opacity:0;pointer-events:none}
 #load i{display:block;width:220px;height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin:14px auto 0;overflow:hidden}#load b{display:block;height:100%;width:0;background:#f6ead8;transition:width .2s}
 body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointer-events:none}
 @media (max-width:600px){.pl{padding:6px 10px;font-size:14px}.pl b{font-size:18px}#pop b{font-size:52px}}
@@ -101,6 +118,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 @media (prefers-reduced-motion:reduce){.pl,#toast,#pow,#gauge,#coach,#hud,#bar{transition:none}.pl b.pop,.tray i,.card{animation:none}#ghost i{animation:none}#ghost{display:none!important}#pop.go{animation:calm 1.5s linear both}}
 @keyframes calm{0%,80%{opacity:1}100%{opacity:0}}
 </style></head><body class="veil">
+<noscript>JavaScript is switched off in this browser. Marbles needs it to run: switch it on and reload the page.</noscript>
 <div id="load"><div><span id="loadT">Loading the ground, sky and hands…</span><i id="loadB"><b></b></i></div></div>
 <canvas id="c" tabindex="-1" aria-label="Marbles playing field. Drag sideways to aim, pull down for power, let go to shoot."></canvas><div id="vig"></div>
 <div id="hud">

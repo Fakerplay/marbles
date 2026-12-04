@@ -1,0 +1,35 @@
+# Optional sample for Netlify and Cloudflare Pages. The site works without it.
+# To use it, copy this file into the folder you publish, next to index.html.
+# It assumes the site is at the domain root; for a sub-folder, put that folder's path in front of every address below.
+# Both hosts compress text files and set content types by themselves, so this file only sets caching.
+# The rules are written so that no two of them match the same file (both hosts would join the values).
+
+# The page and the asset list are checked with the server on every visit.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/assets/manifest.json
+  Cache-Control: no-cache
+
+# Everything below has an address that changes when its content changes, so it can be kept for a year.
+/app.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/full/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/half/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/hand.bin
+  Cache-Control: public, max-age=31536000, immutable
+
+# Icons and the sharing picture are also asked for by their plain names, so a day is enough.
+/favicon.ico
+  Cache-Control: public, max-age=86400
+/icon.svg
+  Cache-Control: public, max-age=86400
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400
+/social.jpg
+  Cache-Control: public, max-age=86400

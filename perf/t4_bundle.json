@@ -1,17 +1,17 @@
 {
- "bundle": "app.2f620c76.js",
- "bundleBytes": 766557,
- "bundleGzip9Bytes": 207257,
+ "bundle": "app.6ec77b78.js",
+ "bundleBytes": 770023,
+ "bundleGzip9Bytes": 208680,
  "composition": {
   "three.js core": 663641,
   "three.js add-ons": 27788,
-  "game code": 74966,
+  "game code": 78432,
   "other": 0
  },
  "compositionShare": {
-  "three.js core": 0.8659,
-  "three.js add-ons": 0.0363,
-  "game code": 0.0978
+  "three.js core": 0.862,
+  "three.js add-ons": 0.0361,
+  "game code": 0.1019
  },
  "modules": {
   "node_modules/three/build/three.module.js": 663641,
@@ -19,10 +19,10 @@
   "src/diag.js": 11508,
   "src/physics.js": 9257,
   "node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js": 8029,
+  "src/assets.js": 6346,
   "node_modules/three/examples/jsm/shaders/BokehShader.js": 5414,
   "src/audio.js": 4839,
   "src/quality.js": 3316,
-  "src/assets.js": 2880,
   "node_modules/three/examples/jsm/objects/GroundProjectedSkybox.js": 2719,
   "node_modules/three/examples/jsm/postprocessing/EffectComposer.js": 2568,
   "node_modules/three/examples/jsm/postprocessing/BokehPass.js": 1671,
@@ -38,11 +38,11 @@
  "indexHtmlBytes": 18304,
  "fontBytes": 48060,
  "socialJpgBytes": 153901,
- "manifestBytes": 2741,
- "assetFiles": 12,
- "assetBytes": 10733003,
- "wwwBytes": 11743687,
- "zipBytes": 10561416,
+ "manifestBytes": 4596,
+ "assetFiles": 23,
+ "assetBytes": 3830857,
+ "wwwBytes": 4850316,
+ "zipBytes": 4207353,
  "siteUrl": null,
  "inertAddressesInBundle": [
   "http://www.w3.org/1999/xhtml",
@@ -50,5 +50,5 @@
   "https://www.iquilezles.org/www/articles/intersectors/intersectors.htm",
   "https://www.shadertoy.com/view/4tsBD7"
  ],
- "nonAssetFirstLoadBytes": 835662
+ "nonAssetFirstLoadBytes": 840983
 }

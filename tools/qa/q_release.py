@@ -21,8 +21,18 @@ async def main():
         nonlocal ok,n;n+=1;ok=ok and bool(c);print(('PASS ' if c else 'FAIL ')+name,e,flush=True)
     html=get('index.html')[1].decode('utf8');bm=re.findall(r'<script type="module" src="(app\.[0-9a-f]{8}\.js)"></script>',html);B=bm[0] if len(bm)==1 else ''
     check('the page loads one bundle app.<hash>.js as a module, with no import map',B and 'importmap' not in html,str(bm))
-    man=json.loads(get('assets/manifest.json')[1]);url=lambda e:'assets/'+e['url'];sh=man['shared']
-    shared={url(sh['hand']),url(sh['sky']['m']),url(sh['sky']['e'])};sets={k:{url(e) for e in s.values()}|shared for k,s in man['sets'].items()}
+    # the files of one texture set, read from the manifest without assuming its layout: every "url" under sets.<name>, plus every "url"
+    # under shared, where an object that has one entry per set name contributes only the entry of that set
+    man=json.loads(get('assets/manifest.json')[1]);names=set(man['sets'])
+    def urls(o,k):
+        if isinstance(o,dict):
+            if isinstance(o.get('url'),str):yield 'assets/'+o['url']
+            for key,v in o.items():
+                if key in names and key!=k:continue
+                yield from urls(v,k)
+        elif isinstance(o,list):
+            for v in o:yield from urls(v,k)
+    sets={k:set(urls(man['sets'][k],k))|set(urls(man.get('shared',{}),k)) for k in names}
     host=urlsplit(BASE).netloc;W,H=480,300
     async with async_playwright() as p:
         b=await p.chromium.launch(args=ARGS);ctx=await b.new_context(viewport={'width':W,'height':H});pg=await ctx.new_page();msgs=[];reqs=[];failed=[];external=[]

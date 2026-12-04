@@ -785,7 +785,9 @@ const MAX_FRAME=.1;
 let last=performance.now();
 function frame(now){
   diag.begin(now);
-  const raw=(now-last)/1000,rdt=paused?0:Math.min(MAX_FRAME,raw),dt=rdt;last=now;
+  // a frame's timestamp can lie before the clock reading taken when the loop was started or the tab came back (the browser stamps the frame
+  // when it begins it, and after a long task that is well in the past): time never runs backwards
+  const raw=Math.max(0,(now-last)/1000),rdt=paused?0:Math.min(MAX_FRAME,raw),dt=rdt;last=now;
   windT.value+=Math.min(MAX_FRAME,raw);
   // in Auto: if the device struggles, step down a rung (quality.js decides, applyQuality carries it out). Only a game on screen counts:
   // not the start card, not what goes on under a sheet, not a paused game
@@ -892,5 +894,5 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   try{await warmUp()}catch(e){console.warn('Warm-up skipped',e)}
   $('load').remove();if(INTRO)sheet('start');else{document.body.classList.remove('veil');gameSeen=true}
   if(DBG)window.__d.ready=true;
-  governor.reset(quality.GOV.loadWarmMs);last=performance.now();requestAnimationFrame(frame);
+  governor.reset(quality.GOV.loadWarmMs);requestAnimationFrame(t=>{last=t;frame(t)});   // the first frame starts the clock: nothing of the loading time counts as game time
 }).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

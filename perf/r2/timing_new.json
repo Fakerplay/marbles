@@ -311,13 +311,13 @@
    "snapFrames": 2,
    "snapMs": 66.66666666666667,
    "real": 1.7000000000000002,
-   "game": 1.6979166666666667,
-   "ratio": 0.9987745098039215,
+   "game": 1.7,
+   "ratio": 0.9999999999999999,
    "expectClamped": 1.7000000000000002,
-   "offClampedFrames": -0.06250000000000311,
-   "worstStepError": 1.0,
-   "worstStepErrorClamped": 1.0,
-   "slowestFrameSpeed": 0.9375,
+   "offClampedFrames": -6.661338147750939e-15,
+   "worstStepError": 0.0,
+   "worstStepErrorClamped": 0.0,
+   "slowestFrameSpeed": 1.0,
    "lost": [],
    "totalSteps": 828,
    "hard": 2164.498261093425,
@@ -1320,17 +1320,17 @@
  "physCost100ms": {
   "frames": 450,
   "bodies": 14,
-  "medianMs": 0.09999999986030161,
-  "p95Ms": 0.30000000004656613,
-  "maxMs": 2.5,
-  "meanMs": 0.11200000000134525
+  "medianMs": 0.10000000009313226,
+  "p95Ms": 0.5,
+  "maxMs": 3.2999999998137355,
+  "meanMs": 0.13711111111152502
  },
  "physCost16ms": {
   "frames": 2640,
   "bodies": 14,
   "medianMs": 0,
   "p95Ms": 0.10000000009313226,
-  "maxMs": 1.8000000000465661,
-  "meanMs": 0.01946969696983808
+  "maxMs": 0.7999999998137355,
+  "meanMs": 0.019204545454792395
  }
 }

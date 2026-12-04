@@ -9,8 +9,8 @@ sys.path.insert(0,os.path.join(ROOT,'tools','perf'))
 from perf_common import HELPERS
 from q_text import AUDIT,problems
 TABLE={'low':dict(pixelRatioCap=1,post=False,shadowSize=1024,shadowSoft=False,grassBlades=2500,grassSegments=3,grassCastsShadow=False,glass='envmap',sphereSegments=[32,20],skinSheen=False,anisotropy=2),
-       'medium':dict(pixelRatioCap=1.5,post=False,shadowSize=2048,shadowSoft=True,grassBlades=5000,grassSegments=3,grassCastsShadow=False,glass='refract-half',sphereSegments=[40,28],skinSheen=True,anisotropy=4),
-       'high':dict(pixelRatioCap=2,post=True,shadowSize=4096,shadowSoft=True,grassBlades=9000,grassSegments=5,grassCastsShadow=True,glass='refract',sphereSegments=[56,40],skinSheen=True,anisotropy=16)}
+       'medium':dict(pixelRatioCap=1.5,post=False,shadowSize=2048,shadowSoft=True,grassBlades=5000,grassSegments=3,grassCastsShadow=False,glass='refract',sphereSegments=[40,28],skinSheen=True,anisotropy=4),
+       'high':dict(pixelRatioCap=1.5,post=True,shadowSize=4096,shadowSoft=True,grassBlades=9000,grassSegments=5,grassCastsShadow=True,glass='refract',sphereSegments=[56,40],skinSheen=True,anisotropy=16)}
 LADDER=[('high',{}),('high',{'post':False}),('medium',{}),('low',{}),('low',{'pixelRatioCap':.75})]
 NAMES=['high','high, no effects','medium','low','low, 0.75 ratio']
 def rung_q(i):d=dict(TABLE[LADDER[i][0]]);d.update(LADDER[i][1]);return d
@@ -75,7 +75,7 @@ async def main():
             t.check(f'{m}: the readout reports what the instrumented frame did (passes, draw calls, triangles, buffer, shadow map)',okread,f"readout {s['passes']} {s['calls']} {s['triangles']} {s['buffer']} {s['shadowMapSize']} | probe {f['passes']} {f['calls']} {f['triangles']}")
             t.check(f'{m}: the panel shows the mode, resolution and shadow map',okpanel,panel.replace('\n',' | ')[:260])
             # wave 2: what each tier really renders
-            sh=lv['shells'];env=want['glass']=='envmap';bw,bh=s['buffer'];k={'envmap':0,'refract-half':.5,'refract':1}[want['glass']]
+            sh=lv['shells'];env=want['glass']=='envmap';bw,bh=s['buffer'];k=0 if env else min(1,1/s['pixelRatio'])   # round 2: the refraction buffer holds one pixel per CSS pixel and is never larger than the scene buffer
             okdetail=lv['shadowType']==(2 if want['shadowSoft'] else 0) and lv['shadowAuto']==False and lv['sphere']==want['sphereSegments'] and lv['grassSeg']==want['grassSegments'] and lv['skinSheen']==want['skinSheen'] and 0<lv['groundTris']<=2000
             N=sh['bodies'];okglass=N>=14 and sh['n']==N and sh['geo']==N and sh['core']==sh['painted'] and (sh['env']==N and sh['tr']==0 if env else sh['tr']==N and sh['env']==0) and s['glass']==want['glass'] and f['passes']['refraction']==(0 if env else 1) and s['refractionBuffer']==(None if env else [int(bw*k),int(bh*k)])
             t.check(f'{m}: shadow filter, sphere and grass-blade detail, skin and the coarse ground are those of the tier',okdetail,str({x:lv[x] for x in('shadowType','shadowAuto','sphere','grassSeg','skinSheen','groundTris')}))

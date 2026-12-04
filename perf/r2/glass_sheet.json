@@ -1,0 +1,77 @@
+{
+ "reference": "new_high",
+ "rows": {
+  "old_medium": {
+   "contrast": 0.07790848100671484,
+   "saturation": 0.3541025535766921,
+   "luminance": 0.7080584128820584,
+   "contrastRatio": 0.8787497662190813,
+   "saturationRatio": 0.9744368858372199,
+   "luminanceRatio": 1.0050373891438398,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "refraction": [
+    1134,
+    565
+   ],
+   "glass": "refract-half",
+   "post": false
+  },
+  "new_medium": {
+   "contrast": 0.08856748338288777,
+   "saturation": 0.3631809951646697,
+   "luminance": 0.7045445354078125,
+   "contrastRatio": 0.9989753915317259,
+   "saturationRatio": 0.9994193895212211,
+   "luminanceRatio": 1.0000496957865748,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "refraction": [
+    1512,
+    754
+   ],
+   "glass": "refract",
+   "post": false
+  },
+  "new_high": {
+   "contrast": 0.08865832345187954,
+   "saturation": 0.3633919843586926,
+   "luminance": 0.7045095242528553,
+   "contrastRatio": 1.0,
+   "saturationRatio": 1.0,
+   "luminanceRatio": 1.0,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "refraction": [
+    1512,
+    754
+   ],
+   "glass": "refract",
+   "post": false
+  },
+  "old_high": {
+   "contrast": 0.11411843540192304,
+   "saturation": 0.38815209831806313,
+   "luminance": 0.6888968569555379,
+   "contrastRatio": 1.2871711415100502,
+   "saturationRatio": 1.0681361037807886,
+   "luminanceRatio": 0.9778389549610775,
+   "buffer": [
+    3024,
+    1508
+   ],
+   "refraction": [
+    3024,
+    1508
+   ],
+   "glass": "refract",
+   "post": false
+  }
+ }
+}

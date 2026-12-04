@@ -1,0 +1,41 @@
+{
+ "tier": "high",
+ "before": {
+  "programs": 44,
+  "textures": 46,
+  "targets": 17,
+  "geometries": 52,
+  "warm": {
+   "ms": 1353,
+   "frames": 3,
+   "textures": 24,
+   "compiled": true,
+   "error": null
+  },
+  "state": "aim",
+  "cur": 0,
+  "shots": 0
+ },
+ "after": {
+  "programs": 44,
+  "textures": 46,
+  "targets": 17,
+  "geometries": 52,
+  "warm": {
+   "ms": 1353,
+   "frames": 3,
+   "textures": 24,
+   "compiled": true,
+   "error": null
+  },
+  "state": "aim",
+  "cur": 1,
+  "shots": 2
+ },
+ "growth": {
+  "programs": 0,
+  "textures": 0,
+  "targets": 0
+ },
+ "ok": true
+}

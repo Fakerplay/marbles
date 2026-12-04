@@ -2,6 +2,7 @@
 # pause, cancel paths, keyboard, multi-touch, resize, hidden tab, safety nets, signals feeding sound and effects, leaks.
 from qa_common import *
 import re
+from q_timing import TOOLS as STEP_TOOLS   # __table(launch): the shot in a private copy of the physics, one step at a time; __k(): how many steps the game has run
 # The release is one bundle and ships no loose physics.js. The replay below wants its own private copy of the physics module, so the
 # test answers that one request (physics.js?replay=...) with the repository's src/physics.js. Nothing in the build changes.
 PHYS_SRC=os.path.join(ROOT,'src','physics.js')
@@ -51,12 +52,12 @@ async def main():
         # ---------- pause, hidden tab and a resize in mid-flight do not change the outcome
         await newgame(pg);await wait_aim(pg);await ev(pg,RACK);await ev(pg,AIM%(1,.004));await pull(pg,W,H,1);li=await launch_info(pg);await pg.mouse.up()
         await run_until(pg,"__d.st.state==='moving'",60,1);await step(pg,14)
-        await pg.keyboard.press('p');a=await ev(pg,"JSON.stringify([__d.striker.x,__d.striker.y,__d.striker.z,__d.st.shotT,__d.fx.slowT])");await step(pg,120);b=await ev(pg,"JSON.stringify([__d.striker.x,__d.striker.y,__d.striker.z,__d.st.shotT,__d.fx.slowT])")
-        t.check('paused mid-flight: nothing moves for two seconds, the shot clock and slow motion hold',a==b and await ev(pg,"__d.paused"),a)
+        await pg.keyboard.press('p');a=await ev(pg,"JSON.stringify([__d.striker.x,__d.striker.y,__d.striker.z,__d.st.shotT,__d.marbles.map(m=>[m.x,m.y,m.z]),__d.fx.parts.map(p=>p.life)])");await step(pg,120);b=await ev(pg,"JSON.stringify([__d.striker.x,__d.striker.y,__d.striker.z,__d.st.shotT,__d.marbles.map(m=>[m.x,m.y,m.z]),__d.fx.parts.map(p=>p.life)])")
+        t.check('paused mid-flight: nothing moves for two seconds; the shot clock, every marble and the dust hold',a==b and await ev(pg,"__d.paused"),a[:120])
         await pg.keyboard.press('Escape');await step(pg,6)
         await ev(pg,"Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))")
         t0=await ev(pg,"__d.st.shotT");await ev(pg,"__step(1,8000)");await ev(pg,"Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))");await step(pg,1);t1=await ev(pg,"__d.st.shotT")
-        t.check('tab hidden for 8 s mid-flight: the game clock moves on by at most two frames',t1-t0<=2/30+1e-6,f'{t1-t0:.3f} s')
+        t.check('tab hidden for 8 s mid-flight: the game clock moves on by at most one clamped frame (0.1 s) and one normal frame',t1-t0<=.1+1/60+1e-6,f'{t1-t0:.3f} s')
         await pg.set_viewport_size({'width':700,'height':900});await step(pg,5);await pg.set_viewport_size({'width':W,'height':H});await step(pg,2)
         n=await settled(pg);r=await replay(pg,li)
         t.check('shot interrupted by pause, hidden tab and two resizes ends exactly as the uninterrupted replay',n>0 and r['same'],str(r))
@@ -64,10 +65,10 @@ async def main():
 
         # ---------- new game at awkward moments
         await newgame(pg);await wait_aim(pg);await ev(pg,AIM%(0,0));await pull(pg,W,H,1);await pg.mouse.up();await run_until(pg,"__d.st.state==='moving'",60,1);await step(pg,22)
-        mid=await ev(pg,"({st:__d.st.state,slow:__d.fx.slowT,mv:__d.marbles.filter(m=>!m.asleep).length})")
+        mid=await ev(pg,"({st:__d.st.state,dust:__d.fx.parts.filter(p=>p.life>0).length,mv:__d.marbles.filter(m=>!m.asleep).length})")
         await newgame(pg);r=await ev(pg,INV)
-        z=await ev(pg,"({slow:__d.fx.slowT,n:__d.marbles.length,asleep:__d.marbles.every(m=>m.asleep&&m.vx===0),sc:__d.players.map(p=>p.score),shots:__d.shots,sx:__d.striker.x,sy:__d.striker.y,cur:__d.cur,trail:__d.fx.tn,snd:__d.snd.sp})")
-        t.check('new game mid-shot (marbles flying, slow motion on): clean table',mid['st']=='moving' and mid['mv']>=1 and mid['slow']>0 and r['st']=='aim' and z['n']==13 and z['asleep'] and z['slow']==0 and z['sc']==[0,0] and z['shots']==0 and z['cur']==0 and z['trail']==0 and not r['bad'],f'mid {mid} after {z} {r["bad"]}')
+        z=await ev(pg,"({dust:__d.fx.parts.filter(p=>p.life>0).length,n:__d.marbles.length,asleep:__d.marbles.every(m=>m.asleep&&m.vx===0),sc:__d.players.map(p=>p.score),shots:__d.shots,sx:__d.striker.x,sy:__d.striker.y,cur:__d.cur,trail:__d.fx.tn,snd:__d.snd.sp})")
+        t.check('new game mid-shot (marbles flying, dust from the hit in the air): clean table',mid['st']=='moving' and mid['mv']>=1 and mid['dust']>0 and r['st']=='aim' and z['n']==13 and z['asleep'] and z['dust']==0 and z['sc']==[0,0] and z['shots']==0 and z['cur']==0 and z['trail']==0 and not r['bad'],f'mid {mid} after {z} {r["bad"]}')
         await step(pg,200);r=await ev(pg,INV)
         t.check('   and nothing from the abandoned shot fires later (no stale settle, no toast, still aiming)',r['st']=='aim' and r['out']==0 and r['cur']==0 and r['timers']==0 and r['toast']=='' and await ev(pg,"__d.shots")==0,str(r))
         await ev(pg,AIM%(0,0));await pull(pg,W,H,.9);await pg.mouse.up();n=await settled(pg);t.check('   the next shot plays normally',n>0 and not (await ev(pg,INV))['bad'])
@@ -116,10 +117,11 @@ async def main():
         await ev(pg,"(()=>{window.__ev={land:[],hit:[],wall:[],rest:0};const h=__d.hooks,o={land:h.land,hit:h.hit,wall:h.wall,rest:h.rest};h.land=(b,i,s)=>{__ev.land.push([i,s]);o.land(b,i,s)};h.hit=(a,b,v,x,y,z,s)=>{__ev.hit.push([v,s]);o.hit(a,b,v,x,y,z,s)};h.wall=(b,v)=>{__ev.wall.push(v);o.wall(b,v)};h.rest=b=>{__ev.rest++;o.rest(b)};window.__o=o})()")
         await pull(pg,W,H,.6);await step(pg,30);e0=await ev(pg,"JSON.stringify(__ev)");
         t.check('aiming with the guide showing for half a second fires no land, hit, wall or rest event',e0=='{"land":[],"hit":[],"wall":[],"rest":0}' and await ev(pg,"__d.fx.parts.filter(p=>p.life>0).length")==0,e0)
-        await ev(pg,AIM%(0,0));await pg.mouse.move(W/2,H*.3+H*.3+5);await step(pg,2);await pg.mouse.up()
+        await ev(pg,AIM%(0,0));await pg.mouse.move(W/2,H*.3+H*.3+5);await step(pg,2)
+        await ev(pg,STEP_TOOLS);await ev(pg,"__table(%s)"%json.dumps(await launch_info(pg)));await pg.mouse.up()
         log=[];f=0
         while f<900:
-            await step(pg,1);f+=1;r=await ev(pg,"({rsp:[...__d.marbles.filter(m=>!m.out),__d.striker].filter(b=>!b.asleep&&!b.air).reduce((a,b)=>a+Math.hypot(b.vx,b.vy),0),rsk:[...__d.marbles.filter(m=>!m.out),__d.striker].filter(b=>!b.asleep&&!b.air&&!b.grass).reduce((a,b)=>a+b.slip,0),st:__d.st.state,air:__d.striker.air,slip:__d.striker.slip,sp:__d.snd.sp,sk:__d.snd.sk,v:Math.hypot(__d.striker.vx,__d.striker.vy),slow:__d.fx.slowT,x:__d.striker.x,y:__d.striker.y,tn:__d.fx.tn,parts:__d.fx.parts.filter(p=>p.life>0).length,mv:__d.marbles.filter(m=>!m.asleep).length})")
+            await step(pg,1);f+=1;r=await ev(pg,"({rsp:[...__d.marbles.filter(m=>!m.out),__d.striker].filter(b=>!b.asleep&&!b.air).reduce((a,b)=>a+Math.hypot(b.vx,b.vy),0),rsk:[...__d.marbles.filter(m=>!m.out),__d.striker].filter(b=>!b.asleep&&!b.air&&!b.grass).reduce((a,b)=>a+b.slip,0),st:__d.st.state,air:__d.striker.air,slip:__d.striker.slip,sp:__d.snd.sp,sk:__d.snd.sk,v:Math.hypot(__d.striker.vx,__d.striker.vy),k:__k(),x:__d.striker.x,y:__d.striker.y,tn:__d.fx.tn,parts:__d.fx.parts.filter(p=>p.life>0).length,mv:__d.marbles.filter(m=>!m.asleep).length})")
             if r['st']=='moving':log.append(r)
             elif log:break
         air=[r for r in log if r['air'] and r['mv']==0];roll=[r for r in log if r['rsp']>0];skid=[r for r in log if r['rsk']>0]
@@ -128,10 +130,12 @@ async def main():
         t.check('   and goes quiet when everything stops',await ev(pg,"__d.snd.sp")==0 and await ev(pg,"__d.snd.sk")==0)
         e=await ev(pg,"__ev");t.check('full-power shot: land (with skid speed), hit (with slide speed) and rest events reached the game',len(e['land'])>=2 and e['land'][0][1]>1500 and len(e['hit'])>=2 and any(h[1]>0 for h in e['hit']) and e['rest']>=2,f"land {[[round(a) for a in l] for l in e['land'][:3]]} hits {len(e['hit'])} hardest {max(h[0] for h in e['hit']):.0f} rest {e['rest']}")
         t.check('   trail laid and dust raised',max(r['tn'] for r in log)>10 and max(r['parts'] for r in log)>3,f"trail {max(r['tn'] for r in log)} segments, {max(r['parts'] for r in log)} dust sprites")
-        # slow motion: published positions keep moving smoothly on every frame
-        sl=[(a,b) for a,b in zip(log,log[1:]) if a['slow']>0 and b['slow']>0 and a['v']>150 and b['v']>150]
-        ratios=[Math_h/(b['v']/60) for (a,b) in sl for Math_h in [((b['x']-a['x'])**2+(b['y']-a['y'])**2)**.5]]
-        t.check('slow motion: the shooter advances on every frame, never more than a normal frame (interpolated positions)',len(sl)>5 and min(ratios)>.1 and max(ratios)<1.6,f'{len(sl)} frames, step/normal step from {min(ratios):.2f} to {max(ratios):.2f}' if sl else 'no slow motion seen')
+        # a hard hit: no frame runs slow or fast. The table built before the shot knows the state after every physics step, so the number of
+        # steps each frame ran is read from the game's own bodies. Frames here are 1/60 s: 8 steps each, 7 or 9 when the remainder carries.
+        # (The first row of the log is the frame of the launch itself, which runs no step: differences start from it.)
+        ks=[r['k'] for r in log];steps=[b-a for a,b in zip(ks,ks[1:])];lastf=max((i for i,n in enumerate(steps) if n>0),default=-1);fl=steps[:lastf]
+        hard=max(h[0] for h in e['hit']) if e['hit'] else 0
+        t.check('a hard hit: physics steps per frame equal interval x 480 on every frame',hard>380 and len(fl)>30 and min(ks)>=0 and all(abs(n-1000/60/1000*480)<=1 for n in fl),f'hardest hit {hard:.0f} mm/s, {len(fl)} frames from launch to the frame before rest, steps per frame from {min(fl) if fl else None} to {max(fl) if fl else None} (8 expected), {sum(1 for k in ks if k<0)} frames off the replay')
         await step(pg,150)
         # the edge of the world
         await ev(pg,"__ev.wall=[];__d.players[__d.cur].pos={x:200,y:-1560};__d.startTurn()");await wait_aim(pg);await ev(pg,"__d.yaw=Math.PI");await pull(pg,W,H,1);pr=await ev(pg,"({x:__d.pred.ex,y:__d.pred.ey})");pw=await ev(pg,"__ev.wall.length");await pg.mouse.up()

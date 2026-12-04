@@ -1,8 +1,36 @@
 # shared harness: virtual clock so the game runs at a true 60 fps game-time regardless of render speed
-import asyncio,sys,json,base64,time
+# Where the game is served is taken from the environment, and every path is derived from this file's own location:
+#   MARBLES_URL             base URL of the build under test (default http://localhost:8770/)
+#   MARBLES_QUERY           extra query string for every page load, e.g. q=high
+#   MARBLES_BLOCK_EXTERNAL  1 = abort every request to a host other than the one in MARBLES_URL; the attempts are listed in pg.blocked
+import asyncio,sys,json,base64,time,os,tempfile
+from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
 ARGS=["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]
-URL='http://localhost:8770/index.html'
+ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the checkout this file lives in
+BASE=os.environ.get('MARBLES_URL','http://localhost:8770/')
+if BASE.endswith('.html'):BASE=BASE.rsplit('/',1)[0]
+if not BASE.endswith('/'):BASE+='/'
+URL=BASE+'index.html'
+QUERY=os.environ.get('MARBLES_QUERY','').lstrip('?&')
+BLOCK=os.environ.get('MARBLES_BLOCK_EXTERNAL','')=='1'
+SHOTS=os.path.join(ROOT,'shots','')
+TMP=os.path.join(tempfile.gettempdir(),'marbles_'+str(os.getuid()),'')
+os.makedirs(SHOTS,exist_ok=True);os.makedirs(TMP,exist_ok=True)
+def page_url(query='',dbg=True):
+    q=[s for s in(query.lstrip('?&'),QUERY) if s]   # a query given by the test comes first, so it wins over MARBLES_QUERY
+    return URL+('?'+'&'.join(q) if q else '')+('#dbg' if dbg else '')
+async def guard(target):
+    # with MARBLES_BLOCK_EXTERNAL=1: nothing may leave the origin under test. Returns the list that collects the attempts.
+    blocked=[]
+    if BLOCK:
+        host=urlsplit(BASE).netloc
+        async def h(route):
+            u=route.request.url
+            if u.startswith(('data:','blob:','about:')) or urlsplit(u).netloc==host:await route.continue_()
+            else:blocked.append(u);await route.abort()
+        await target.route('**/*',h)
+    return blocked
 INIT=r"""
 (()=>{
   const realRAF=window.requestAnimationFrame.bind(window),realST=window.setTimeout.bind(window),realCT=window.clearTimeout.bind(window),realNow=performance.now.bind(performance);
@@ -24,14 +52,14 @@ async def open_page(p,W=1280,H=720,dbg=True,patched=False,touch=False,virt=True,
     ctx=await b.new_context(viewport={'width':W,'height':H},has_touch=touch,device_scale_factor=dpr,reduced_motion='reduce' if reduced else 'no-preference')
     pg=await ctx.new_page()
     msgs=[];pg.on('pageerror',lambda e:msgs.append('PAGEERROR '+str(e)));pg.on('console',lambda m:msgs.append(m.type+': '+m.text) if m.type in('error','warning') else None)
-    pg.msgs=msgs
+    pg.msgs=msgs;pg.blocked=await guard(ctx)
     if patched:
-        src=open('/home/claude/marbles_src/site/index.html').read();assert PATCH_FROM in src
-        body=src.replace(PATCH_FROM,PATCH_TO)
-        async def h(route):await route.fulfill(body=body,content_type='text/html')
-        await pg.route('**/index.html',h)
+        async def h(route):
+            body=await(await route.fetch()).text();assert PATCH_FROM in body
+            await route.fulfill(body=body.replace(PATCH_FROM,PATCH_TO),content_type='text/html')
+        await pg.route('**/index.html*',h)
     if virt:await pg.add_init_script(INIT)
-    await pg.goto(URL+query+('#dbg' if dbg else ''))
+    await pg.goto(page_url(query,dbg))
     if dbg:
         await pg.wait_for_function("window.__d&&__d.ready",timeout=120000)
     else:

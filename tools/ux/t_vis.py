@@ -1,8 +1,8 @@
-import asyncio,sys,json
-sys.path.insert(0,'/home/claude/marbles_src/tools/ux')
+import asyncio,sys,json,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from harness import *
 from PIL import Image
-SH='/home/claude/marbles_src/shots/'
+SH=SHOTS
 async def main():
     W,H=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (1280,720)
     tag='desk' if W>H else 'phone'
@@ -15,13 +15,13 @@ async def main():
         ims=[]
         for d in (0.9,2.6,3.3):
             await pg.add_style_tag(content=f"#ghost i,#ghost u{{animation-play-state:paused!important;animation-delay:-{d}s!important}}")
-            await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,'/tmp/exp/g.png');ims.append(Image.open('/tmp/exp/g.png').convert('RGB'));await fast(pg)
+            await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,TMP+'g.png');ims.append(Image.open(TMP+'g.png').convert('RGB'));await fast(pg)
         out=Image.new('RGB',(W*3,H));[out.paste(im,(W*i,0)) for i,im in enumerate(ims)];out.save(SH+f'10_ghost_phases_{tag}.png')
         # aim guide at two powers
         ims=[]
         for pw in (.3,.55,1.0):
             await pg.mouse.move(W/2,H*.35);await pg.mouse.down();await pg.mouse.move(W/2+10,H*.35+H*.3*pw,steps=3);await step(pg,12)
-            await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,'/tmp/exp/g.png');ims.append(Image.open('/tmp/exp/g.png').convert('RGB'));await fast(pg)
+            await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,TMP+'g.png');ims.append(Image.open(TMP+'g.png').convert('RGB'));await fast(pg)
             print('pred',pw,await pg.evaluate("JSON.stringify(__d.pred)"))
             await pg.keyboard.press('Escape');await pg.mouse.up();await step(pg,3)
         out=Image.new('RGB',(W*3,H));[out.paste(im,(W*i,0)) for i,im in enumerate(ims)];out.save(SH+f'11_aim_guide_{tag}.png')
@@ -33,7 +33,7 @@ async def main():
         await pg.add_style_tag(content="#pop.go{animation-play-state:paused!important;animation-delay:-.5s!important}")
         ims=[]
         for n in (22,12,10):
-            await step(pg,n);await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,'/tmp/exp/g.png');ims.append(Image.open('/tmp/exp/g.png').convert('RGB'));await fast(pg)
+            await step(pg,n);await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,TMP+'g.png');ims.append(Image.open(TMP+'g.png').convert('RGB'));await fast(pg)
         out=Image.new('RGB',(W*3,H));[out.paste(im,(W*i,0)) for i,im in enumerate(ims)];out.save(SH+f'12_capture_flight_{tag}.png')
         print([m for m in pg.msgs if not m.startswith('warning')][:4])
         await pg.b.close()

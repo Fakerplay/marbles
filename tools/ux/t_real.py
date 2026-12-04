@@ -1,15 +1,16 @@
-import asyncio,json
-from playwright.async_api import async_playwright
+import asyncio,json,sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from harness import async_playwright,ARGS,SHOTS,page_url,guard
 async def main():
     W,H=390,844
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"])
-        ctx=await b.new_context(viewport={'width':W,'height':H},has_touch=True);pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('http://localhost:8770/index.html?intro#dbg');await pg.wait_for_function("window.__d&&__d.ready",timeout=90000)
+        b=await p.chromium.launch(args=ARGS)
+        ctx=await b.new_context(viewport={'width':W,'height':H},has_touch=True);blocked=await guard(ctx);pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
+        await pg.goto(page_url('?intro'));await pg.wait_for_function("window.__d&&__d.ready",timeout=90000)
         await pg.evaluate("__d.post=false;__d.scene.visible=false");await pg.wait_for_timeout(800)
         fps=await pg.evaluate("new Promise(r=>{let n=0,t=performance.now();const f=()=>{if(++n==60)r(60000/(performance.now()-t));else requestAnimationFrame(f)};requestAnimationFrame(f)})")
         print('fps (scene hidden)',round(fps,1))
-        await pg.click('#startHow');await pg.wait_for_timeout(500);await pg.screenshot(path='/home/claude/marbles_src/shots/05_how_phone.png')
+        await pg.click('#startHow');await pg.wait_for_timeout(500);await pg.screenshot(path=SHOTS+'05_how_phone.png')
         await pg.click('#howOk');print('back on',await pg.evaluate("__d.sheet"))
         await pg.click('#startSolo');await pg.wait_for_timeout(900)
         stuck=0

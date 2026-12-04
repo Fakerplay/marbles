@@ -1,8 +1,8 @@
 # shared helpers for the integration QA scripts (virtual-clock harness from tools/ux)
-import asyncio,sys,json,time
-sys.path.insert(0,'/home/claude/marbles_src/tools/ux')
+import asyncio,sys,json,time,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'ux'))
 from harness import *
-SH='/home/claude/marbles_src/shots/'
+SH=SHOTS
 class T:
     def __init__(s):s.ok=True;s.n=0;s.f=0
     def check(s,name,cond,extra=''):

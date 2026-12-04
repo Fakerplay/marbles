@@ -1,7 +1,7 @@
-import asyncio,sys,json
-sys.path.insert(0,'/home/claude/marbles_src/tools/ux')
+import asyncio,sys,json,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from harness import *
-SH='/home/claude/marbles_src/shots/'
+SH=SHOTS
 async def main():
     async with async_playwright() as p:
         pg=await open_page(p,1280,720)

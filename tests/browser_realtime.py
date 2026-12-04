@@ -1,10 +1,12 @@
-# Real-browser check that the game still plays with the new physics. Needs the test build served on port 8770:
-#   python3 build.py && (cd site && python3 -m http.server 8770 &) && python3 tests/browser_realtime.py
+# Real-browser check that the game still plays with the new physics. Needs the test build served, and its address in MARBLES_URL
+# (default http://localhost:8770/):
+#   python3 build.py && (cd site && python3 -m http.server 8781 &) && MARBLES_URL=http://localhost:8781/ python3 tests/browser_realtime.py
 # The scene is hidden so requestAnimationFrame runs at real speed under software rendering; 10 shots at different powers are
 # played with the mouse, and every one must leave the 'moving' state by itself (long before the physics' 10 s cut-off and the game's 13 s net).
-import asyncio,json,sys
-from playwright.async_api import async_playwright
-URL='http://localhost:8770/index.html#dbg'
+import asyncio,json,sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools','ux'))
+from harness import async_playwright,ARGS,TMP,page_url,guard
+URL=page_url()
 SAMPLE="""(()=>{const s=__d.striker,all=[...__d.marbles,s].filter(Boolean);let bad=0,q=0;
  for(const b of all){for(const k of['x','y','z','vx','vy','vz','wx','wy','wz'])if(!Number.isFinite(b[k]))bad++;
   if(!b.quat||Math.abs(Math.hypot(...b.quat)-1)>1e-6)q++;const m=b.mesh.quaternion;if(b.shrink===1&&b.mesh.visible&&Math.abs(m.x-b.quat[0])+Math.abs(m.y-b.quat[1])+Math.abs(m.z-b.quat[2])+Math.abs(m.w-b.quat[3])>1e-6)q++}
@@ -14,8 +16,8 @@ REST="""(()=>{const all=[...__d.marbles.filter(m=>!m.out),__d.striker];return{n:
 async def main():
     W,H=1000,640;fails=[]
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"])
-        pg=await b.new_page(viewport={'width':W,'height':H});errs=[]
+        b=await p.chromium.launch(args=ARGS)
+        ctx=await b.new_context(viewport={'width':W,'height':H});blocked=await guard(ctx);pg=await ctx.new_page();errs=[]
         pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
         await pg.goto(URL);await pg.wait_for_function("window.__d&&__d.ready",timeout=120000)
         await pg.evaluate("__d.post=false;__d.scene.visible=false");await pg.wait_for_timeout(1500)
@@ -62,7 +64,7 @@ async def main():
         while t<40000:
             await pg.wait_for_timeout(500);t+=500
             if await pg.evaluate("__d.st.state") not in('moving','snap'):break
-        s=await pg.evaluate(SAMPLE);await pg.screenshot(path='/tmp/physics_browser.png')
+        s=await pg.evaluate(SAMPLE);await pg.screenshot(path=TMP+'physics_browser.png')
         print('scene visible: state %s after %d ms wall time, game clock %.2f s'%(s['state'],t,s['shotT']))
         if s['state'] in('moving','snap'):stuck+=1
         print('seen while the shooter moved: in the air %d samples, skidding %d, rolling %d'%(seen['air'],seen['slip'],seen['roll']))

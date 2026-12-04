@@ -55,6 +55,7 @@ async def host_and_join(b,name):
     A=await open_pg(b,'http://127.0.0.1:%d/index.html?q=low&intro#dbg'%PORT)
     await A.click('#startOnline');await A.wait_for_selector('#onCreate',state='visible',timeout=20000);await A.click('#onCreate')
     await A.wait_for_function("__d.net.code&&document.getElementById('rmL').textContent.includes('room=')",timeout=20000)
+    await until(lambda:A.evaluate("document.getElementById('rmW').textContent.startsWith('Waiting')"),20)   # "Connecting…" first, while the transport joins
     link=await A.evaluate("document.getElementById('rmL').textContent");rm=await A.evaluate("({h:document.getElementById('rmH').textContent,w:document.getElementById('rmW').textContent,url:location.search})")
     t.check(f'{name}: the host sees its room card with the link and the waiting line, and the address carries ?room=',rm['h'].startswith('Room ') and 'Waiting for your friend' in rm['w'] and 'room=' in rm['url'],str(rm)+' '+link)
     B=await open_pg(b,link+'&q=low#dbg')

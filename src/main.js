@@ -802,13 +802,14 @@ function netEvent(e){
     case'rematch-offer':if(!net.offer){net.offer=true;toast('Friend wants a rematch')}break;
   }
 }
+const withCode=(el,a,b='')=>{el.textContent='';const c=document.createElement('span');c.dataset.raw='';c.textContent=net.code;el.append(a,c,b)};   // a room code is data in capitals, not copy (q_text exempts data-raw)
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function netCard(kind){   // the card for a room's bad news; kind: left, lost, full
   if(net.card===kind&&openSheet==='net')return;
   if(openSheet!=='net')net.under=openSheet;net.card=kind;
   const T={left:['Your friend left','The room stays open. They can come back with the same link.','Keep waiting','Leave'],
-    lost:['Connection lost','Check your connection, then try again.','Try again','Leave'],full:['Room '+net.code,'This room already has two players.','Back','']}[kind];
-  $('ntH').textContent=T[0];$('ntP').textContent=T[1];$('ntA').textContent=T[2];$('ntB').textContent=T[3];$('ntB').hidden=!T[3];sheet('net');
+    lost:['Connection lost','Check your connection, then try again.','Try again','Leave'],full:['','This room already has two players.','Back','']}[kind];
+  if(kind==='full')withCode($('ntH'),'Room ');else $('ntH').textContent=T[0];$('ntP').textContent=T[1];$('ntA').textContent=T[2];$('ntB').textContent=T[3];$('ntB').hidden=!T[3];sheet('net');
 }
 function netStatus(s,away){
   if(!net.room)return;
@@ -826,7 +827,7 @@ function netStatus(s,away){
   if(online&&state==='aim')netCoach();
 }
 function roomCard(join){
-  $('rmH').textContent='Room '+net.code;$('rmP').textContent=join?`Joining room ${net.code}…`:'Share this link. The game starts when your friend opens it.';
+  withCode($('rmH'),'Room ');if(join)withCode($('rmP'),'Joining room ','…');else $('rmP').textContent='Share this link. The game starts when your friend opens it.';
   $('rmL').textContent=net.link;$('rmL').hidden=join;$('rmCopy').hidden=join;$('rmCopy').textContent='Copy link';$('rmW').hidden=join;$('rmW').textContent='Waiting for your friend…';sheet('room');
 }
 function setRoomParam(code){try{const u=new URL(location.href);if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(_){}}
@@ -843,7 +844,7 @@ async function netJoin(text,created){
     const cfg=await netLoad();
     if(cfg.transport==='none'){setRoomParam(null);await netOpen();return}
     const code=created?net.mod.makeCode():net.mod.normCode(String(text||''));
-    if(!code){if(openSheet!=='online')await netOpen();if(!$('onGo').hidden){$('onMsg').textContent='A room code is five letters, like KQXMB.';$('onMsg').hidden=false}setRoomParam(null);return}
+    if(!code){if(openSheet!=='online')await netOpen();if(!$('onGo').hidden){$('onMsg').textContent='A room code is five letters.';$('onMsg').hidden=false}setRoomParam(null);return}
     netDrop();
     let storage;try{storage=sessionStorage;storage.getItem('x')}catch(_){const d={};storage={getItem:k=>d[k]??null,setItem:(k,v)=>{d[k]=String(v)}}}
     const transport=await net.mod.createTransport(cfg);
@@ -887,7 +888,7 @@ function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pres
 function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
 function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
-function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';$('mnP').textContent=online?'Online · room '+net.code:mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';
   $('newBtn').hidden=$('swapBtn').hidden=online;$('leaveBtn').hidden=!online;syncSeg();sheet('menu')}
 function newGame(m){if(state==='load'||online)return;if(m)mode=m;sheet(null);setup()}
 $('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>online?netRematch():newGame();
@@ -1080,7 +1081,8 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
     get players(){return players},get cur(){return cur},get mode(){return online?'online':mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},set cock(v){cock=v},
-    get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card,aim:net.aimT}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
+    get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card,aim:net.aimT}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,
+    netUI:{open:netOpen,room(c,j){net.code=c;net.link=location.origin+location.pathname+'?room='+c;roomCard(j)},card(k){net.code=net.code||'KQXMB';netCard(k)},banner,toast,coach,cfg(c){net.cfg=c},close(){net.card='';sheet('start')}},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
     diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
     get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},get refractScale(){return refractScale()},get hdrSamples(){return hdrSamples()},MAX_FRAME,warm,get gameSeen(){return gameSeen},ready:false,tips:null};

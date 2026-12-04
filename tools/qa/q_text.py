@@ -1,6 +1,6 @@
 # Interface text audit: every visible text node on every sheet and HUD state must be Inter (no serif fallback first), weight 400 or 500,
 # no emoji, no ALL CAPS, no Title Case phrases. Also lists every string for a human read-through. Covers the graphics rows of the menu,
-# the reload note, the performance readout and its report box. tools/qa/q_quality.py reuses AUDIT and problems() from here.
+# the reload note, the performance readout and its report box, and the online play cards, banner and toasts. tools/qa/q_quality.py reuses AUDIT and problems() from here.
 from qa_common import *
 AUDIT=r"""(()=>{const out=[],seen=new Set();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while(n=w.nextNode()){const s=n.textContent.trim();if(!s)continue;const el=n.parentElement;if(el.closest('script,style'))continue;const cs=getComputedStyle(el);
@@ -28,6 +28,11 @@ def problems(rows):
         wt=[r for r in vis if r['w'] not in('400','500')],small=[r for r in vis if r['size']<12],clip=[r for r in vis if r['clip']],
         em=[r for r in rows if EMOJI.search(r['s'])],
         case=[(r['s'],bad_case(r['s'])) for r in rows if (not r.get('raw') and bad_case(r['s'])) or r['tt']!='none' or r['fs']!='normal'])
+async def wait_js(pg,js,secs=30):   # polled from here: the page's own timers and frames run on the virtual clock
+    for _ in range(int(secs*10)):
+        if await ev(pg,js):return True
+        await asyncio.sleep(.1)
+    raise TimeoutError('waited %d s for %s'%(secs,js))
 async def main():
     t=T();allrows={}
     async with async_playwright() as p:
@@ -38,7 +43,20 @@ async def main():
             rows=[]
             async def grab(state):
                 for r in await ev(pg,AUDIT):r['state']=state;rows.append(r)
-            await grab('start');await pg.click('#startHow');await grab('how');await pg.click('#howOk');await pg.click('#startTwo');await step(pg,120);await grab('aim')
+            await grab('start')
+            # online play: the lobby (set up, a wrong code, not set up), the room card (host and joiner), the three bad-news cards, the banner and the online toasts
+            await pg.click('#startOnline');await wait_js(pg,"!document.getElementById('onGo').hidden||document.getElementById('onP').textContent.includes('set up')")
+            await ev(pg,"__d.netUI.cfg({transport:'relay',url:'ws://127.0.0.1:1',aimHz:4,graceS:60});__d.netUI.open()");await wait_js(pg,"!document.getElementById('onGo').hidden");await grab('online')
+            await pg.fill('#onCode','kq');await pg.click('#onJoin');await wait_js(pg,"!document.getElementById('onMsg').hidden");await grab('online wrong code')
+            await ev(pg,"__d.netUI.cfg({transport:'none',url:'',key:'',aimHz:6,graceS:60});__d.netUI.open()");await wait_js(pg,"document.getElementById('onP').textContent.includes('set up')");await grab('online not set up')
+            await ev(pg,"__d.netUI.room('KQXMB',false)");await grab('room host');await ev(pg,"__d.netUI.room('KQXMB',true)");await grab('room join')
+            for k in('left','lost','full'):await ev(pg,f"__d.netUI.card('{k}')");await grab('online '+k)
+            await ev(pg,"__d.netUI.close();__d.netUI.banner('Friend disconnected · waiting 0:42');__d.netUI.toast(\"Friend's turn\");__d.netUI.coach('Friend is aiming…')");await grab('online banner')
+            await ev(pg,"__d.netUI.banner('Reconnecting…');__d.netUI.toast('Friend wants a rematch')");await grab('online reconnecting');await ev(pg,"__d.netUI.banner('');__d.netUI.coach('')")
+            online_seen={r['s'] for r in rows if r['vis'] and r['state'].startswith(('online','room'))}
+            want={'Play online','Create a room','Room code','Join','Back','A room code is five letters.',"Online play isn't set up on this site yet. Local games work as usual.",'Room','KQXMB','Share this link. The game starts when your friend opens it.','Copy link','Waiting for your friend…','Leave','Joining room','Your friend left','The room stays open. They can come back with the same link.','Keep waiting','Connection lost','Try again','This room already has two players.','Friend disconnected · waiting 0:42',"Friend's turn",'Friend is aiming…','Reconnecting…','Friend wants a rematch'}
+            t.check(f'{W}x{H}: every online card, banner and toast was on screen for the audit',want<=online_seen,str(sorted(want-online_seen)))
+            await pg.click('#startHow');await grab('how');await pg.click('#howOk');await pg.click('#startTwo');await step(pg,120);await grab('aim')
             await pull(pg,W,H,.5);await grab('pull');await pg.mouse.move(W/2,H*.3+H*.31);await step(pg,2);await grab('full');await pg.mouse.move(W/2,H*.3+1);await step(pg,2);await grab('cancel');await pg.mouse.up();await step(pg,5)
             await pg.keyboard.press('p');await grab('menu')
             # graphics rows: Low and High between them make the reload note appear on any device; then back to Auto

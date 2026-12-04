@@ -1,7 +1,7 @@
 shared/three
 site/
 dist/
-shots/
+/shots/
 src_before_merge/
 __pycache__/
 *.pyc

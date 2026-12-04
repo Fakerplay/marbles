@@ -1,0 +1,337 @@
+{
+ "tool": "tools/perf/download.py",
+ "url": "http://localhost:8781/",
+ "query": "",
+ "viewport": [
+  1280,
+  720,
+  1
+ ],
+ "requests": 31,
+ "totalBytes": 12208816,
+ "byGroup": {
+  "assets": 10733003,
+  "fonts": 53198,
+  "game": 107020,
+  "three.js": 1315595
+ },
+ "otherOrigins": [
+  "fonts.googleapis.com",
+  "fonts.gstatic.com"
+ ],
+ "failed": [],
+ "blocked": [],
+ "secondsToStartCardOnThisMachine": 16.1,
+ "files": [
+  {
+   "url": "assets/dirt_arm.jpg",
+   "status": 200,
+   "bytes": 98408,
+   "encoded": 98408,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/dirt_diff.jpg",
+   "status": 200,
+   "bytes": 1359667,
+   "encoded": 1359667,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/dirt_nor.jpg",
+   "status": 200,
+   "bytes": 1428491,
+   "encoded": 1428491,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/grass_arm.jpg",
+   "status": 200,
+   "bytes": 252815,
+   "encoded": 252815,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/grass_diff.jpg",
+   "status": 200,
+   "bytes": 1319848,
+   "encoded": 1319848,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/grass_nor.jpg",
+   "status": 200,
+   "bytes": 478533,
+   "encoded": 478533,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/hand.json",
+   "status": 200,
+   "bytes": 940343,
+   "encoded": 940343,
+   "type": "application/json",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/skin_diff.jpg",
+   "status": 200,
+   "bytes": 206343,
+   "encoded": 206343,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/skin_nor.jpg",
+   "status": 200,
+   "bytes": 152160,
+   "encoded": 152160,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/skin_rough.jpg",
+   "status": 200,
+   "bytes": 216728,
+   "encoded": 216728,
+   "type": "image/jpeg",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/sky_e.png",
+   "status": 200,
+   "bytes": 247465,
+   "encoded": 247465,
+   "type": "image/png",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "assets/sky_m.png",
+   "status": 200,
+   "bytes": 4032202,
+   "encoded": 4032202,
+   "type": "image/png",
+   "encoding": "",
+   "group": "assets",
+   "sameOrigin": true
+  },
+  {
+   "url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap",
+   "status": 200,
+   "bytes": 4942,
+   "encoded": null,
+   "type": "text/css",
+   "encoding": "gzip",
+   "group": "fonts",
+   "sameOrigin": false
+  },
+  {
+   "url": "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+   "status": 200,
+   "bytes": 48256,
+   "encoded": 48256,
+   "type": "font/woff2",
+   "encoding": "",
+   "group": "fonts",
+   "sameOrigin": false
+  },
+  {
+   "url": "audio.js",
+   "status": 200,
+   "bytes": 7631,
+   "encoded": 7631,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "game",
+   "sameOrigin": true
+  },
+  {
+   "url": "index.html",
+   "status": 200,
+   "bytes": 76036,
+   "encoded": 76036,
+   "type": "text/html",
+   "encoding": "",
+   "group": "game",
+   "sameOrigin": true
+  },
+  {
+   "url": "physics.js",
+   "status": 200,
+   "bytes": 23353,
+   "encoded": 23353,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "game",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/build/three.module.js",
+   "status": 200,
+   "bytes": 1272972,
+   "encoded": 1272972,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/objects/GroundProjectedSkybox.js",
+   "status": 200,
+   "bytes": 3421,
+   "encoded": 3421,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/BokehPass.js",
+   "status": 200,
+   "bytes": 3394,
+   "encoded": 3394,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/EffectComposer.js",
+   "status": 200,
+   "bytes": 4651,
+   "encoded": 4651,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/MaskPass.js",
+   "status": 200,
+   "bytes": 2231,
+   "encoded": 2231,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/OutputPass.js",
+   "status": 200,
+   "bytes": 2398,
+   "encoded": 2398,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/Pass.js",
+   "status": 200,
+   "bytes": 1706,
+   "encoded": 1706,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/RenderPass.js",
+   "status": 200,
+   "bytes": 1915,
+   "encoded": 1915,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/ShaderPass.js",
+   "status": 200,
+   "bytes": 1576,
+   "encoded": 1576,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/postprocessing/UnrealBloomPass.js",
+   "status": 200,
+   "bytes": 12406,
+   "encoded": 12406,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/shaders/BokehShader.js",
+   "status": 200,
+   "bytes": 5769,
+   "encoded": 5769,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/shaders/CopyShader.js",
+   "status": 200,
+   "bytes": 571,
+   "encoded": 571,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/shaders/LuminosityHighPassShader.js",
+   "status": 200,
+   "bytes": 1192,
+   "encoded": 1192,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  },
+  {
+   "url": "three/examples/jsm/shaders/OutputShader.js",
+   "status": 200,
+   "bytes": 1393,
+   "encoded": 1393,
+   "type": "text/javascript",
+   "encoding": "",
+   "group": "three.js",
+   "sameOrigin": true
+  }
+ ]
+}

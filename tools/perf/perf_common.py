@@ -3,7 +3,8 @@
 import asyncio,sys,json,os,base64,io
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'ux'))
 from harness import *
-VIEWPORTS={'desk':dict(W=1280,H=720,dpr=1,touch=False),'phone':dict(W=390,H=844,dpr=3,touch=True)}
+VIEWPORTS={'desk':dict(W=1280,H=720,dpr=1,touch=False),'phone':dict(W=390,H=844,dpr=3,touch=True),
+           'mac':dict(W=1512,H=754,dpr=2,touch=False)}   # mac: the reference device of round 2 (Chrome window 1512x754 at device pixel ratio 2)
 T0=4e6   # every canonical frame is rendered at this virtual time (ms) plus a fixed number of frames
 async def ev(pg,js):return await pg.evaluate(js)
 

@@ -8,6 +8,8 @@ const N=2048;                                             // frames remembered: 
 const ft=new Float32Array(N),js=new Float32Array(N),at=new Float64Array(N),tmp=new Float32Array(N);
 let fi=0,fn=0,R=null,S=null,describe=()=>({}),lastNow=-1,pend=-1,t0=0,skip=true,open=false,el=null,vals=null,lastPaint=-1e9,gpuName=null,shadowSize=0,box=null;
 const cur={shadow:0,depth:0,refraction:0,main:0,fullscreen:0,rw:0,rh:0},last={calls:0,triangles:0,shadow:0,depth:0,refraction:0,main:0,fullscreen:0,rw:0,rh:0,jsMs:0};let refrT=null;   // refrT: the buffer three.js refracts through, once seen
+let list=[],lastList=[];   // every pass of the frame in order: [kind, width, height, samples of the buffer drawn into (-1: the canvas, antialiased by the browser)]
+const note=(kind,t)=>{if(list.length<64)list.push(t?[kind,t.width,t.height,t.samples||0]:[kind,R.domElement.width,R.domElement.height,-1])};
 const targets=new Set(),shadowMaps=new WeakSet(),hooked=new WeakSet(),v2=new Vector2(),subs=[];   // targets: every live buffer the renderer has drawn into
 
 // ---- watching the renderer
@@ -15,16 +17,17 @@ function watch(){
   const oR=R.render,oS=R.shadowMap.render,oT=R.setRenderTarget;let inScene=0,inShadow=0,outer=null;
   // a render of the game's scene is the main pass, or the depth pass of the depth of field when a depth material overrides everything;
   // any other render is a full-screen step of the post-processing
-  R.render=function(s){if(s!==S){cur.fullscreen++;return oR.apply(this,arguments)}
-    if(s.overrideMaterial)cur.depth++;else cur.main++;outer=this.getRenderTarget();inScene++;try{return oR.apply(this,arguments)}finally{inScene--}};
+  R.render=function(s){if(s!==S){cur.fullscreen++;note('fullscreen',this.getRenderTarget());return oR.apply(this,arguments)}
+    if(s.overrideMaterial)cur.depth++;else cur.main++;outer=this.getRenderTarget();note(s.overrideMaterial?'depth':'main',outer);inScene++;try{return oR.apply(this,arguments)}finally{inScene--}};
   // the shadow map is redrawn inside every scene render unless shadows are off or frozen (the same three tests three.js makes)
   R.shadowMap.render=function(lights){
     if(!(this.enabled&&(this.autoUpdate||this.needsUpdate)&&lights.length))return oS.apply(this,arguments);
     cur.shadow++;inShadow++;try{oS.apply(this,arguments)}finally{inShadow--}
+    for(const l of lights){const m=l.shadow&&l.shadow.map;if(m)note('shadow',m)}
     for(const l of lights){const m=l.shadow&&l.shadow.map;if(m){shadowSize=m.width;shadowMaps.add(m);if(l.shadow.mapPass)shadowMaps.add(l.shadow.mapPass)}}};
   // inside a scene render three.js switches to another buffer only for shadows and for the refraction (transmission) pass.
   // Every buffer drawn into is remembered until it is disposed, so the memory estimate covers what is allocated, not just what the last frame used.
-  R.setRenderTarget=function(t){if(t){if(!targets.has(t)){targets.add(t);if(!hooked.has(t)){hooked.add(t);t.addEventListener('dispose',()=>targets.delete(t))}}if(inScene&&!inShadow&&t!==outer){cur.refraction++;cur.rw=t.width;cur.rh=t.height;refrT=t}}return oT.apply(this,arguments)};
+  R.setRenderTarget=function(t){if(t){if(!targets.has(t)){targets.add(t);if(!hooked.has(t)){hooked.add(t);t.addEventListener('dispose',()=>targets.delete(t))}}if(inScene&&!inShadow&&t!==outer){cur.refraction++;cur.rw=t.width;cur.rh=t.height;refrT=t;note('refraction',t)}}return oT.apply(this,arguments)};
 }
 
 // ---- estimated GPU memory
@@ -74,7 +77,7 @@ function snapshot(){
     mode:q.mode,rung:q.rung,rungName:q.rungName,label:q.label,steps:q.steps,governor:q.governor,texSet:q.texSet,settings:q.settings,
     buffer:[sz.x,sz.y],pixelRatio:R.getPixelRatio(),calls:last.calls,triangles:last.triangles,
     glass:(q.settings||{}).glass,refractionBuffer:last.refraction?[last.rw,last.rh]:null,shadowDrawn:last.shadow>0,
-    passes:{shadow:last.shadow,depth:last.depth,refraction:last.refraction,main:last.main},scenePasses:last.shadow+last.depth+last.refraction+last.main,fullscreenPasses:last.fullscreen,
+    passes:{shadow:last.shadow,depth:last.depth,refraction:last.refraction,main:last.main},passList:lastList.map(p=>({kind:p[0],w:p[1],h:p[2],samples:p[3]})),scenePasses:last.shadow+last.depth+last.refraction+last.main,fullscreenPasses:last.fullscreen,
     shadowMapSize:last.shadow?shadowSize:0,shadowMapAllocated:shadowSize,textures:R.info.memory.textures,geometries:R.info.memory.geometries,programs:R.info.programs?R.info.programs.length:0,
     gpuBytes:g.totalBytes,gpu:g,webgl:R.capabilities.isWebGL2?2:1,renderer:gpuString(),
     viewport:[innerWidth,innerHeight],devicePixelRatio:window.devicePixelRatio||1,userAgent:navigator.userAgent};
@@ -166,10 +169,10 @@ export const diag={
   init(o){R=o.renderer;S=o.scene;if(o.describe)describe=o.describe;R.info.autoReset=false;watch();
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)skip=true})},
   // begin(now) as the first thing in the frame callback, end() as the last
-  begin(now){t0=performance.now();pend=lastNow>=0&&!skip?now-lastNow:-1;skip=false;lastNow=now;R.info.reset();cur.shadow=cur.depth=cur.refraction=cur.main=cur.fullscreen=0},
+  begin(now){t0=performance.now();pend=lastNow>=0&&!skip?now-lastNow:-1;skip=false;lastNow=now;R.info.reset();cur.shadow=cur.depth=cur.refraction=cur.main=cur.fullscreen=0;list=[]},
   end(){
     const j=performance.now()-t0;last.jsMs=j;if(pend>=0){ft[fi]=pend;js[fi]=j;at[fi]=lastNow;fi=(fi+1)%N;if(fn<N)fn++}
-    last.calls=R.info.render.calls;last.triangles=R.info.render.triangles;last.shadow=cur.shadow;last.depth=cur.depth;last.refraction=cur.refraction;last.main=cur.main;last.fullscreen=cur.fullscreen;last.rw=cur.rw;last.rh=cur.rh;
+    last.calls=R.info.render.calls;last.triangles=R.info.render.triangles;last.shadow=cur.shadow;last.depth=cur.depth;last.refraction=cur.refraction;last.main=cur.main;last.fullscreen=cur.fullscreen;last.rw=cur.rw;last.rh=cur.rh;lastList=list;
     if(open&&(lastNow-lastPaint>=250||lastNow<lastPaint)){lastPaint=lastNow;paint()}},
   get isOpen(){return open},
   open(){if(open)return;if(!el)build();open=true;el.hidden=false;lastPaint=-1e9;if(R)paint();for(const f of subs)f(true)},

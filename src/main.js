@@ -60,10 +60,15 @@ renderer.setPixelRatio(pixelRatio());
 // shadows: soft or hard-edged per tier, and drawn only on frames where something that casts one has moved (see shadowCheck)
 const shadowType=()=>Q.shadowSoft?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=shadowType();renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-// glass 'refract-half': three.js r160 sizes its refraction buffer from getDrawingBufferSize each time it draws that pass and samples it
-// by normalised screen position, so reporting half the size while (and only while) the scene is being drawn gives a half-size buffer
-const REFRACT_SCALE=.5,_bufSize=renderer.getDrawingBufferSize;let drawing=false;
-renderer.getDrawingBufferSize=function(t){_bufSize.call(this,t);if(drawing&&Q.glass==='refract-half')t.set(Math.max(1,Math.floor(t.x*REFRACT_SCALE)),Math.max(1,Math.floor(t.y*REFRACT_SCALE)));return t};
+// The refraction buffer (glass 'refract') holds one pixel per CSS pixel and is never larger than the scene buffer: on a dense screen the
+// glass bends a picture of the scene that is as sharp as the page itself, at 1/pixelRatio of the scene's linear size. three.js r160 sizes
+// that buffer from getDrawingBufferSize each time it draws the pass and samples it by normalised screen position, so reporting the
+// smaller size while (and only while) the scene is being drawn is all it takes. The buffer is also made non-multisampled (trimRefraction).
+const refractScale=()=>Math.min(1,1/renderer.getPixelRatio()),_bufSize=renderer.getDrawingBufferSize;let drawing=false;
+renderer.getDrawingBufferSize=function(t){_bufSize.call(this,t);if(drawing){const k=refractScale();if(k<1)t.set(Math.max(1,Math.floor(t.x*k)),Math.max(1,Math.floor(t.y*k)))}return t};
+// three.js creates its refraction buffer with 4 samples and offers no setting for it. The buffer is only ever seen through glass, so
+// once it exists it is switched to a plain one: three.js builds it again, without multisampling, the next time it draws the pass.
+function trimRefraction(){const t=diag.refractionTarget();if(t&&t.samples>0){t.samples=0;t.dispose()}}
 
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.74;
 const scene=new THREE.Scene();
@@ -174,7 +179,7 @@ const vaneGeo=(()=>{const g=new THREE.SphereGeometry(1,24,16);g.scale(.2,.9,.5);
   for(let i=0;i<p.count;i++){const y=p.getY(i),a=y*1.5,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();return g})();
 const causGeo=new THREE.PlaneGeometry(1,1);
 // The glass shell, in one of two forms (Q.glass):
-//   'refract', 'refract-half'  real refraction: three.js draws the opaque scene into a buffer first and the shell bends it (one more scene pass)
+//   'refract'                  real refraction: three.js draws the opaque scene into a buffer first and the shell bends it (one more scene pass)
 //   'envmap'                   no extra pass. The shell is a clear coat: the sky mirrored with a Fresnel falloff plus the sun's glint, blended
 //                              over what is inside. A solid glass ball magnifies its core until it fills the ball, so the painted core is drawn
 //                              almost as large as the shell (CORE_ENV). Where there is no core behind the glass (the rim, and the whole of a
@@ -204,10 +209,7 @@ function dress(g){const st=g.userData.style,env=glassEnv();
 const everyMarble=()=>striker?marbles.concat(striker):marbles;
 function makeMarble(r,style){
   const g=new THREE.Group();g.userData.style=style;g.userData.caus=[style.clear?style.pal[0]:'#ffe9c8',style.clear?.5:.16];
-  if(!style.mats){ // built once per style and reused for every game and every turn
-    if(style.clear)style.mats={vanes:[1,2].map(i=>new THREE.MeshStandardMaterial({color:style.pal[i],roughness:.35,envMapIntensity:.6,emissive:style.pal[i],emissiveIntensity:.12})),shell:shellOf(style)};
-    else{const tex=swirlTex(style.pal,style);style.mats={core:new THREE.MeshStandardMaterial({map:tex,roughness:.3,envMapIntensity:.5,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.13}),shell:shellOf(style)}}
-  }
+  styleMats(style);   // built once per style and reused for every game and every turn
   if(style.clear){ // cat's-eye: twisted colour vanes floating in clear glass
     for(let i=0;i<3;i++){const v=new THREE.Mesh(vaneGeo,style.mats.vanes[i%2]);v.rotation.y=i*Math.PI/3;v.userData.k='vane';v.castShadow=true;g.add(v)}
   }else{const core=new THREE.Mesh(sphere,style.mats.core);core.userData.k='core';core.castShadow=true;g.add(core)}
@@ -271,9 +273,11 @@ function addCaustic(b,tint,strength){
   const m=new THREE.Mesh(causGeo,new THREE.MeshBasicMaterial({map:softTex,color:tint,transparent:true,opacity:strength,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   m.rotation.set(-Math.PI/2,0,CAUS_ANG);m.renderOrder=2;scene.add(m);b.caus=m;b.causO=strength;
 }
+// the HDR scene buffer is multisampled 4 times at one buffer pixel per CSS pixel or fewer, twice above (the pixels are smaller there)
+const hdrSamples=()=>renderer.getPixelRatio()>1?2:4;
 function buildPost(){
-  const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
-  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:4}));
+  const sz=_bufSize.call(renderer,new THREE.Vector2());
+  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:hdrSamples()}));
   // The composer keeps two buffers and makes the second a copy of the first. The scene is always drawn into the second (the frame loop
   // puts the pair back in this order before every frame); the first only receives full-screen steps, so it needs neither multisampling nor depth.
   {const t=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,depthBuffer:false});composer.renderTarget1.dispose();composer.renderTarget1=composer.writeBuffer=t}
@@ -293,7 +297,8 @@ function dropPost(){if(!composer)return;for(const p of composer.passes)if(p.disp
 function applyQuality(keys){
   const has=k=>!keys||keys.includes(k);
   if(has('pixelRatioCap'))renderer.setPixelRatio(pixelRatio());
-  if(has('post')){if(!Q.post)dropPost();else if(!composer){buildPost();focusD=camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)}}
+  if(has('pixelRatioCap')&&composer&&composer.renderTarget2.samples!==hdrSamples())dropPost();   // the sample count follows the pixel ratio: build the chain again
+  if(has('post')||has('pixelRatioCap')){if(!Q.post)dropPost();else if(!composer){buildPost();focusD=camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)}}
   if(has('pixelRatioCap')||has('post'))resize();
   if(has('shadowSize')&&sun.shadow.mapSize.x!==Q.shadowSize){sun.shadow.mapSize.set(Q.shadowSize,Q.shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(has('shadowSoft')&&renderer.shadowMap.type!==shadowType()){renderer.shadowMap.type=shadowType();for(const r of[LEFT,RIGHT])r.mesh.receiveShadow=Q.shadowSoft;   // the filter is compiled into every material that receives shadows
@@ -314,6 +319,48 @@ let shellEnv=glassEnv();
 // Hand every shader in the scene to the driver. Where the browser can compile in parallel (KHR_parallel_shader_compile) this returns at
 // once and the promise resolves when they are all linked; elsewhere it compiles them here and now.
 function warmShaders(){if(renderer.extensions.has('KHR_parallel_shader_compile'))return renderer.compileAsync(scene,camera);renderer.compile(scene,camera);return Promise.resolve()}
+// Behind the loading screen, once: everything the first turns will need is compiled, uploaded and drawn before the player sees a frame,
+// so nothing is left to stall the first seconds (which is also when Auto used to judge the device).
+//   1. both shooters' paint and glass exist (the second player's used to be made at its first turn)
+//   2. every object is made visible: hands, dust, trail, aim dots, landing ring, light spots
+//   3. every texture is uploaded and every shader compiled, for the screen and for an off-screen buffer (the refraction pass and the
+//      post-processing draw the scene into one, which is a different shader variant); in parallel where the browser can, at most 8 s
+//   4. three real frames go through the live pipeline in the aim view with the hands in, the first two with the shadow map drawn
+//   5. the physics runs twenty predicted shots so its code is compiled too
+// Then everything is put back as it was. warm.info says what happened (for tests).
+const warm={info:null};
+function styleMats(style){
+  if(style.mats)return;
+  if(style.clear)style.mats={vanes:[1,2].map(i=>new THREE.MeshStandardMaterial({color:style.pal[i],roughness:.35,envMapIntensity:.6,emissive:style.pal[i],emissiveIntensity:.12})),shell:shellOf(style)};
+  else{const tex=swirlTex(style.pal,style);style.mats={core:new THREE.MeshStandardMaterial({map:tex,roughness:.3,envMapIntensity:.5,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.13}),shell:shellOf(style)}}
+}
+async function warmUp(){
+  const t0=performance.now(),info=warm.info={ms:0,frames:0,textures:0,compiled:false,error:null};
+  // 1. The shooters' paint is drawn from the seeded stream. Where the stream stands when each is painted is kept as it always was in a
+  // first game (the first player's after the rack of the first game has been turned, the second's after the first shooter), and the
+  // stream is then put back, so the marbles of the first game lie exactly as before.
+  {const keep=seed,had=!!PCOL[0].mats;if(!had){for(let i=0;i<N*3;i++)rnd();styleMats(PCOL[0]);for(let i=0;i<3;i++)rnd()}styleMats(PCOL[1]);if(!had)seed=keep}
+  const extra=PCOL.map(st=>{const g=new THREE.Group();g.add(new THREE.Mesh(sphere,st.mats.core),new THREE.Mesh(sphere,st.mats.shell));g.scale.setScalar(SR*S);g.position.set(START.x*S+4,SR*S,START.y*S-8);scene.add(g);return g});
+  const hidden=[];scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}});
+  const cam={p:camera.position.clone(),q:camera.quaternion.clone()},off=hand.userData.off,hv=hand.visible;
+  try{
+    setHandIn(1);placeHand(START.x,START.y,Math.PI);poseFinger(0);aimPose(START.x,START.y,Math.PI,0);camPos.copy(tPos);camLook.copy(tLook);camera.position.copy(tPos);camera.lookAt(tLook);camera.updateMatrixWorld();
+    for(const o of hidden)o.visible=true;   // setHandIn decides the hand's own flag; everything else stays forced on
+    const seen=new Set(),tex=t=>{if(t&&t.isTexture&&!t.isRenderTargetTexture&&!seen.has(t)&&t.image){seen.add(t);try{renderer.initTexture(t)}catch(_){}}};
+    const mat=m=>{if(!m)return;for(const k in m)tex(m[k]);const u=m.userData&&m.userData.u;if(u)for(const k in u)tex(u[k]&&u[k].value)};
+    scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(mat)});for(const st of ALL_STYLES)if(st.mats)for(const k in st.mats)[].concat(st.mats[k]).forEach(mat);tex(scene.environment);
+    info.textures=seen.size;
+    const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});
+    try{await Promise.race([(async()=>{await warmShaders();renderer.setRenderTarget(rt);try{await warmShaders()}finally{renderer.setRenderTarget(null)}info.compiled=true})(),new Promise(r=>setTimeout(r,8000))])}
+    finally{renderer.setRenderTarget(null);rt.dispose()}
+    for(let i=0;i<3;i++){if(i<2)shDirty=true;draw(performance.now(),1/60);info.frames++}
+    for(let i=1;i<=20;i++)predictRest(START.x,START.y,Math.PI+(i-10)*.01,i/20,{});
+  }catch(e){info.error=String(e);console.warn('Warm-up cut short',e)}
+  finally{
+    for(const o of hidden)o.visible=false;for(const g of extra)scene.remove(g);
+    hand.visible=hv;hand.userData.off=off;camera.position.copy(cam.p);camera.quaternion.copy(cam.q);first=true;shDirty=true;focusD=115;info.ms=performance.now()-t0;
+  }
+}
 
 // Shadows are drawn only on frames where something that casts one has moved since the map was last drawn: a marble (rolling, lifted by
 // the hand, or flying to a score chip), the hands (place, turn, finger pose, letting go), the set of objects, the quality tier, or the
@@ -577,7 +624,9 @@ function over(){
 
 // ================= SHEETS: start, pause menu, how to play, game over =================
 const SHEETS=['start','menu','how','over'];
+let gameSeen=false;   // has a game been on screen since the page loaded?
 function sheet(id){
+  if(openSheet&&!id){if(gameSeen)governor.reset();else{gameSeen=true;governor.reset(quality.GOV.loadWarmMs)}}   // a sheet closes: the governor starts over (the first game of the page gets the long warm-up)
   openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=id==='menu'||id==='how';
   document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start'));
   if(id){cancelPull(true);const b=$(id).querySelector('button');if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -676,7 +725,9 @@ function frame(now){
   diag.begin(now);
   const raw=(now-last)/1000,rdt=paused?0:Math.min(MAX_FRAME,raw),dt=rdt;last=now;
   windT.value+=Math.min(MAX_FRAME,raw);
-  governor.frame(raw,now);   // in Auto: if the device struggles, step down a rung (quality.js decides, applyQuality carries it out)
+  // in Auto: if the device struggles, step down a rung (quality.js decides, applyQuality carries it out). Only a game on screen counts:
+  // not the start card, not what goes on under a sheet, not a paused game
+  if(state!=='load'&&state!=='intro'&&!openSheet&&!paused)governor.frame(raw,now);
   runTimers(rdt);
   if(state==='aim'&&!paused){
     const d=keys.l-keys.r;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
@@ -741,13 +792,18 @@ function frame(now){
   if(!CALM&&state==='aim'){const t=now/1000;camera.position.x+=(Math.sin(t*.9)+.5*Math.sin(t*2.3))*.1;camera.position.y+=(Math.sin(t*1.3+1)+.4*Math.sin(t*2.9))*.08;camera.rotateZ(Math.sin(t*.7)*.0025)}   // a hand-held camera is never perfectly still
   if(window.__cam){camera.position.copy(hand.localToWorld(window.__cam[0].clone()));camera.lookAt(hand.localToWorld(window.__cam[1].clone()))}
   if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
-  shadowCheck();drawing=true;
-
-  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(MAX_FRAME,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.writeBuffer=composer.renderTarget1;composer.readBuffer=composer.renderTarget2;composer.render()}
-  else renderer.render(scene,camera);
-  drawing=false;if(!envTrimmed&&renderer.info.render.calls>0)trimEnv();
+  draw(now,raw);
   diag.end();
   requestAnimationFrame(frame);
+}
+// one picture of the scene as it stands, through whatever pipeline the tier uses
+function draw(now,raw){
+  shadowCheck();drawing=true;
+  try{
+    if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(MAX_FRAME,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.writeBuffer=composer.renderTarget1;composer.readBuffer=composer.renderTarget2;composer.render()}
+    else renderer.render(scene,camera);
+  }finally{drawing=false}
+  trimRefraction();if(!envTrimmed&&renderer.info.render.calls>0)trimEnv();
 }
 
 // three.js keeps a second, scratch copy of the filtered sky (about 24 MB) after it has built the first. It is only needed again if the
@@ -764,15 +820,15 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
     get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
     diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
-    get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},REFRACT_SCALE,ready:false,tips:null};
+    get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},get refractScale(){return refractScale()},get hdrSamples(){return hdrSamples()},MAX_FRAME,warm,get gameSeen(){return gameSeen},ready:false,tips:null};
   if(DBG)setupHands();
   setMute(!!store.d.mute);
   if(/[?&]stats=1(&|$)/.test(location.search)||store.d.stats)diag.open();
   setup(INTRO);
-  // Still behind the loading screen ("Preparing the scene…"): hand every shader to the driver now and wait until they are linked, so the
-  // first frame does not stall on them. Bounded, because a browser may never report completion in a background tab.
-  try{await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))])}catch(e){console.warn('Shader warm-up skipped',e)}
-  $('load').remove();if(INTRO)sheet('start');else document.body.classList.remove('veil');
+  // Still behind the loading screen ("Preparing the scene…"): compile, upload and draw everything now (warmUp), so the first frames the
+  // player sees do not stall. The wait for the compiler is bounded, because a browser may never report completion in a background tab.
+  try{await warmUp()}catch(e){console.warn('Warm-up skipped',e)}
+  $('load').remove();if(INTRO)sheet('start');else{document.body.classList.remove('veil');gameSeen=true}
   if(DBG)window.__d.ready=true;
-  governor.reset();last=performance.now();requestAnimationFrame(frame);
+  governor.reset(quality.GOV.loadWarmMs);last=performance.now();requestAnimationFrame(frame);
 }).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

@@ -131,3 +131,16 @@ Every step of B2 has a recorded result (pass, fail or could not run, with the re
 4. Step 6 by reading `__d.diag.snapshot()` per tier at the two viewports in the aim state, and step 8 for High only.
 5. Step 7 pictures at the four sizes for the start card, the menu, play with the readout open, and the failure card.
 6. Steps 9 and 10 only if everything above is done.
+
+
+---
+
+## Appendix (added by the dispatcher after t5-compat)
+
+- **Release under test:** `/home/claude/marbles_src/release/marbles-site.zip`, 4,210,870 B, sha256 `300521863f2ee390ece31446ff9795901ebb4f77c8ed3d4c9e0e96c94e17aa64`, built from commit `21b7de1` with `python3 build.py --release`. Bundle `www/app.4d67c61c.js` (777,198 B). Check the hash before testing.
+- **Browser matrix as tested by t5:** Chromium (Playwright), headless, SwiftShader, 2 cores: everything. Firefox, WebKit/Safari, any real graphics chip, any real phone: nothing ran. The release README must say exactly this; check that it does.
+- **What t5 ran on the final bundle:** q_release (16), q_compat (29), q_quality (123), q_text (20), check_release --final (22), High pictures against baseline (mean 1.37 to 2.03, limits 3.0 / 20), netload at 4 Mbit/s (full 4,016,869 B, 8.6 s; half on phone 1,812,806 B, 4.2 s). **Ran only on an earlier bundle that differs by 6 lines of src/diag.js:** t_flow at both viewports, q_load, q_games, q_edge, q_perf (build A); browser_realtime, t_misc, t_vis, t_real (build B). These are your first priority to re-run on the final zip.
+- **Not done by t5:** the site in a sub-folder on the final build; measure.py per tier on the final build; pictures of Low and Medium on the final build; q_release after the last rebuild (replaced by a byte-for-byte comparison).
+- **Checks t5 changed (judge whether each is a legitimate change or a weakened check):** check_release.py and q_release.py now expect two script tags (module bundle plus an inline nomodule fallback); q_text.py allows Chrome, Safari, Firefox, Edge mid-sentence; q_edge.py routes the replay module to src/physics.js and uses `__d.body` / `__d.launchShot`; q_quality.py waits for the game's first toast before its overlap check; check_assets.py reports ground normals without failing (Director ruling).
+- **Fixes t5 made to the game:** the readout's report box now closes and gives up keyboard focus (src/diag.js); WebGL 2 failure card (src/compat.js, head.html, guard in main.js); esbuild target es2022.
+- **Machine limits:** two cores, software rendering. Run ONE browser job at a time; parallel runs crash. Usage is tight: about 45 minutes, priorities in the order above, then your own exploratory play of the unpacked zip with other origins blocked. Report anything you could not reach as not verified.

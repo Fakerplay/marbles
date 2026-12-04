@@ -3,156 +3,284 @@
  "sets": {
   "full": {
    "dirtD": {
-    "url": "dirt_diff.jpg",
-    "bytes": 1359667,
+    "url": "full/dirt_diff.webp",
+    "bytes": 1092550,
     "width": 2048,
     "height": 2048,
-    "v": "d3da1f85"
+    "v": "c3ded923",
+    "quality": 80,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "dirtN": {
-    "url": "dirt_nor.jpg",
-    "bytes": 1428491,
+    "url": "full/dirt_nor.webp",
+    "bytes": 874962,
     "width": 2048,
     "height": 2048,
-    "v": "61f72659"
+    "v": "139df23c",
+    "quality": 66,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "dirtA": {
-    "url": "dirt_arm.jpg",
-    "bytes": 98408,
+    "url": "full/dirt_arm.webp",
+    "bytes": 26642,
     "width": 1024,
     "height": 1024,
-    "v": "6980045f"
+    "v": "cdb54f6f",
+    "quality": 72,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "grassD": {
-    "url": "grass_diff.jpg",
-    "bytes": 1319848,
-    "width": 2048,
-    "height": 2048,
-    "v": "e7094e65"
+    "url": "full/grass_diff.webp",
+    "bytes": 228418,
+    "width": 1024,
+    "height": 1024,
+    "v": "0b2cd712",
+    "quality": 62,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "grassN": {
-    "url": "grass_nor.jpg",
-    "bytes": 478533,
-    "width": 1024,
-    "height": 1024,
-    "v": "591da80c"
+    "url": "full/grass_nor.webp",
+    "bytes": 81822,
+    "width": 512,
+    "height": 512,
+    "v": "b68bda6b",
+    "quality": 72,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "grassA": {
-    "url": "grass_arm.jpg",
-    "bytes": 252815,
-    "width": 1024,
-    "height": 1024,
-    "v": "2c05686b"
+    "url": "full/grass_arm.webp",
+    "bytes": 37364,
+    "width": 512,
+    "height": 512,
+    "v": "514c9462",
+    "quality": 62,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "skinD": {
-    "url": "skin_diff.jpg",
-    "bytes": 206343,
-    "width": 2048,
-    "height": 2048,
-    "v": "96e3e956"
+    "url": "full/skin_diff.webp",
+    "bytes": 17090,
+    "width": 1024,
+    "height": 1024,
+    "v": "8398d423",
+    "quality": 80,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "skinN": {
-    "url": "skin_nor.jpg",
-    "bytes": 152160,
-    "width": 2048,
-    "height": 2048,
-    "v": "0bb3ed7d"
+    "url": "full/skin_nor.webp",
+    "bytes": 9118,
+    "width": 1024,
+    "height": 1024,
+    "v": "c3fadb5b",
+    "quality": 88,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "skinR": {
-    "url": "skin_rough.jpg",
-    "bytes": 216728,
-    "width": 2048,
-    "height": 2048,
-    "v": "1287be49"
+    "url": "full/skin_rough.webp",
+    "bytes": 12792,
+    "width": 1024,
+    "height": 1024,
+    "v": "2c22a155",
+    "quality": 72,
+    "source": [
+     2048,
+     2048
+    ]
    }
   },
   "half": {
    "dirtD": {
-    "url": "dirt_diff.jpg",
-    "bytes": 1359667,
-    "width": 2048,
-    "height": 2048,
-    "v": "d3da1f85"
+    "url": "half/dirt_diff.webp",
+    "bytes": 152622,
+    "width": 1024,
+    "height": 1024,
+    "v": "021f97ce",
+    "quality": 74,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "dirtN": {
-    "url": "dirt_nor.jpg",
-    "bytes": 1428491,
-    "width": 2048,
-    "height": 2048,
-    "v": "61f72659"
+    "url": "half/dirt_nor.webp",
+    "bytes": 269578,
+    "width": 1024,
+    "height": 1024,
+    "v": "70042e55",
+    "quality": 78,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "dirtA": {
-    "url": "dirt_arm.jpg",
-    "bytes": 98408,
-    "width": 1024,
-    "height": 1024,
-    "v": "6980045f"
+    "url": "half/dirt_arm.webp",
+    "bytes": 6318,
+    "width": 512,
+    "height": 512,
+    "v": "b8147327",
+    "quality": 72,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "grassD": {
-    "url": "grass_diff.jpg",
-    "bytes": 1319848,
-    "width": 2048,
-    "height": 2048,
-    "v": "e7094e65"
+    "url": "half/grass_diff.webp",
+    "bytes": 82506,
+    "width": 512,
+    "height": 512,
+    "v": "eeb99524",
+    "quality": 80,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "grassN": {
-    "url": "grass_nor.jpg",
-    "bytes": 478533,
-    "width": 1024,
-    "height": 1024,
-    "v": "591da80c"
+    "url": "half/grass_nor.webp",
+    "bytes": 22468,
+    "width": 256,
+    "height": 256,
+    "v": "9bdf5beb",
+    "quality": 84,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "grassA": {
-    "url": "grass_arm.jpg",
-    "bytes": 252815,
-    "width": 1024,
-    "height": 1024,
-    "v": "2c05686b"
+    "url": "half/grass_arm.webp",
+    "bytes": 11588,
+    "width": 256,
+    "height": 256,
+    "v": "f2f9d73f",
+    "quality": 78,
+    "source": [
+     1024,
+     1024
+    ]
    },
    "skinD": {
-    "url": "skin_diff.jpg",
-    "bytes": 206343,
-    "width": 2048,
-    "height": 2048,
-    "v": "96e3e956"
+    "url": "half/skin_diff.webp",
+    "bytes": 6676,
+    "width": 512,
+    "height": 512,
+    "v": "d44ea6c0",
+    "quality": 80,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "skinN": {
-    "url": "skin_nor.jpg",
-    "bytes": 152160,
-    "width": 2048,
-    "height": 2048,
-    "v": "0bb3ed7d"
+    "url": "half/skin_nor.webp",
+    "bytes": 2438,
+    "width": 512,
+    "height": 512,
+    "v": "25ec61ae",
+    "quality": 88,
+    "source": [
+     2048,
+     2048
+    ]
    },
    "skinR": {
-    "url": "skin_rough.jpg",
-    "bytes": 216728,
-    "width": 2048,
-    "height": 2048,
-    "v": "1287be49"
+    "url": "half/skin_rough.webp",
+    "bytes": 4622,
+    "width": 512,
+    "height": 512,
+    "v": "00f73bb6",
+    "quality": 72,
+    "source": [
+     2048,
+     2048
+    ]
    }
   }
  },
  "shared": {
   "hand": {
-   "url": "hand.json",
-   "bytes": 940343,
-   "v": "58274330",
-   "format": "json-base64"
+   "url": "hand.bin",
+   "bytes": 300324,
+   "v": "1f8cc56d",
+   "format": "quant16-1"
   },
   "sky": {
-   "format": "rgbe-split",
-   "width": 2048,
-   "height": 1024,
-   "m": {
-    "url": "sky_m.png",
-    "bytes": 4032202,
-    "v": "6682dc97"
+   "format": "gainmap-1",
+   "full": {
+    "width": 2048,
+    "height": 1024,
+    "k": 5.45,
+    "base": {
+     "url": "full/sky_base.webp",
+     "bytes": 482396,
+     "v": "23ef6187",
+     "quality": 91
+    },
+    "gain": {
+     "url": "full/sky_gain.png",
+     "bytes": 4144,
+     "v": "5a6a2138",
+     "width": 256,
+     "height": 128
+    }
    },
-   "e": {
-    "url": "sky_e.png",
-    "bytes": 247465,
-    "v": "fc27c262"
+   "half": {
+    "width": 1024,
+    "height": 512,
+    "k": 5.45,
+    "base": {
+     "url": "half/sky_base.webp",
+     "bytes": 102926,
+     "v": "a43f714e",
+     "quality": 88
+    },
+    "gain": {
+     "url": "half/sky_gain.png",
+     "bytes": 1493,
+     "v": "3ae10d27",
+     "width": 128,
+     "height": 64
+    }
    }
+  }
+ },
+ "totals": {
+  "full": {
+   "textures": 2380758,
+   "sky": 486540,
+   "hand": 300324,
+   "bytes": 3167622
+  },
+  "half": {
+   "textures": 558816,
+   "sky": 104419,
+   "hand": 300324,
+   "bytes": 963559
   }
  }
 }

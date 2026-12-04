@@ -81,6 +81,9 @@ button.lnk{background:none;border-color:transparent;color:var(--mut);backdrop-fi
 .seg{display:flex;border:1.5px solid rgba(246,234,216,.35);border-radius:12px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:38px;padding:0 12px;background:none;backdrop-filter:none;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#2a1b0e}
+#gfxSeg button{padding:0 10px}
+.card .set[hidden]{display:none}
+.card .set.note{color:var(--ink)}.card .set.note button{min-height:38px;padding:0 12px;flex:none}
 #how ol{margin:0 0 16px;padding:0 0 0 20px;text-align:left;color:var(--ink);display:grid;gap:9px;font-size:14px}
 #how ol span{color:var(--mut)}
 .stats{display:grid;gap:6px 10px;margin:0 0 16px;font-size:14px;text-align:left;align-items:center}
@@ -94,7 +97,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 @media (max-width:600px){.pl{padding:6px 10px;font-size:14px}.pl b{font-size:18px}#pop b{font-size:52px}}
 @media (max-height:520px){.card{padding:16px 18px 14px}.card p{margin-bottom:10px}#how ol{gap:5px;font-size:13px}}
 /* a phone held sideways: the cards go wide instead of tall, so every button is on screen without scrolling */
-@media (max-height:480px) and (min-width:600px){.card h2{font-size:22px}#how .card{width:min(680px,100%)}#how ol{grid-template-columns:1fr 1fr;gap:6px 26px}#menu .card{width:min(600px,100%)}#menu .col{grid-template-columns:1fr 1fr}.card .set{margin-top:10px}#how ol,.card p{margin-bottom:10px}}
+@media (max-height:480px) and (min-width:600px){.card h2{font-size:22px}#how .card{width:min(680px,100%)}#how ol{grid-template-columns:1fr 1fr;gap:6px 26px}#menu .card{width:min(760px,100%)}#menu .col{grid-template-columns:1fr 1fr}.card .set{margin-top:10px}#menu .sets{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#menu .set.note{grid-column:1/-1}#how ol,.card p{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){.pl,#toast,#pow,#gauge,#coach,#hud,#bar{transition:none}.pl b.pop,.tray i,.card{animation:none}#ghost i{animation:none}#ghost{display:none!important}#pop.go{animation:calm 1.5s linear both}}
 @keyframes calm{0%,80%{opacity:1}100%{opacity:0}}
 </style></head><body class="veil">
@@ -124,8 +127,13 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 <div class="sheet" id="menu" hidden role="dialog" aria-labelledby="mnH"><div class="card">
   <h2 id="mnH">Paused</h2><p id="mnP">Two players</p>
   <div class="col"><button class="pri" id="resume">Resume</button><button id="newBtn">New game</button><button id="swapBtn">Switch to solo</button><button id="howBtn">How to play</button></div>
+  <div class="sets">
   <div class="set"><span>Sound</span><div class="seg" id="sndSeg"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="set"><span>Aim speed</span><div class="seg" id="sensSeg"><button data-v="0">Fine</button><button data-v="1">Normal</button><button data-v="2">Fast</button></div></div>
+  <div class="set"><span>Graphics</span><div class="seg" id="gfxSeg"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
+  <div class="set"><span>Performance readout</span><div class="seg" id="statSeg"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="set note" id="gfxNote" hidden><span>Texture detail changes after a reload</span><button id="gfxReload">Reload now</button></div>
+  </div>
 </div></div>
 
 <div class="sheet" id="how" hidden role="dialog" aria-labelledby="hwH"><div class="card">

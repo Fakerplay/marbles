@@ -45,19 +45,13 @@ INIT=r"""
   window.__grab=()=>document.getElementById('c').toDataURL('image/jpeg',.92);
 })();
 """
-PATCH_FROM="ready:true,tips:null}"
-PATCH_TO="ready:true,tips:null,get marbles(){return marbles},get striker(){return striker},get players(){return players},get cur(){return cur},set cur(v){cur=v},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get captured(){return captured},startTurn,settle,RING,START,get composer(){return composer},get pushK(){return pushK},get focusD(){return focusD},set focusD(v){focusD=v},get camLook(){return camLook},get usePost(){return usePost},get qStep(){return qStep},grassiness,syncMesh}"
 async def open_page(p,W=1280,H=720,dbg=True,patched=False,touch=False,virt=True,dpr=1,query='',reduced=False):
     b=await p.chromium.launch(args=ARGS)
     ctx=await b.new_context(viewport={'width':W,'height':H},has_touch=touch,device_scale_factor=dpr,reduced_motion='reduce' if reduced else 'no-preference')
     pg=await ctx.new_page()
     msgs=[];pg.on('pageerror',lambda e:msgs.append('PAGEERROR '+str(e)));pg.on('console',lambda m:msgs.append(m.type+': '+m.text) if m.type in('error','warning') else None)
     pg.msgs=msgs;pg.blocked=await guard(ctx)
-    if patched:
-        async def h(route):
-            body=await(await route.fetch()).text();assert PATCH_FROM in body
-            await route.fulfill(body=body.replace(PATCH_FROM,PATCH_TO),content_type='text/html')
-        await pg.route('**/index.html*',h)
+    # `patched` is kept so old calls still work, and does nothing: every accessor the tests need is part of window.__d in every build
     if virt:await pg.add_init_script(INIT)
     await pg.goto(page_url(query,dbg))
     if dbg:

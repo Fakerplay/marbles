@@ -1,0 +1,158 @@
+{
+ "version": 1,
+ "sets": {
+  "full": {
+   "dirtD": {
+    "url": "dirt_diff.jpg",
+    "bytes": 1359667,
+    "width": 2048,
+    "height": 2048,
+    "v": "d3da1f85"
+   },
+   "dirtN": {
+    "url": "dirt_nor.jpg",
+    "bytes": 1428491,
+    "width": 2048,
+    "height": 2048,
+    "v": "61f72659"
+   },
+   "dirtA": {
+    "url": "dirt_arm.jpg",
+    "bytes": 98408,
+    "width": 1024,
+    "height": 1024,
+    "v": "6980045f"
+   },
+   "grassD": {
+    "url": "grass_diff.jpg",
+    "bytes": 1319848,
+    "width": 2048,
+    "height": 2048,
+    "v": "e7094e65"
+   },
+   "grassN": {
+    "url": "grass_nor.jpg",
+    "bytes": 478533,
+    "width": 1024,
+    "height": 1024,
+    "v": "591da80c"
+   },
+   "grassA": {
+    "url": "grass_arm.jpg",
+    "bytes": 252815,
+    "width": 1024,
+    "height": 1024,
+    "v": "2c05686b"
+   },
+   "skinD": {
+    "url": "skin_diff.jpg",
+    "bytes": 206343,
+    "width": 2048,
+    "height": 2048,
+    "v": "96e3e956"
+   },
+   "skinN": {
+    "url": "skin_nor.jpg",
+    "bytes": 152160,
+    "width": 2048,
+    "height": 2048,
+    "v": "0bb3ed7d"
+   },
+   "skinR": {
+    "url": "skin_rough.jpg",
+    "bytes": 216728,
+    "width": 2048,
+    "height": 2048,
+    "v": "1287be49"
+   }
+  },
+  "half": {
+   "dirtD": {
+    "url": "dirt_diff.jpg",
+    "bytes": 1359667,
+    "width": 2048,
+    "height": 2048,
+    "v": "d3da1f85"
+   },
+   "dirtN": {
+    "url": "dirt_nor.jpg",
+    "bytes": 1428491,
+    "width": 2048,
+    "height": 2048,
+    "v": "61f72659"
+   },
+   "dirtA": {
+    "url": "dirt_arm.jpg",
+    "bytes": 98408,
+    "width": 1024,
+    "height": 1024,
+    "v": "6980045f"
+   },
+   "grassD": {
+    "url": "grass_diff.jpg",
+    "bytes": 1319848,
+    "width": 2048,
+    "height": 2048,
+    "v": "e7094e65"
+   },
+   "grassN": {
+    "url": "grass_nor.jpg",
+    "bytes": 478533,
+    "width": 1024,
+    "height": 1024,
+    "v": "591da80c"
+   },
+   "grassA": {
+    "url": "grass_arm.jpg",
+    "bytes": 252815,
+    "width": 1024,
+    "height": 1024,
+    "v": "2c05686b"
+   },
+   "skinD": {
+    "url": "skin_diff.jpg",
+    "bytes": 206343,
+    "width": 2048,
+    "height": 2048,
+    "v": "96e3e956"
+   },
+   "skinN": {
+    "url": "skin_nor.jpg",
+    "bytes": 152160,
+    "width": 2048,
+    "height": 2048,
+    "v": "0bb3ed7d"
+   },
+   "skinR": {
+    "url": "skin_rough.jpg",
+    "bytes": 216728,
+    "width": 2048,
+    "height": 2048,
+    "v": "1287be49"
+   }
+  }
+ },
+ "shared": {
+  "hand": {
+   "url": "hand.json",
+   "bytes": 940343,
+   "v": "58274330",
+   "format": "json-base64"
+  },
+  "sky": {
+   "format": "rgbe-split",
+   "width": 2048,
+   "height": 1024,
+   "m": {
+    "url": "sky_m.png",
+    "bytes": 4032202,
+    "v": "6682dc97"
+   },
+   "e": {
+    "url": "sky_e.png",
+    "bytes": 247465,
+    "v": "fc27c262"
+   }
+  }
+ }
+}

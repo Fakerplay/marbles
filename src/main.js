@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import {RING,START,MR,SR,N,MAXV,LH,PHYS,hooks,body,launchShot,stepFrame,moving,predictRest,forceRest} from './physics.js';
 import * as sfx from './audio.js';
+import {loadAll} from './assets.js';
+import * as quality from './quality.js';
+import {diag} from './diag.js';
 import {GroundProjectedSkybox} from 'three/addons/objects/GroundProjectedSkybox.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -16,6 +19,12 @@ const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ================= PHYSICS lives in physics.js (mm, seconds; z up) =================
 const S=0.1;                              // physics mm → scene cm
 
+// Seeded random numbers. `rnd` is the one stream behind everything a player or a test can observe (where the dirt ends, the chalk,
+// marble patterns and orientations). Decoration whose amount depends on the quality tier (the grass) draws from its own stream and
+// the main stream restarts from a fixed value once the world is built, so no tier can shift what comes after. The two constants are
+// where the single stream of the original game stood at those points on a desktop: High looks exactly as it did.
+const mkRnd=s0=>{let s=s0;return()=>(s=(s*16807)%2147483647)/2147483647};
+const DECOR_SEED=1925017613,GAME_SEED=1049239840;
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const rr=(a,b)=>a+rnd()*(b-a);
 function mkNoise(n=4,f=1.6){const k=[];for(let i=0;i<n;i++){const s=f*(1+i*.7);k.push([rr(-1,1)*s,rr(-1,1)*s,rr(-1,1)*s,rr(0,6.3)])}
@@ -36,8 +45,13 @@ const buzz=p=>{try{if(navigator.vibrate&&!sfx.isMuted())navigator.vibrate(p)}cat
 // ================= RENDERER =================
 const cv=$('c');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-const MOBILE=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<820;
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?1.75:2));
+// ================= QUALITY lives in quality.js. Q is the live settings object: every tier-dependent value below is read from it =================
+const MOBILE=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<820;   // a phone; read nowhere else
+const Q=quality.initQuality({store,phone:MOBILE,search:location.search}),governor=quality.governor;
+const pixelRatio=()=>Math.min(devicePixelRatio||1,Q.pixelRatioCap);
+// anisotropic filtering: each texture has its own ceiling (the ground and chalk take all the device has, skin and marbles up to 8)
+const ANISO=[],aniso=cap=>Math.min(cap,Q.anisotropy,renderer.capabilities.getMaxAnisotropy()),setAniso=(t,cap=Infinity)=>{ANISO.push([t,cap]);t.anisotropy=aniso(cap);return t};
+renderer.setPixelRatio(pixelRatio());
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.74;
 const scene=new THREE.Scene();
@@ -47,32 +61,21 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener('resize',resize);resize();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),N3=(x,y,z)=>V(x,y,z).normalize();
 
-// ================= ASSETS: photo-scanned ground and sky from Poly Haven (CC0), arm and hand from the MakeHuman base mesh (CC0) =================
-const FILES={dirtD:'assets/dirt_diff.jpg',dirtN:'assets/dirt_nor.jpg',dirtA:'assets/dirt_arm.jpg',grassD:'assets/grass_diff.jpg',grassN:'assets/grass_nor.jpg',grassA:'assets/grass_arm.jpg',skyM:'assets/sky_m.png',skyE:'assets/sky_e.png',hand:'assets/hand.json',skinD:'assets/skin_diff.jpg',skinN:'assets/skin_nor.jpg',skinR:'assets/skin_rough.jpg'};
-const A={};
-async function loadAll(){
-  const keys=Object.keys(FILES);let done=0;const tick=()=>{$('loadB').firstElementChild.style.width=(++done/keys.length*100)+'%'};
-  const tl=new THREE.TextureLoader();
-  await Promise.all(keys.map(async k=>{const u=FILES[k];A[k]=u.endsWith('.json')?await(await fetch(u)).json():await tl.loadAsync(u);tick()}));
-  // the sky is a high-dynamic-range photo stored as two plain images (colour mantissa + exponent); rebuild the real light values
-  const W=A.skyM.image.naturalWidth,H=A.skyM.image.naturalHeight,px=im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,W,H).data};
-  const m=px(A.skyM.image),e=px(A.skyE.image),out=new Uint16Array(W*H*4),lut=new Float32Array(256),one=THREE.DataUtils.toHalfFloat(1);for(let i=0;i<256;i++)lut[i]=Math.pow(2,i-136);
-  for(let i=0;i<W*H;i++){const s=lut[e[i*4]],j=i*4;out[j]=THREE.DataUtils.toHalfFloat((m[j]+.5)*s);out[j+1]=THREE.DataUtils.toHalfFloat((m[j+1]+.5)*s);out[j+2]=THREE.DataUtils.toHalfFloat((m[j+2]+.5)*s);out[j+3]=one}
-  A.sky=new THREE.DataTexture(out,W,H,THREE.RGBAFormat,THREE.HalfFloatType);A.sky.flipY=true;A.sky.minFilter=A.sky.magFilter=THREE.LinearFilter;A.sky.generateMipmaps=false;A.sky.colorSpace=THREE.LinearSRGBColorSpace;A.sky.needsUpdate=true;
-  A.skyM.dispose();A.skyE.dispose();
-}
+// ================= ASSETS are loaded and decoded by assets.js; A is what it returns =================
+let A=null;
 
 // ================= WORLD =================
 const SUN_DIR=N3(-.6,.368,.71);          // matches the sun in the sky photo
-let sun,ENV;const windT={value:0};
+let sun,ENV,grass=null,grassEnds=[];const windT={value:0};
+// the grass is planted once at full density, clump by clump; a tier draws the first clumps up to its number of blades
+const grassCount=()=>{for(const e of grassEnds)if(e>=Q.grassBlades)return e;return grassEnds.length?grassEnds[grassEnds.length-1]:0};
 function buildWorld(){
-  const aniso=renderer.capabilities.getMaxAnisotropy();
-  for(const k of['dirtD','dirtN','dirtA','grassD','grassN','grassA']){const t=A[k];t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso}
+  for(const k of['dirtD','dirtN','dirtA','grassD','grassN','grassA']){const t=A[k];t.wrapS=t.wrapT=THREE.RepeatWrapping;setAniso(t)}
   A.dirtD.colorSpace=A.grassD.colorSpace=THREE.SRGBColorSpace;
   // sky: lights the scene, shows in reflections, and is projected onto a dome and ground so the meadow carries on to the horizon
   A.sky.mapping=THREE.EquirectangularReflectionMapping;ENV=A.sky;scene.environment=ENV;
   const dome=new GroundProjectedSkybox(ENV,{height:150,radius:2600});dome.scale.setScalar(20000);scene.add(dome);
-  sun=new THREE.DirectionalLight(new THREE.Color(1,.86,.7),5.2);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?2048:4096,MOBILE?2048:4096);
+  sun=new THREE.DirectionalLight(new THREE.Color(1,.86,.7),5.2);sun.castShadow=true;sun.shadow.mapSize.set(Q.shadowSize,Q.shadowSize);
   Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:10,far:900});sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=2.5;sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);scene.add(sun.target);
 
@@ -98,7 +101,7 @@ function buildWorld(){
   const ground=new THREE.Mesh(geo,gm);ground.receiveShadow=true;scene.add(ground);
 
   // chalk ring and shooting mark, rubbed into the dirt
-  const chalk=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;
+  const chalk=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;setAniso(t);
     return new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,envMapIntensity:.6})};
   const ringM=new THREE.Mesh(new THREE.PlaneGeometry(50,50),chalk(1024,1024,g=>{const R=RING.r*S/25*512;
     for(let k=0;k<5;k++){g.strokeStyle=`rgba(246,242,234,${.34+k*.14})`;g.lineWidth=17-k*2.8;g.beginPath();
@@ -115,16 +118,19 @@ function buildWorld(){
   {const bg=new THREE.PlaneGeometry(1,1,1,5);bg.translate(0,.5,0);const bp=bg.attributes.position,bc=new Float32Array(bp.count*3),lo=new THREE.Color('#4d5c20'),hi=new THREE.Color('#cdc474'),c=new THREE.Color();
    for(let i=0;i<bp.count;i++){const t=bp.getY(i);bp.setX(i,bp.getX(i)*(1-t*.94));bp.setZ(i,t*t*.5);c.copy(lo).lerp(hi,Math.pow(t,1.4));bc[i*3]=c.r;bc[i*3+1]=c.g;bc[i*3+2]=c.b}
    bg.setAttribute('color',new THREE.BufferAttribute(bc,3));bg.computeVertexNormals();
-   const M=[],C=[],d=new THREE.Object3D(),tints=['#ffffff','#f3e7a8','#d6dc92','#fff0b0','#b7c97a','#e9d9a0'].map(h=>new THREE.Color(h)),MAX=MOBILE?5200:9000;
+   const M=[],C=[],d=new THREE.Object3D(),tints=['#ffffff','#f3e7a8','#d6dc92','#fff0b0','#b7c97a','#e9d9a0'].map(h=>new THREE.Color(h)),MAX=quality.TIERS.high.grassBlades;
+   const rnd=mkRnd(DECOR_SEED),rr=(a,b)=>a+rnd()*(b-a);   // decoration has its own stream (see the top of the file)
    for(let t=0;t<16000&&M.length<MAX;t++){const x=rr(-330,330),z=rr(-330,300),gs=grassiness(x,z);if(rnd()>gs*gs)continue;
      const n=6+rnd()*9|0,tall=rr(.7,1.7)*(.6+gs*.8),tint=tints[rnd()*tints.length|0];
      for(let i=0;i<n;i++){const a=rnd()*6.3,r=rnd()*3.4;d.position.set(x+Math.cos(a)*r,0,z+Math.sin(a)*r);d.rotation.set(rr(-.55,.55),rnd()*6.3,rr(-.5,.5));
-       d.scale.set(rr(.28,.6),rr(4,11)*tall,rr(4,9));d.updateMatrix();M.push(d.matrix.clone());C.push(tint.clone().multiplyScalar(rr(.7,1.1)))}}
+       d.scale.set(rr(.28,.6),rr(4,11)*tall,rr(4,9));d.updateMatrix();M.push(d.matrix.clone());C.push(tint.clone().multiplyScalar(rr(.7,1.1)))}
+     grassEnds.push(M.length)}
    const gmat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.62,envMapIntensity:.8});
    gmat.onBeforeCompile=sh=>{sh.uniforms.uT=windT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;')
      .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*.07+instanceMatrix[3].z*.05;float bend=transformed.y*transformed.y;transformed.x+=(sin(uT*1.5+ph)+.5*sin(uT*3.1+ph*1.7))*bend*.09;transformed.z+=cos(uT*1.1+ph*1.3)*bend*.07;\n#endif')};
-   const grass=new THREE.InstancedMesh(bg,gmat,M.length);
-   M.forEach((m,i)=>{grass.setMatrixAt(i,m);grass.setColorAt(i,C[i])});grass.castShadow=true;grass.receiveShadow=true;scene.add(grass);}
+   grass=new THREE.InstancedMesh(bg,gmat,M.length);
+   M.forEach((m,i)=>{grass.setMatrixAt(i,m);grass.setColorAt(i,C[i])});grass.count=grassCount();grass.castShadow=Q.grassCastsShadow;grass.receiveShadow=true;scene.add(grass);}
+  seed=GAME_SEED;
 }
 
 // ================= MARBLES: a painted core inside real refracting glass =================
@@ -143,7 +149,7 @@ function swirlTex(pal,o={}){ // painted in 3D so it wraps the sphere without sea
       r=r*sh+(col[1][0]-r*sh)*k1;G=G*sh+(col[1][1]-G*sh)*k1;B=B*sh+(col[1][2]-B*sh)*k1;
       if(k2){r+=(col[2][0]-r)*k2;G+=(col[2][1]-G)*k2;B+=(col[2][2]-B)*k2}
       d[i]=r;d[i+1]=G;d[i+2]=B;d[i+3]=255}}
-  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return setAniso(t,8);
 }
 const vaneGeo=(()=>{const g=new THREE.SphereGeometry(1,24,16);g.scale(.2,.9,.5);const p=g.attributes.position;
   for(let i=0;i<p.count;i++){const y=p.getY(i),a=y*1.5,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();return g})();
@@ -231,6 +237,21 @@ function buildPost(){
   composer.addPass(grainPass);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
 }
 
+function dropPost(){if(!composer)return;for(const p of composer.passes)if(p.dispose)p.dispose();composer.dispose();composer=bokeh=grainPass=null}
+// Applies the settings in Q to the live scene, with no reload: called with the keys that changed (or nothing, for all of them).
+// Everything replaced here is disposed first, so switching back and forth does not pile up buffers on the GPU.
+function applyQuality(keys){
+  const has=k=>!keys||keys.includes(k);
+  if(has('pixelRatioCap'))renderer.setPixelRatio(pixelRatio());
+  if(has('post')){if(!Q.post)dropPost();else if(!composer){buildPost();focusD=camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)}}
+  if(has('pixelRatioCap')||has('post'))resize();
+  if(has('shadowSize')&&sun.shadow.mapSize.x!==Q.shadowSize){sun.shadow.mapSize.set(Q.shadowSize,Q.shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(has('grassBlades'))grass.count=grassCount();
+  if(has('grassCastsShadow'))grass.castShadow=Q.grassCastsShadow;
+  if(has('anisotropy'))for(const[t,cap]of ANISO){const a=aniso(cap);if(t.anisotropy!==a){t.anisotropy=a;t.version++}}   // version alone: the sampler is updated, the image is not uploaded again
+  syncGfx();
+}
+
 // What the physics reports (speeds in mm/s). The aim guide's prediction never fires these: see predictRest in physics.js.
 const GRASSC=new THREE.Color('#c9c08a');
 hooks.land=(b,imp,slip=0)=>{const g=hooks.inGrass(b.x,b.y);sfx.thud(imp,slip,g);     // a fast shooter lands skidding: the dust is thrown forward and there is a short scrape under the thud
@@ -262,14 +283,13 @@ const hand=new THREE.Group();scene.add(hand);
 const FING=['index-finger','middle-finger','ring-finger','pinky-finger'],FJ=['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'],TJ=['metacarpal','phalanx-proximal','phalanx-distal','tip'];
 const qA=new THREE.Quaternion();
 let LEFT=null,RIGHT=null,cockNow=0,skinMat;
-function b64arr(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
-function makeRig(D,left){ // D holds a left arm; the right one is its mirror image
+function makeRig(D,left){ // D holds a left arm as typed arrays (see assets.js); the right one is its mirror image
   const sx=left?1:-1,root=new THREE.Group();hand.add(root);
-  const pos=b64arr(D.position,Float32Array).slice(),nor=b64arr(D.normal,Float32Array).slice(),idx=b64arr(D.index,Uint32Array).slice();
+  const pos=D.position.slice(),nor=D.normal.slice(),idx=D.index.slice();
   if(!left){for(let i=0;i<pos.length;i+=3){pos[i]*=-1;nor[i]*=-1}for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
-  g.setAttribute('uv',new THREE.BufferAttribute(b64arr(D.uv,Float32Array),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(b64arr(D.skinIndex,Uint16Array),4));
-  g.setAttribute('skinWeight',new THREE.BufferAttribute(b64arr(D.skinWeight,Float32Array),4));g.setIndex(new THREE.BufferAttribute(idx,1));
+  g.setAttribute('uv',new THREE.BufferAttribute(D.uv.slice(),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(D.skinIndex.slice(),4));
+  g.setAttribute('skinWeight',new THREE.BufferAttribute(D.skinWeight.slice(),4));g.setIndex(new THREE.BufferAttribute(idx,1));
   const bones={};for(const n in D.joints){const b=new THREE.Bone();b.name=n;b.position.set(D.joints[n][0]*sx,D.joints[n][1],D.joints[n][2]);b.userData.p0=b.position.clone();b.userData.q0=b.quaternion.clone();bones[n]=b;root.add(b)}
   const mesh=new THREE.SkinnedMesh(g,skinMat);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);
   root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(D.bones.map(n=>bones[n])));
@@ -359,7 +379,7 @@ function setHandIn(a){hand.visible=a>0.01;hand.userData.off=1-ease(Math.min(1,Ma
 function placeHand(ox,oy,ya){const o=hand.userData.off||0;hand.position.copy(local(0,-7*o,-34*o,ox,oy,ya));hand.rotation.y=ya}
 function buildHands(){
   // skin: baked colour, relief (knuckle creases, tendons, veins, nails, pores) and gloss maps
-  A.skinD.colorSpace=THREE.SRGBColorSpace;for(const k of['skinD','skinN','skinR'])A[k].anisotropy=8;
+  A.skinD.colorSpace=THREE.SRGBColorSpace;for(const k of['skinD','skinN','skinR'])setAniso(A[k],8);
   skinMat=new THREE.MeshPhysicalMaterial({map:A.skinD,normalMap:A.skinN,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.skinR,roughness:1,metalness:0,sheen:.28,sheenRoughness:.5,sheenColor:new THREE.Color('#e8a78c'),envMapIntensity:.85});
   LEFT=makeRig(A.hand,true);RIGHT=makeRig(A.hand,false);setupHands();
   ARM_L=LEFT.P('forearm').distanceTo(LEFT.P('wrist'))*100;const sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
@@ -472,7 +492,10 @@ function sheet(id){
   document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start'));
   if(id){cancelPull(true);const b=$(id).querySelector('button');if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
-function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')!==sfx.isMuted());for(const b of $('sensSeg').children)b.setAttribute('aria-pressed',+b.dataset.v===sensI)}
+function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')!==sfx.isMuted());for(const b of $('sensSeg').children)b.setAttribute('aria-pressed',+b.dataset.v===sensI);syncGfx()}
+// graphics mode, the note that a different texture set needs a reload, and the readout switch
+function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
+function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
 function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnP').textContent=mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';syncSeg();sheet('menu')}
 function newGame(m){if(state==='load')return;if(m)mode=m;sheet(null);setup()}
@@ -482,6 +505,9 @@ $('startTwo').onclick=()=>newGame(2);$('startSolo').onclick=()=>newGame(1);
 $('startHow').onclick=()=>{howBack='start';sheet('how')};$('howBtn').onclick=()=>{howBack='menu';sheet('how')};$('howOk').onclick=()=>sheet(howBack);
 $('sndBtn').onclick=()=>{setMute(!sfx.isMuted());$('sndBtn').blur()};$('sndSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMute(b.dataset.v==='0')};
 $('sensSeg').onclick=e=>{const b=e.target.closest('button');if(b){sensI=+b.dataset.v;store.set('sens',sensI);syncSeg()}};
+$('gfxSeg').onclick=e=>{const b=e.target.closest('button');if(b)quality.setMode(b.dataset.v)};   // applies at once through applyQuality; a paused shot is not touched
+$('statSeg').onclick=e=>{const b=e.target.closest('button');if(b)setStats(b.dataset.v==='1')};
+$('gfxReload').onclick=()=>{const u=new URL(location.href);u.searchParams.delete('q');if(u.href===location.href)location.reload();else location.replace(u.href)};   // the stored choice decides after the reload, not a ?q= left in the address
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){sfx.unlock();sfx.ui()}},true);
 // audio may only start inside a gesture, and iOS parks it again after interruptions: every gesture gets a chance to wake it
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>sfx.unlock(),{capture:true,passive:true});
@@ -521,10 +547,11 @@ cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)release()});
 cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
 cv.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-// --- keyboard: arrows aim (Shift = fine), hold Space or Enter to charge and release to shoot, Esc cancels or pauses
+// --- keyboard: arrows aim (Shift = fine), hold Space or Enter to charge and release to shoot, Esc cancels or pauses, P pauses, M mutes, F shows the performance readout
 const keys={l:0,r:0,fine:false};let keyT=0;
 addEventListener('keydown',e=>{
   const k=e.key;
+  if((k==='f'||k==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return setStats(!diag.isOpen);   // the performance readout
   if(openSheet){if(k==='Escape'){if(openSheet==='menu')sheet(null);else if(openSheet==='how')sheet(howBack)}return}
   if(k==='Escape'){if(drag||kb||queued)cancelPull();else openMenu();return}
   if(e.target.closest&&e.target.closest('button'))return;   // a focused button handles Space and Enter itself
@@ -536,7 +563,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const k=e.key;keys.fine=e.shiftKey;if(k==='ArrowLeft')keys.l=0;else if(k==='ArrowRight')keys.r=0;else if((k===' '||k==='Enter')&&kb)release()});
 // --- leaving and coming back
-document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.setActive(!h);if(h){cancelPull(true);keys.l=keys.r=0}else last=performance.now()});
+document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.setActive(!h);if(h){cancelPull(true);keys.l=keys.r=0}else{last=performance.now();governor.reset()}});
 addEventListener('blur',()=>{cancelPull(true);keys.l=keys.r=0});
 addEventListener('resize',()=>{if(drag)cancelPull(true)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Graphics were interrupted · restoring')});
@@ -549,13 +576,13 @@ function aimPose(ox,oz,ya,c){tPos.copy(local(CAM.pos[0],CAM.pos[1]+c*.8,CAM.pos[
 let first=true;
 
 // ================= LOOP =================
-let last=performance.now(),fpsN=0,fpsT=0,qStep=0,warm=Infinity;
+let last=performance.now();
 function frame(now){
+  diag.begin(now);
   const raw=(now-last)/1000,rdt=paused?0:Math.min(1/30,raw);last=now;
   if(fx.slowT>0)fx.slowT-=rdt;const ts=fx.slowT>0?.22+.78*Math.pow(1-Math.min(1,fx.slowT/.6),3):1,dt=rdt*ts;   // a hard hit plays back slowly for a moment
   windT.value+=Math.min(1/30,raw);
-  // if the device struggles, trade sharpness for speed
-  if(qStep<3&&now>warm&&raw<.5){if(raw>1/24)fpsT++;if(++fpsN===60){if(fpsT>36){if(qStep===0)usePost=false;else if(qStep===1)renderer.setPixelRatio(1);else{sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize();qStep++}else qStep=3;fpsN=fpsT=0}}
+  governor.frame(raw,now);   // in Auto: if the device struggles, step down a rung (quality.js decides, applyQuality carries it out)
   runTimers(rdt);
   if(state==='aim'&&!paused){
     const d=keys.l-keys.r;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
@@ -622,18 +649,24 @@ function frame(now){
   sun.target.position.copy(camLook);sun.position.copy(camLook).addScaledVector(SUN_DIR,400);
   if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
 
-  if(usePost&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.render()}
+  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.render()}
   else renderer.render(scene,camera);
+  diag.end();
   requestAnimationFrame(frame);
 }
 
 const INTRO=!DBG||/intro/.test(location.search);   // the debug URL drops straight into a game, as test tools expect
-loadAll().then(()=>{
-  buildWorld();fx.init();buildHands();if(!MOBILE||DBG)buildPost();
+const loadBar=$('loadB').firstElementChild;
+loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total?n/total*100:0)+'%';if(phase==='prepare')$('loadT').textContent='Preparing the scene…'}}).then(a=>{
+  A=a;buildWorld();fx.init();buildHands();if(Q.post)buildPost();
+  diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
-    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,PHYS,MAXV,hooks,snd,dots,rest,ready:true,tips:null};
+    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,PHYS,MAXV,hooks,snd,dots,rest,
+    set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
+    diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},ready:true,tips:null};
   if(DBG)setupHands();
   setMute(!!store.d.mute);
+  if(/[?&]stats=1(&|$)/.test(location.search)||store.d.stats)diag.open();
   setup(INTRO);$('load').remove();if(INTRO)sheet('start');else document.body.classList.remove('veil');
-  warm=performance.now()+2500;requestAnimationFrame(frame);
+  governor.reset();requestAnimationFrame(frame);
 }).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

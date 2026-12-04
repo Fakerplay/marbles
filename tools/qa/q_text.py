@@ -1,23 +1,33 @@
 # Interface text audit: every visible text node on every sheet and HUD state must be Inter (no serif fallback first), weight 400 or 500,
-# no emoji, no ALL CAPS, no Title Case phrases. Also lists every string for a human read-through.
+# no emoji, no ALL CAPS, no Title Case phrases. Also lists every string for a human read-through. Covers the graphics rows of the menu,
+# the reload note, the performance readout and its report box. tools/qa/q_quality.py reuses AUDIT and problems() from here.
 from qa_common import *
 AUDIT=r"""(()=>{const out=[],seen=new Set();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while(n=w.nextNode()){const s=n.textContent.trim();if(!s)continue;const el=n.parentElement;if(el.closest('script,style'))continue;const cs=getComputedStyle(el);
    const r=el.getBoundingClientRect();const vis=r.width>0&&r.height>0&&cs.visibility!=='hidden'&&!el.closest('[hidden]');
-   out.push({s,fam:cs.fontFamily,w:cs.fontWeight,size:parseFloat(cs.fontSize),tt:cs.textTransform,fs:cs.fontStyle,vis,clip:vis&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)})}
- for(const el of document.querySelectorAll('[aria-label],[title]'))out.push({s:el.getAttribute('aria-label')||el.getAttribute('title'),fam:'Inter',w:'400',size:14,tt:'none',fs:'normal',vis:false,attr:true});
+   out.push({s,fam:cs.fontFamily,w:cs.fontWeight,size:parseFloat(cs.fontSize),tt:cs.textTransform,fs:cs.fontStyle,vis,raw:!!el.closest('[data-raw]'),clip:vis&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)})}
+ for(const el of document.querySelectorAll('[aria-label],[title]'))if(!el.closest('[data-raw]'))out.push({s:el.getAttribute('aria-label')||el.getAttribute('title'),fam:'Inter',w:'400',size:14,tt:'none',fs:'normal',vis:false,attr:true});
  return out})()"""
 import re
 EMOJI=re.compile('[\U0001F000-\U0001FAFF☀-➿️←-⇿⬀-⯿]')
+UNITS=('MB',)   # unit symbols are written the way the unit is written
 def bad_case(s):
     words=[w for w in re.findall(r"[A-Za-z’']+",s)]
-    if any(len(w)>1 and w.isupper() for w in words):return 'caps'
-    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I')]
+    if any(len(w)>1 and w.isupper() and w not in UNITS for w in words):return 'caps'
+    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL')+UNITS]
     # a capital after the first word is fine after a sentence break or a separator
     for w in caps:
         i=s.find(w)
         if i>1 and s[:i].rstrip()[-1:] not in('.',':','·','|','?','!'):return 'title case: '+w
     return ''
+def problems(rows):
+    # the rules, applied to rows returned by AUDIT. Text marked data-raw in the page is a value reported by the device (the name of the
+    # graphics chip): it must still be set in Inter at an allowed weight, but its capitals are not ours to change.
+    vis=[r for r in rows if r['vis']]
+    return dict(vis=vis,fam=[r for r in vis if not r['fam'].lstrip('"\'').startswith('Inter') or 'serif' in r['fam'].replace('sans-serif','')],
+        wt=[r for r in vis if r['w'] not in('400','500')],small=[r for r in vis if r['size']<12],clip=[r for r in vis if r['clip']],
+        em=[r for r in rows if EMOJI.search(r['s'])],
+        case=[(r['s'],bad_case(r['s'])) for r in rows if (not r.get('raw') and bad_case(r['s'])) or r['tt']!='none' or r['fs']!='normal'])
 async def main():
     t=T();allrows={}
     async with async_playwright() as p:
@@ -30,18 +40,23 @@ async def main():
                 for r in await ev(pg,AUDIT):r['state']=state;rows.append(r)
             await grab('start');await pg.click('#startHow');await grab('how');await pg.click('#howOk');await pg.click('#startTwo');await step(pg,120);await grab('aim')
             await pull(pg,W,H,.5);await grab('pull');await pg.mouse.move(W/2,H*.3+H*.31);await step(pg,2);await grab('full');await pg.mouse.move(W/2,H*.3+1);await step(pg,2);await grab('cancel');await pg.mouse.up();await step(pg,5)
-            await pg.keyboard.press('p');await grab('menu');await pg.keyboard.press('Escape')
+            await pg.keyboard.press('p');await grab('menu')
+            # graphics rows: Low and High between them make the reload note appear on any device; then back to Auto
+            for m in('low','high'):
+                await pg.click(f'#gfxSeg button[data-v="{m}"]');await step(pg,2);await grab('menu graphics '+m)
+            await pg.click('#gfxSeg button[data-v="auto"]');await pg.click('#statSeg button[data-v="1"]');await step(pg,20);await grab('menu readout on');await pg.keyboard.press('Escape')
+            await step(pg,20);await grab('readout');shown=await ev(pg,"(()=>{const e=document.getElementById('diag');return!!e&&!e.hidden&&e.getBoundingClientRect().height>0})()")
+            await ev(pg,"Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});document.querySelector('#diag button').click()");await step(pg,2);await grab('report box')
+            box=await ev(pg,"(()=>{const e=document.getElementById('diagCopy');return!!e&&!e.hidden})()");await ev(pg,"document.querySelector('#diagCopy button').click()")
+            await pg.keyboard.press('f');await step(pg,2);gone=await ev(pg,"document.getElementById('diag').hidden")
             await ev(pg,"(()=>{const m=__d.marbles;m[0].x=300;m[1].x=-300;m[2].y=-320;__d.striker.x=0;__d.striker.y=600;__d.settle()})()");await step(pg,10);await grab('callout');await step(pg,200)
             await ev(pg,"(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over two')
             await pg.click('#overSwap');await step(pg,60);await grab('solo aim')
             await ev(pg,"__d.store.set('best',20);(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.players[0].st.shots=7;__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over solo')
-            vis=[r for r in rows if r['vis']]
-            fam=[r for r in vis if not r['fam'].lstrip('"\'').startswith('Inter') or 'serif' in r['fam'].replace('sans-serif','')]
-            wt=[r for r in vis if r['w'] not in('400','500')]
-            small=[r for r in vis if r['size']<12]
-            clip=[r for r in vis if r['clip']]
-            em=[r for r in rows if EMOJI.search(r['s'])];case=[(r['s'],bad_case(r['s'])) for r in rows if bad_case(r['s']) or r['tt']!='none' or r['fs']!='normal']
-            t.check(f'{W}x{H}: Inter 400 and 500 are loaded and used by every visible text node ({len(vis)} nodes over 11 screens)',fonts['i4'] and fonts['i5'] and any('Inter' in f for f in fonts['n']) and not fam,f"loaded {sorted(set(fonts['n']))} bad {[(r['s'],r['fam']) for r in fam[:3]]}")
+            P=problems(rows);vis,fam,wt,small,clip,em,case=P['vis'],P['fam'],P['wt'],P['small'],P['clip'],P['em'],P['case']
+            seen=set(r['s'] for r in vis)
+            t.check(f'{W}x{H}: the graphics rows, the reload note, the readout and its report box were on screen for the audit',shown and box and gone and {'Graphics','Auto','Low','Medium','High','Performance readout','Texture detail changes after a reload','Reload now','Frames per second','Copy report','Select the text below and copy it','Close'}<=seen,str(sorted({'Graphics','Auto','Low','Medium','High','Performance readout','Texture detail changes after a reload','Reload now','Frames per second','Copy report','Select the text below and copy it','Close'}-seen)))
+            t.check(f'{W}x{H}: Inter 400 and 500 are loaded and used by every visible text node ({len(vis)} nodes over 16 screens)',fonts['i4'] and fonts['i5'] and any('Inter' in f for f in fonts['n']) and not fam,f"loaded {sorted(set(fonts['n']))} bad {[(r['s'],r['fam']) for r in fam[:3]]}")
             t.check(f'{W}x{H}: only weights 400 and 500',not wt,str([(r['s'],r['w']) for r in wt[:4]]))
             t.check(f'{W}x{H}: no emoji, no capitals-only words, no title case, no italics or text-transform',not em and not case,str(em[:3])+str(case[:4]))
             t.check(f'{W}x{H}: nothing smaller than 12 px, no text outside the screen',not small and not clip,str([(r['s'],r['size'],r['state']) for r in (small+clip)[:4]]))
@@ -49,4 +64,4 @@ async def main():
             await pg.b.close()
     print('every string seen:');[print('  ',sorted(v),k) for k,v in sorted(allrows.items())]
     print('q_text: ALL PASS' if t.ok else 'q_text: FAILED');sys.exit(0 if t.ok else 1)
-asyncio.run(main())
+if __name__=='__main__':asyncio.run(main())

@@ -117,6 +117,7 @@ const CSS=`#diag{position:fixed;left:max(12px,env(safe-area-inset-left));top:cal
 #diag button{grid-column:1/-1;justify-self:start;margin-top:6px}
 #diagCopy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);z-index:6;display:grid;gap:8px;padding:14px;border-radius:14px;
  background:rgba(44,29,17,.96);color:#f6ead8;font:400 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#diagCopy[hidden]{display:none}
 #diagCopy textarea{width:100%;height:min(260px,50vh);resize:none;border:1.5px solid rgba(246,234,216,.35);border-radius:9px;background:rgba(22,15,9,.5);color:#f6ead8;font:400 12px/1.4 Inter,system-ui,sans-serif;padding:8px;-webkit-user-select:text;user-select:text}
 #diagCopy button{justify-self:end}
 /* a phone held sideways: narrower and tighter, between the score chip and the bottom edge, left of the prompt and the toast */

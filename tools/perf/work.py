@@ -8,7 +8,8 @@
 #   shadedMP     the sum of those buffer sizes, in megapixels: every pixel a pass may shade once (overdraw inside a pass is not counted)
 #   msaaMP       the part of it drawn into a multisampled buffer, with the largest sample count; canvasMP: drawn straight to the canvas,
 #                which the browser antialiases (its sample count is the browser's choice and is not visible to the page)
-#   frameMs      wall time of each timed frame and the median. This machine renders in software on two cores: the number is only good for
+#   frameMs      wall time of each timed frame (one pixel is read back before and after, so the drawing is finished when the clock stops) and
+#                the median. This machine renders in software on two cores: the number is only good for
 #                comparing two builds measured back to back with this tool. It is not a frame rate.
 #   gpuMB        the readout's estimate of graphics memory (diag.snapshot().gpuBytes)
 # Results are appended to FILE under runs[label/viewport/tier], so an old and a new build can share one file.
@@ -20,8 +21,10 @@ WORK=r"""(()=>{const d=__d,S=d.scene,r=d.renderer;
   r.render=function(s){const t=r.getRenderTarget();if(s!==S){L.push(['fullscreen',...tgt(t)]);return oR.apply(this,arguments)}L.push([s.overrideMaterial?'depth':'main',...tgt(t)]);outer=t;inScene++;try{return oR.apply(this,arguments)}finally{inScene--}};
   r.shadowMap.render=function(l){if(this.enabled&&(this.autoUpdate||this.needsUpdate)&&l.length){L.push(['shadow',0,0,0]);inShadow++;try{return oS.apply(this,arguments)}finally{inShadow--}}return oS.apply(this,arguments)};
   r.setRenderTarget=function(t){if(t&&inScene&&!inShadow&&t!==outer)L.push(['refraction',...tgt(t)]);return oT.apply(this,arguments)};
-  S.visible=true;d.post=post;__focus();const t0=Date.now();try{__step(1)}finally{r.render=oR;r.shadowMap.render=oS;r.setRenderTarget=oT}
-  const ms=Date.now()-t0,s=d.diag.snapshot();
+  // the page hands its drawing commands to another process: reading one pixel back before and after makes the clock wait until they are done
+  const gl=r.getContext(),px=new Uint8Array(4),sync=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);r.resetState()};
+  S.visible=true;d.post=post;__focus();sync();const t0=Date.now();try{__step(1)}finally{r.render=oR;r.shadowMap.render=oS;r.setRenderTarget=oT}
+  sync();const ms=Date.now()-t0,s=d.diag.snapshot();
   return{ms,list:L,diag:s.passList||null,buffer:s.buffer,pixelRatio:s.pixelRatio,gpuBytes:s.gpuBytes,gpu:s.gpu,refraction:s.refractionBuffer,programs:s.programs,textures:s.textures,
     targets:d.diag.buffers?d.diag.buffers().map(t=>({w:t.width,h:t.height,samples:t.samples||0,half:t.texture.type===d.THREE.HalfFloatType,mip:!!t.texture.generateMipmaps})):null}};return true})()"""
 def summarise(L):

@@ -132,7 +132,8 @@ async def main():
         t.check('   trail laid and dust raised',max(r['tn'] for r in log)>10 and max(r['parts'] for r in log)>3,f"trail {max(r['tn'] for r in log)} segments, {max(r['parts'] for r in log)} dust sprites")
         # a hard hit: no frame runs slow or fast. The table built before the shot knows the state after every physics step, so the number of
         # steps each frame ran is read from the game's own bodies. Frames here are 1/60 s: 8 steps each, 7 or 9 when the remainder carries.
-        ks=[r['k'] for r in log];steps=[b-a for a,b in zip(ks,ks[1:])]   # the first row is the frame of the launch itself, which runs no step;lastf=max((i for i,n in enumerate(steps) if n>0),default=-1);fl=steps[:lastf]
+        # (The first row of the log is the frame of the launch itself, which runs no step: differences start from it.)
+        ks=[r['k'] for r in log];steps=[b-a for a,b in zip(ks,ks[1:])];lastf=max((i for i,n in enumerate(steps) if n>0),default=-1);fl=steps[:lastf]
         hard=max(h[0] for h in e['hit']) if e['hit'] else 0
         t.check('a hard hit: physics steps per frame equal interval x 480 on every frame',hard>380 and len(fl)>30 and min(ks)>=0 and all(abs(n-1000/60/1000*480)<=1 for n in fl),f'hardest hit {hard:.0f} mm/s, {len(fl)} frames from launch to the frame before rest, steps per frame from {min(fl) if fl else None} to {max(fl) if fl else None} (8 expected), {sum(1 for k in ks if k<0)} frames off the replay')
         await step(pg,150)

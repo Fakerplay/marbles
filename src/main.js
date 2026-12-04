@@ -8,10 +8,10 @@ import {diag} from './diag.js';
 import {GroundProjectedSkybox} from 'three/addons/objects/GroundProjectedSkybox.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {BokehShader} from 'three/addons/shaders/BokehShader.js';
+import {OutputShader} from 'three/addons/shaders/OutputShader.js';
 
 const $=id=>document.getElementById(id);
 const DBG=location.hash==='#dbg';
@@ -74,7 +74,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.7
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(52,1,1,60000);
 let composer=null,bokeh=null,grainPass=null,usePost=true;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:52;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:52;camera.updateProjectionMatrix();if(composer)sizePost()}
 addEventListener('resize',resize);resize();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),N3=(x,y,z)=>V(x,y,z).normalize();
 
@@ -273,24 +273,86 @@ function addCaustic(b,tint,strength){
   const m=new THREE.Mesh(causGeo,new THREE.MeshBasicMaterial({map:softTex,color:tint,transparent:true,opacity:strength,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   m.rotation.set(-Math.PI/2,0,CAUS_ANG);m.renderOrder=2;scene.add(m);b.caus=m;b.causO=strength;
 }
-// the HDR scene buffer is multisampled 4 times at one buffer pixel per CSS pixel or fewer, twice above (the pixels are smaller there)
-const hdrSamples=()=>renderer.getPixelRatio()>1?2:4;
+// ---- post-processing (tiers with Q.post). One frame:
+//   scene            -> the HDR buffer, full size, multisampled (plus the refraction pass inside it)
+//   depth of field   -> scene depth into a buffer of half the linear size, then the lens blur (the 41 taps of three.js's BokehShader,
+//                       same focus, aperture and maxblur as before) into another half-size buffer, reading the full-size picture; its
+//                       alpha carries how much blur the lens asks for at that pixel
+//   bloom            -> bright parts, blurred, all at half linear size and below (UnrealBloomPass without its last step)
+//   finish           -> the one full-size full-screen pass, straight to the screen: sharp picture and blurred picture mixed by blur amount
+//                       (so the ring and the hands keep every pixel), bloom added, tone mapping, sRGB, film grain
+// Until round 2 this was BokehPass (a full-size depth pass and a full-size 41-tap blur), bloom blended at full size, OutputPass and a
+// grain pass: four full-size full-screen passes and a second full-size scene pass, which cost the reference Mac half its frame.
+class DofPass extends Pass{
+  constructor(scene,camera,o){super();this.scene=scene;this.camera=camera;this.needsSwap=false;
+    this.depth=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,type:THREE.HalfFloatType});
+    this.blur=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
+    this.materialDepth=new THREE.MeshDepthMaterial();this.materialDepth.depthPacking=THREE.RGBADepthPacking;this.materialDepth.blending=THREE.NoBlending;
+    const u=this.uniforms=THREE.UniformsUtils.clone(BokehShader.uniforms);u.tDepth.value=this.depth.texture;u.focus.value=o.focus;u.aperture.value=o.aperture;u.maxblur.value=o.maxblur;u.aspect.value=camera.aspect;
+    const tail='gl_FragColor.a = 1.0;',fs=BokehShader.fragmentShader;if(!fs.includes(tail))throw new Error('BokehShader changed');
+    this.material=new THREE.ShaderMaterial({defines:Object.assign({},BokehShader.defines),uniforms:u,vertexShader:BokehShader.vertexShader,fragmentShader:fs.replace(tail,'gl_FragColor.a = abs( dofblur.x ) / maxblur;')});
+    this.fsQuad=new FullScreenQuad(this.material);this._c=new THREE.Color()}
+  render(renderer,writeBuffer,readBuffer){
+    const u=this.uniforms,a=renderer.getClearAlpha(),auto=renderer.autoClear;renderer.getClearColor(this._c);
+    this.scene.overrideMaterial=this.materialDepth;renderer.autoClear=false;renderer.setClearColor(0xffffff);renderer.setClearAlpha(1);
+    try{renderer.setRenderTarget(this.depth);renderer.clear();renderer.render(this.scene,this.camera)}finally{this.scene.overrideMaterial=null}
+    u.tColor.value=readBuffer.texture;u.nearClip.value=this.camera.near;u.farClip.value=this.camera.far;
+    renderer.setRenderTarget(this.blur);this.fsQuad.render(renderer);
+    renderer.setClearColor(this._c);renderer.setClearAlpha(a);renderer.autoClear=auto}
+  setSize(w,h){this.uniforms.aspect.value=w/h;const hw=Math.max(1,Math.round(w/2)),hh=Math.max(1,Math.round(h/2));this.depth.setSize(hw,hh);this.blur.setSize(hw,hh)}
+  dispose(){this.depth.dispose();this.blur.dispose();this.materialDepth.dispose();this.material.dispose();this.fsQuad.dispose()}
+}
+// UnrealBloomPass (three.js r160) up to and including "Composite All the mips"; the result stays in its own half-size buffer (this.texture)
+// and the finish pass adds it, instead of one more full-size blend
+class BloomPass extends UnrealBloomPass{
+  constructor(...a){super(...a);this.needsSwap=false}
+  get texture(){return this.renderTargetsHorizontal[0].texture}
+  render(renderer,writeBuffer,readBuffer){
+    renderer.getClearColor(this._oldClearColor);this.oldClearAlpha=renderer.getClearAlpha();const oldAutoClear=renderer.autoClear;renderer.autoClear=false;renderer.setClearColor(this.clearColor,0);
+    this.highPassUniforms['tDiffuse'].value=readBuffer.texture;this.highPassUniforms['luminosityThreshold'].value=this.threshold;this.fsQuad.material=this.materialHighPassFilter;
+    renderer.setRenderTarget(this.renderTargetBright);renderer.clear();this.fsQuad.render(renderer);
+    let input=this.renderTargetBright;
+    for(let i=0;i<this.nMips;i++){const m=this.fsQuad.material=this.separableBlurMaterials[i];
+      m.uniforms['colorTexture'].value=input.texture;m.uniforms['direction'].value=UnrealBloomPass.BlurDirectionX;renderer.setRenderTarget(this.renderTargetsHorizontal[i]);renderer.clear();this.fsQuad.render(renderer);
+      m.uniforms['colorTexture'].value=this.renderTargetsHorizontal[i].texture;m.uniforms['direction'].value=UnrealBloomPass.BlurDirectionY;renderer.setRenderTarget(this.renderTargetsVertical[i]);renderer.clear();this.fsQuad.render(renderer);
+      input=this.renderTargetsVertical[i]}
+    this.fsQuad.material=this.compositeMaterial;this.compositeMaterial.uniforms['bloomStrength'].value=this.strength;this.compositeMaterial.uniforms['bloomRadius'].value=this.radius;this.compositeMaterial.uniforms['bloomTintColors'].value=this.bloomTintColors;
+    renderer.setRenderTarget(this.renderTargetsHorizontal[0]);renderer.clear();this.fsQuad.render(renderer);
+    renderer.setClearColor(this._oldClearColor,this.oldClearAlpha);renderer.autoClear=oldAutoClear}
+}
+// OutputShader (three.js r160: tone mapping and sRGB) with the depth-of-field mix and the bloom in front of it and the film grain behind it.
+// The mix: the lens blur's radius in buffer pixels decides. Under half a pixel the sharp picture is used alone, from two pixels up the
+// half-size blurred one (which cannot show anything finer than that anyway), in between a blend of the two.
+class FinishPass extends Pass{
+  constructor(dof,bloom){super();this.dof=dof;this.bloom=bloom;this.needsSwap=false;
+    this.uniforms={tDiffuse:{value:null},tBlur:{value:null},tBloom:{value:null},toneMappingExposure:{value:1},blurPx:{value:1},t:{value:0},amt:{value:.032}};
+    const A='uniform sampler2D tDiffuse;',B='gl_FragColor = texture2D( tDiffuse, vUv );',fs=OutputShader.fragmentShader,end=fs.lastIndexOf('}');if(!fs.includes(A)||!fs.includes(B))throw new Error('OutputShader changed');
+    this.material=new THREE.RawShaderMaterial({name:'Finish',uniforms:this.uniforms,defines:{SRGB_TRANSFER:'',ACES_FILMIC_TONE_MAPPING:''},vertexShader:OutputShader.vertexShader,
+      fragmentShader:(fs.slice(0,end)+'float g=h(gl_FragCoord.xy)+h(gl_FragCoord.yx+7.)-1.;gl_FragColor.rgb+=g*amt*(1.-.6*dot(gl_FragColor.rgb,vec3(.333)));\n}'+fs.slice(end+1))
+        .replace(A,A+'uniform sampler2D tBlur;uniform sampler2D tBloom;uniform float blurPx,t,amt;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}')
+        .replace(B,'vec4 bl=texture2D(tBlur,vUv);gl_FragColor=vec4(mix(texture2D(tDiffuse,vUv).rgb,bl.rgb,smoothstep(.5,2.,bl.a*blurPx))+texture2D(tBloom,vUv).rgb,1.);')});
+    this.fsQuad=new FullScreenQuad(this.material)}
+  render(renderer,writeBuffer,readBuffer){
+    const u=this.uniforms;u.tDiffuse.value=readBuffer.texture;u.tBlur.value=this.dof.blur.texture;u.tBloom.value=this.bloom.texture;u.toneMappingExposure.value=renderer.toneMappingExposure;
+    u.blurPx.value=.4*this.dof.uniforms.maxblur.value*readBuffer.width;   // the widest tap of the lens blur, in pixels of the scene buffer
+    renderer.setRenderTarget(this.renderToScreen?null:writeBuffer);this.fsQuad.render(renderer)}
+  dispose(){this.material.dispose();this.fsQuad.dispose()}
+}
 function buildPost(){
   const sz=_bufSize.call(renderer,new THREE.Vector2());
   composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:hdrSamples()}));
   // The composer keeps two buffers and makes the second a copy of the first. The scene is always drawn into the second (the frame loop
-  // puts the pair back in this order before every frame); the first only receives full-screen steps, so it needs neither multisampling nor depth.
-  {const t=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,depthBuffer:false});composer.renderTarget1.dispose();composer.renderTarget1=composer.writeBuffer=t}
+  // puts the pair back in this order before every frame) and every later step reads it; nothing writes to the first any more, so it is 1x1.
+  {const t=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});composer.renderTarget1.dispose();composer.renderTarget1=composer.writeBuffer=t}
   composer.addPass(new RenderPass(scene,camera));
-  bokeh=new BokehPass(scene,camera,{focus:115,aperture:3.2e-5,maxblur:.0095});composer.addPass(bokeh);   // soft distance, sharp play area
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(sz.x/2,sz.y/2),.2,.55,1.15));                        // glints on glass and nails bleed a little
-  composer.addPass(new OutputPass());
-  grainPass=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},amt:{value:.032}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'uniform sampler2D tDiffuse;uniform float t,amt;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,vUv);float g=h(gl_FragCoord.xy)+h(gl_FragCoord.yx+7.)-1.;c.rgb+=g*amt*(1.-.6*dot(c.rgb,vec3(.333)));gl_FragColor=c;}'});
-  composer.addPass(grainPass);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  bokeh=new DofPass(scene,camera,{focus:115,aperture:3.2e-5,maxblur:.0095});composer.addPass(bokeh);              // soft distance, sharp play area
+  const bloom=new BloomPass(new THREE.Vector2(sz.x/2,sz.y/2),.2,.55,1.15);composer.addPass(bloom);               // glints on glass and nails bleed a little
+  grainPass=new FinishPass(bokeh,bloom);composer.addPass(grainPass);sizePost();
 }
+function sizePost(){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);composer.renderTarget1.setSize(1,1)}
 
+// the HDR scene buffer is multisampled 4 times at one buffer pixel per CSS pixel or fewer, twice above (the pixels are smaller there)
+const hdrSamples=()=>renderer.getPixelRatio()>1?2:4;
 function dropPost(){if(!composer)return;for(const p of composer.passes)if(p.dispose)p.dispose();composer.dispose();composer=bokeh=grainPass=null}
 // Applies the settings in Q to the live scene, with no reload: called with the keys that changed (or nothing, for all of them).
 // Everything replaced here is disposed first, so switching back and forth does not pile up buffers on the GPU.

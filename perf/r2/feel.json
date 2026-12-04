@@ -1,0 +1,1804 @@
+{
+ "tool": "tools/perf/work.py",
+ "note": "frameMs is software rendering on two cores: compare builds, do not read it as a frame rate",
+ "runs": {
+  "old/mac/low": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1512,
+     "h": 754,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 1.14,
+   "sceneMP": 1.14,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 1.14,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "low",
+   "post": true,
+   "buffer": [
+    1512,
+    754
+   ],
+   "pixelRatio": 1,
+   "refraction": null,
+   "frameMs": [
+    434,
+    435,
+    329,
+    346,
+    490
+   ],
+   "frameMsMedian": 434,
+   "shadowFrameMs": 505,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 46.2,
+   "gpu": {
+    "textureBytes": 33752715,
+    "envBytes": 6291456,
+    "shadowBytes": 8388608,
+    "targetBytes": 0,
+    "refractionBytes": 0,
+    "totalBytes": 48432779,
+    "counted": 27,
+    "targets": 2,
+    "buffers": 0
+   },
+   "targets": [
+    {
+     "w": 768,
+     "h": 1024,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    }
+   ],
+   "programs": 18,
+   "textures": 30,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "old/mac/medium": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 2268,
+     "h": 1131,
+     "samples": -1
+    },
+    {
+     "kind": "refraction",
+     "w": 1134,
+     "h": 565,
+     "samples": 4
+    }
+   ],
+   "shadedMP": 3.206,
+   "sceneMP": 3.206,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.641,
+   "msaaSamples": 4,
+   "canvasMP": 2.565,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "medium",
+   "post": true,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "pixelRatio": 1.5,
+   "refraction": [
+    1134,
+    565
+   ],
+   "frameMs": [
+    1395,
+    1412,
+    1192,
+    1114,
+    1188
+   ],
+   "frameMsMedian": 1192,
+   "shadowFrameMs": 1737,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 189.0,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 33554432,
+    "targetBytes": 37588320,
+    "refractionBytes": 37588320,
+    "totalBytes": 198218731,
+    "counted": 27,
+    "targets": 3,
+    "buffers": 1
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 2048,
+     "h": 2048,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 565,
+     "samples": 4,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 25,
+   "textures": 31,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "old/mac/high": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 3024,
+     "h": 1508,
+     "samples": 4
+    },
+    {
+     "kind": "refraction",
+     "w": 3024,
+     "h": 1508,
+     "samples": 4
+    },
+    {
+     "kind": "depth",
+     "w": 3024,
+     "h": 1508,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 3024,
+     "h": 1508,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 756,
+     "h": 377,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 756,
+     "h": 377,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 378,
+     "h": 189,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 378,
+     "h": 189,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 189,
+     "h": 95,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 189,
+     "h": 95,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 95,
+     "h": 48,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 95,
+     "h": 48,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 3024,
+     "h": 1508,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 3024,
+     "h": 1508,
+     "samples": 4
+    },
+    {
+     "kind": "fullscreen",
+     "w": 3024,
+     "h": 1508,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 37.239,
+   "sceneMP": 13.681,
+   "fullscreenMP": 23.559,
+   "msaaMP": 13.681,
+   "msaaSamples": 4,
+   "canvasMP": 4.56,
+   "fullSizeFullscreen": 4,
+   "shadowPasses": 0,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "high",
+   "post": true,
+   "buffer": [
+    3024,
+    1508
+   ],
+   "pixelRatio": 2,
+   "refraction": [
+    3024,
+    1508
+   ],
+   "frameMs": [
+    6286,
+    6341,
+    6183,
+    6566,
+    5494
+   ],
+   "frameMsMedian": 6286,
+   "shadowFrameMs": 6764,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 882.7,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 134217728,
+    "targetBytes": 664242840,
+    "refractionBytes": 267531264,
+    "totalBytes": 925536547,
+    "counted": 27,
+    "targets": 17,
+    "buffers": 15
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 3024,
+     "h": 1508,
+     "samples": 4,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 4096,
+     "h": 4096,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 3024,
+     "h": 1508,
+     "samples": 4,
+     "half": true,
+     "mip": true
+    },
+    {
+     "w": 3024,
+     "h": 1508,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 3024,
+     "h": 1508,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1512,
+     "h": 754,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1512,
+     "h": 754,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1512,
+     "h": 754,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 756,
+     "h": 377,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 756,
+     "h": 377,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 378,
+     "h": 189,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 378,
+     "h": 189,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 189,
+     "h": 95,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 189,
+     "h": 95,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 95,
+     "h": 48,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 95,
+     "h": 48,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    }
+   ],
+   "programs": 47,
+   "textures": 45,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "old/desk/low": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 0.922,
+   "sceneMP": 0.922,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "low",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": null,
+   "frameMs": [
+    347,
+    363,
+    386,
+    369,
+    381
+   ],
+   "frameMsMedian": 369,
+   "shadowFrameMs": 461,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 46.2,
+   "gpu": {
+    "textureBytes": 33752715,
+    "envBytes": 6291456,
+    "shadowBytes": 8388608,
+    "targetBytes": 0,
+    "refractionBytes": 0,
+    "totalBytes": 48432779,
+    "counted": 27,
+    "targets": 2,
+    "buffers": 0
+   },
+   "targets": [
+    {
+     "w": 768,
+     "h": 1024,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    }
+   ],
+   "programs": 18,
+   "textures": 30,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "old/desk/medium": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    },
+    {
+     "kind": "refraction",
+     "w": 640,
+     "h": 360,
+     "samples": 4
+    }
+   ],
+   "shadedMP": 1.152,
+   "sceneMP": 1.152,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.23,
+   "msaaSamples": 4,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "medium",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": [
+    640,
+    360
+   ],
+   "frameMs": [
+    523,
+    648,
+    657,
+    724,
+    695
+   ],
+   "frameMsMedian": 657,
+   "shadowFrameMs": 906,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 166.1,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 33554432,
+    "targetBytes": 13516800,
+    "refractionBytes": 13516800,
+    "totalBytes": 174147211,
+    "counted": 27,
+    "targets": 3,
+    "buffers": 1
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 2048,
+     "h": 2048,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 4,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 25,
+   "textures": 31,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "old/desk/high": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": 4
+    },
+    {
+     "kind": "refraction",
+     "w": 1280,
+     "h": 720,
+     "samples": 4
+    },
+    {
+     "kind": "depth",
+     "w": 1280,
+     "h": 720,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1280,
+     "h": 720,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 320,
+     "h": 180,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 320,
+     "h": 180,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 160,
+     "h": 90,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 160,
+     "h": 90,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 80,
+     "h": 45,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 80,
+     "h": 45,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 40,
+     "h": 23,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 40,
+     "h": 23,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1280,
+     "h": 720,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1280,
+     "h": 720,
+     "samples": 4
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 7.526,
+   "sceneMP": 2.765,
+   "fullscreenMP": 4.761,
+   "msaaMP": 2.765,
+   "msaaSamples": 4,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 4,
+   "shadowPasses": 0,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "high",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": [
+    1280,
+    720
+   ],
+   "frameMs": [
+    1801,
+    1728,
+    1739,
+    1811,
+    1745
+   ],
+   "frameMsMedian": 1745,
+   "shadowFrameMs": 2131,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 377.2,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 134217728,
+    "targetBytes": 134239680,
+    "refractionBytes": 54067200,
+    "totalBytes": 395533387,
+    "counted": 27,
+    "targets": 17,
+    "buffers": 15
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 4,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 4096,
+     "h": 4096,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 4,
+     "half": true,
+     "mip": true
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 320,
+     "h": 180,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 320,
+     "h": 180,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 160,
+     "h": 90,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 160,
+     "h": 90,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 80,
+     "h": 45,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 80,
+     "h": 45,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 40,
+     "h": 23,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 40,
+     "h": 23,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    }
+   ],
+   "programs": 47,
+   "textures": 45,
+   "messages": [],
+   "url": "http://localhost:8802/"
+  },
+  "new/mac/low": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1512,
+     "h": 754,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 1.14,
+   "sceneMP": 1.14,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 1.14,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "low",
+   "post": true,
+   "buffer": [
+    1512,
+    754
+   ],
+   "pixelRatio": 1,
+   "refraction": null,
+   "frameMs": [
+    412,
+    436,
+    426,
+    453,
+    368
+   ],
+   "frameMsMedian": 426,
+   "shadowFrameMs": 420,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 46.2,
+   "gpu": {
+    "textureBytes": 33752715,
+    "envBytes": 6291456,
+    "shadowBytes": 8388608,
+    "targetBytes": 0,
+    "refractionBytes": 0,
+    "totalBytes": 48432779,
+    "counted": 27,
+    "targets": 2,
+    "buffers": 0
+   },
+   "targets": [
+    {
+     "w": 768,
+     "h": 1024,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    }
+   ],
+   "programs": 32,
+   "textures": 31,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  },
+  "new/mac/medium": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 2268,
+     "h": 1131,
+     "samples": -1
+    },
+    {
+     "kind": "refraction",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    }
+   ],
+   "shadedMP": 3.705,
+   "sceneMP": 3.705,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 2.565,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "medium",
+   "post": true,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "pixelRatio": 1.5,
+   "refraction": [
+    1512,
+    754
+   ],
+   "frameMs": [
+    1319,
+    1336,
+    1382,
+    1465,
+    1321
+   ],
+   "frameMsMedian": 1336,
+   "shadowFrameMs": 1499,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 169.1,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 33554432,
+    "targetBytes": 16720704,
+    "refractionBytes": 16720704,
+    "totalBytes": 177351115,
+    "counted": 27,
+    "targets": 3,
+    "buffers": 1
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 2048,
+     "h": 2048,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 1512,
+     "h": 754,
+     "samples": 0,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 32,
+   "textures": 32,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  },
+  "new/mac/high": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 2268,
+     "h": 1131,
+     "samples": 2
+    },
+    {
+     "kind": "refraction",
+     "w": 1512,
+     "h": 754,
+     "samples": 0
+    },
+    {
+     "kind": "depth",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 567,
+     "h": 283,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 567,
+     "h": 283,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 284,
+     "h": 142,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 284,
+     "h": 142,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 142,
+     "h": 71,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 142,
+     "h": 71,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 71,
+     "h": 36,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 71,
+     "h": 36,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1134,
+     "h": 566,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 2268,
+     "h": 1131,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 10.548,
+   "sceneMP": 4.347,
+   "fullscreenMP": 6.201,
+   "msaaMP": 2.565,
+   "msaaSamples": 2,
+   "canvasMP": 2.565,
+   "fullSizeFullscreen": 1,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "mac",
+   "css": [
+    1512,
+    754
+   ],
+   "dpr": 2,
+   "tier": "high",
+   "post": true,
+   "buffer": [
+    2268,
+    1131
+   ],
+   "pixelRatio": 1.5,
+   "refraction": [
+    1512,
+    754
+   ],
+   "frameMs": [
+    2776,
+    2637,
+    2368,
+    2296,
+    2573
+   ],
+   "frameMsMedian": 2573,
+   "shadowFrameMs": 2702,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 382.6,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 134217728,
+    "targetBytes": 139869672,
+    "refractionBytes": 16720704,
+    "totalBytes": 401163379,
+    "counted": 27,
+    "targets": 17,
+    "buffers": 15
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 2268,
+     "h": 1131,
+     "samples": 2,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 4096,
+     "h": 4096,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 566,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 566,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 566,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 566,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1134,
+     "h": 566,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 567,
+     "h": 283,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 567,
+     "h": 283,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 284,
+     "h": 142,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 284,
+     "h": 142,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 142,
+     "h": 71,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 142,
+     "h": 71,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 71,
+     "h": 36,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 71,
+     "h": 36,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1512,
+     "h": 754,
+     "samples": 0,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 48,
+   "textures": 46,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  },
+  "new/desk/low": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 0.922,
+   "sceneMP": 0.922,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "low",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": null,
+   "frameMs": [
+    288,
+    296,
+    279,
+    286,
+    364
+   ],
+   "frameMsMedian": 288,
+   "shadowFrameMs": 350,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 46.2,
+   "gpu": {
+    "textureBytes": 33752715,
+    "envBytes": 6291456,
+    "shadowBytes": 8388608,
+    "targetBytes": 0,
+    "refractionBytes": 0,
+    "totalBytes": 48432779,
+    "counted": 27,
+    "targets": 2,
+    "buffers": 0
+   },
+   "targets": [
+    {
+     "w": 768,
+     "h": 1024,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1024,
+     "h": 1024,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    }
+   ],
+   "programs": 32,
+   "textures": 31,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  },
+  "new/desk/medium": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    },
+    {
+     "kind": "refraction",
+     "w": 1280,
+     "h": 720,
+     "samples": 0
+    }
+   ],
+   "shadedMP": 1.843,
+   "sceneMP": 1.843,
+   "fullscreenMP": 0.0,
+   "msaaMP": 0.0,
+   "msaaSamples": 0,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 0,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "medium",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": [
+    1280,
+    720
+   ],
+   "frameMs": [
+    788,
+    777,
+    741,
+    870,
+    797
+   ],
+   "frameMsMedian": 788,
+   "shadowFrameMs": 843,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 166.1,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 33554432,
+    "targetBytes": 13516800,
+    "refractionBytes": 13516800,
+    "totalBytes": 174147211,
+    "counted": 27,
+    "targets": 3,
+    "buffers": 1
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 2048,
+     "h": 2048,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 0,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 32,
+   "textures": 32,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  },
+  "new/desk/high": {
+   "passes": [
+    {
+     "kind": "main",
+     "w": 1280,
+     "h": 720,
+     "samples": 4
+    },
+    {
+     "kind": "refraction",
+     "w": 1280,
+     "h": 720,
+     "samples": 0
+    },
+    {
+     "kind": "depth",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 320,
+     "h": 180,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 320,
+     "h": 180,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 160,
+     "h": 90,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 160,
+     "h": 90,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 80,
+     "h": 45,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 80,
+     "h": 45,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 40,
+     "h": 23,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 40,
+     "h": 23,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 640,
+     "h": 360,
+     "samples": 0
+    },
+    {
+     "kind": "fullscreen",
+     "w": 1280,
+     "h": 720,
+     "samples": -1
+    }
+   ],
+   "shadedMP": 4.3,
+   "sceneMP": 2.074,
+   "fullscreenMP": 2.227,
+   "msaaMP": 0.922,
+   "msaaSamples": 4,
+   "canvasMP": 0.922,
+   "fullSizeFullscreen": 1,
+   "shadowPasses": 0,
+   "diagAgrees": true,
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "tier": "high",
+   "post": true,
+   "buffer": [
+    1280,
+    720
+   ],
+   "pixelRatio": 1,
+   "refraction": [
+    1280,
+    720
+   ],
+   "frameMs": [
+    1307,
+    1242,
+    1038,
+    1266,
+    1384
+   ],
+   "frameMsMedian": 1266,
+   "shadowFrameMs": 1387,
+   "shadowPassesInFirst": 1,
+   "gpuMB": 325.4,
+   "gpu": {
+    "textureBytes": 101910155,
+    "envBytes": 25165824,
+    "shadowBytes": 134217728,
+    "targetBytes": 79865280,
+    "refractionBytes": 13516800,
+    "totalBytes": 341158987,
+    "counted": 27,
+    "targets": 17,
+    "buffers": 15
+   },
+   "targets": [
+    {
+     "w": 1536,
+     "h": 2048,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 4,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 4096,
+     "h": 4096,
+     "samples": 0,
+     "half": false,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 640,
+     "h": 360,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 320,
+     "h": 180,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 320,
+     "h": 180,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 160,
+     "h": 90,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 160,
+     "h": 90,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 80,
+     "h": 45,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 80,
+     "h": 45,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 40,
+     "h": 23,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 40,
+     "h": 23,
+     "samples": 0,
+     "half": true,
+     "mip": false
+    },
+    {
+     "w": 1280,
+     "h": 720,
+     "samples": 0,
+     "half": true,
+     "mip": true
+    }
+   ],
+   "programs": 48,
+   "textures": 46,
+   "messages": [],
+   "url": "http://localhost:8801/"
+  }
+ }
+}

@@ -108,3 +108,26 @@ Notes on the shared rules for your role: rule 1 means you own only `shots/qa/**`
 
 ### B4. Acceptance criteria for your own work
 Every step of B2 has a recorded result (pass, fail or could not run, with the reason); every number in the report comes from a command you ran against port 8790 and the report says which; the report separates what was run from what was only read; nothing in the repository changed (`git status --short` is as you found it).
+
+## Director notes (written after wave 2; these override section B wherever they differ)
+
+### What changed since this brief was written
+- The release is at `/home/claude/marbles_src/release/` (`www/`, `hosting/`, `README.md`, `CREDITS.md`, `marbles-site.zip`), built by `python3 build.py --release [--out DIR]`. `python3 tools/build/check_release.py DIR --final` checks sizes, external URLs, the manifest and the zip.
+- One cold load requests: `index.html`, `app.<hash>.js`, `assets/manifest.json`, two fonts, the favicon, and 12 asset files of exactly one texture set: nine WebP textures, the sky base (WebP) and its gain map (PNG), and `hand.bin`. Sets live in `assets/full/` and `assets/half/`.
+- `tools/qa/q_release.py` replaces `q_prod.py`. `tools/net/netload.py --url URL [--q MODE] [--phone] [--only slow|fast]` measures bytes and throttled timings. `tools/assets/check_assets.py` checks the asset budgets in the repository (normal-map angles are reported, not enforced: ruling below). `tools/qa/q_compat.py` checks the WebGL 2 failure card. `tools/perf/shots.py --out DIR --tiers high` and `tools/perf/compare.py A B --max-mean 3 --max-p99 20`; references: `perf/shots/baseline/default` for pictures 1 to 3, `perf/shots/t2/ref_a3407af/high` for picture 4 (phone defaults and marble patterns changed on purpose in wave 1).
+- `q_edge.py` needs the physics module as a separate file; wave 3 supplies it to the page from the repository through a test-side route. If that suite cannot load `physics.js` against the release, that is a defect in the test tooling, not in the release.
+- Run one browser job at a time. Two cores and software rendering: parallel runs crash.
+
+### Decisions already taken (report as a Note at most, not as a defect)
+- Ground normal maps differ from their sources by 4 to 9 degrees on average; accepted, judged on pictures.
+- High chosen by hand on a phone-sized screen exceeds the phone memory row; Auto never selects it. Phones get a 2048 shadow map on High if wave 3 had time; check which.
+- Low looks simpler by design: approximated glass, hard-edged shadows, no shadow on the hands. A thin blue arc on the shooter's lower rim on Low is a known Minor.
+- Items wave 3 lists as dropped or not verified (other browser engines, `docs/` documents, 120 Hz check, context loss, touch targets under 44 px, the 30 frames-per-second governor case) are known; confirm the README does not claim otherwise, and do not spend time re-finding them.
+
+### Order of work if time is short (about 60 minutes)
+1. B2 steps 1 and 2: provenance, rebuild and compare, unzip into an empty directory, serve, external requests blocked, `q_release` from the root and from a sub-folder.
+2. Step 3 (static inspection, README followed literally, the browser statement says only what was verified) and step 5 (budgets with `netload.py --only slow` for `--q high` and `--q low --phone`).
+3. Step 4, serially: `tests/run_all.sh`, `q_compat`, `t_flow` at both sizes, `q_quality`, `q_load`, `q_text`, `q_games`, `q_edge`, `q_perf`. Then `t_misc`, `t_vis`, `t_real`, `browser_realtime` if time allows; name any that did not run.
+4. Step 6 by reading `__d.diag.snapshot()` per tier at the two viewports in the aim state, and step 8 for High only.
+5. Step 7 pictures at the four sizes for the start card, the menu, play with the readout open, and the failure card.
+6. Steps 9 and 10 only if everything above is done.

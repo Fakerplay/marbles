@@ -118,3 +118,44 @@ You own everything in the repository except: `src/physics.js`, `tests/*.mjs`, `t
 
 ### B6. In your report, additionally
 The integration defects found and fixed (with the task that introduced each), the final budget table against PLAN.md, the browser matrix (engine, version, what ran, result), the list of code-review findings by severity, and the exact commit and command that produced `release/`.
+
+## Director notes (written after reviewing waves 1 and 2; these override sections B3 to B6 above wherever they differ)
+
+### D1. Where things stand (master b0176aa)
+- All three wave-2 branches are merged without conflict. `src/physics.js` and `tests/` are unchanged since `8df8cb1`.
+- Measured so far: bundle 776,583 B (210,273 gzipped), page 18,304 B, fonts 48,060 B, assets 3,167,622 B full and 963,559 B half, `www` 4.86 MB, zip 4.21 MB. Triangles per frame Low 143,650, Medium 294,424, High 863,044; scene passes 2, 3 and 4 (one fewer when idle).
+- Never run on the merged code: every browser suite except `q_release` (root), `q_quality`, `q_load` and `t_flow 1280 720`, each of which ran only on its own branch. Nobody has looked at High with the new assets and the new renderer together. There is no `release/` in the main checkout.
+- This machine has two cores and software rendering. **Run one browser job at a time**; four at once crashed in wave 2. Your budget is about 60 minutes in total, so follow the order below and stop where the list says you may.
+
+### D2. Rulings
+- (a) Ground normal maps: accepted as measured (dirt 4.1 degrees mean, grass 8.8). The 2 degree limit was set without evidence and is not reachable with lossy WebP on scanned ground inside the byte budget; the pictures are the test that matters. Make report-only the default in `tools/assets/check_assets.py` and keep the old behaviour behind `--normals-strict`. Do not re-encode.
+- (b) High on a phone-sized screen (432 MiB): phones get a 2048 shadow map on High, as they had before this effort. What remains above the phone baseline is exempt, because Auto never selects High on a phone and the phone build never had post-processing to compare with. The one-line change is in the may-drop list; if you drop it, list "High on a phone can use about 430 MiB" as a known issue in the README.
+- (c) t2's picture 3 at mean 2.033 against 2.0: accepted (1.6% over, inside the stated 15% tolerance). The whole-effort limit against the original game stays 3.0 mean and 20 at the 99th percentile, checked in M6.
+
+### D3. Must do, in this order
+- M1. Start state: `git status --short` clean, `sh tests/run_all.sh` passes, `git diff --stat 8df8cb1 -- src/physics.js tests` empty.
+- M2. `q_edge.py` against a bundle: it does `import('./physics.js?…')`, which the release does not contain. Recommended fix, test side only: have the harness or `q_edge.py` answer requests for `**/physics.js*` with the repository's `src/physics.js` through a Playwright route, so the replay keeps its private module instance and nothing shipped changes. Exposing the physics functions on `__d` is acceptable instead only if the replay cannot disturb the game's own physics state. Do not ship a loose `physics.js`.
+- M3. WebGL 2 failure card as specified in B3 step 2, reduced to: the check before the renderer is created, the card when WebGL 2 is missing or the renderer throws, and the `nomodule` fallback. A minimal `tools/qa/q_compat.py` that disables WebGL 2 in Chromium and asserts the card, its exact text, no page error, and no asset download.
+- M4. Small edits: the check_assets default from ruling (a); `git rm tools/*_example.py`; in `static/README.md` replace the browser section with what is true: tested only in Chromium, headless, on software rendering; expected to work but not yet run in Chrome or Edge on real hardware, Safari 16.4 or later, Firefox 115 or later; WebGL 2 required, otherwise the failure card. Add two lines for the owner: a stored Auto result of Low loads the smaller textures on the next visit and choosing Auto again resets it; a phone in a power-saving mode that caps the frame rate can make Auto settle on Low, in which case choose Medium by hand. `static/CREDITS.md` must name the sky only if `assets_src/SOURCES.md` confirms which Poly Haven HDRI it is; otherwise say "a Poly Haven HDRI (CC0)".
+- M5. `python3 build.py --release`, `python3 tools/build/check_release.py release --final`, copy `release/www` into an empty directory, serve it on 8787, and run this chain once, serially, with `MARBLES_URL=http://localhost:8787/ MARBLES_BLOCK_EXTERNAL=1`: `q_release`, `q_compat`, `t_flow 1280 720`, `t_flow 390 844`, `q_quality`, `q_load`, `q_text`, `q_games`, `q_edge`, `q_perf`; then, as time allows, `t_misc`, `t_vis`, `t_real`, `browser_realtime`. Testing the release rather than the dev build covers integration and bundling in one pass. Fix what fails in the source, rebuild, and rerun only the suites that failed plus `q_release`. The known flaky `q_edge` slow-motion check may be rerun once; if it fails again, report it as flaky rather than fixing it.
+- M6. One look at High on the final build: `tools/perf/shots.py --tiers high` against 8787, then `compare.py` against `perf/shots/baseline/default` for pictures 1 to 3 and against `perf/shots/t2/ref_a3407af/high` for picture 4, limits mean 3.0 and 99th percentile 20. Open the pictures and look at them.
+- M7. `tools/net/netload.py --only slow` twice on the final build: `--q high`, and `--q low --phone`. Record bytes and the last-asset time against 4.6 MB / 12 s and 2.4 MB / 7 s.
+- M8. Final build from the final commit with a clean tree: `python3 build.py --release`, `check_release.py release --final`, `q_release` once more. Leave `release/` and `release/marbles-site.zip` in the main checkout and state the commit.
+
+### D4. May drop (in the order to attempt them if time remains)
+1. The phone shadow cap from ruling (b), with its `q_quality` expectation.
+2. `q_release` with the site copied into a sub-folder.
+3. A fixed rack for the flaky `q_edge` check.
+4. `tools/perf/measure.py` on the final build (t3's figures were taken after merging the new assets; only `head.html` changed since).
+5. Touch targets of 44 px for the segmented controls (38 px today) and the readout buttons (28 to 30 px).
+6. The governor rule for displays capped at 30 frames per second (undo a step that did not improve the median by 10%).
+7. One formula for GPU memory in the readout and in `measure.py` (they differ by about 5%).
+8. Everything else in B3: Firefox and WebKit installs, `docs/browser_review.md`, `docs/device_test_guide.md` as separate documents, the context-loss card and the half-float fallback, the layout pass at four sizes, the 120 Hz and 144 Hz check, regenerating `social.jpg`, pruning `perf/`.
+
+Dropped without replacement: t1 follow-up 1 (re-running the suites on commit a3407af); the merged build is what matters now.
+
+### D5. What you must list as not verified if you dropped it
+Firefox, Safari, WebKit and any real GPU or phone; the sky read-back in browsers that randomise canvas pixels (Firefox with fingerprinting resistance, Brave); `compileAsync` warm-up (the extension is absent in software rendering); WebGL context loss and restore; refresh rates above 60 Hz; the hosting samples on a real server; the sub-folder case on the final build; sky decode time on a real device; any suite from M5 that did not run, by name. Known visible issues to carry into the report unchanged unless you fixed them: on Low the marbles read as painted balls with a sharp glint, the shooter shows a thin blue arc on its lower rim, shadows are blocky and the hands receive no shadow; touch targets under 44 px; Auto on a 30 frames-per-second cap.
+
+### D6. Acceptance for this task as re-scoped
+M1 to M8 done with their outputs in the report; every suite in M5's first group passing on the final release, or each failure listed with its cause; the D5 list complete and honest; working tree clean; `release/` built from the last commit. B4 criteria 4, 5 and 6 no longer apply.

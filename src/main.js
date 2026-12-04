@@ -40,7 +40,7 @@ function live(){const a=marbles.filter(m=>!m.out);if(striker)a.push(striker);ret
 
 // ================= SOUND lives in audio.js. Here: optional storage and haptics (both may be missing or blocked) =================
 const store={d:{},set(k,v){this.d[k]=v;try{localStorage.setItem('marbles.v1',JSON.stringify(this.d))}catch(_){}}};
-try{store.d=JSON.parse(localStorage.getItem('marbles.v1')||'{}')||{}}catch(_){store.d={}}
+try{const v=JSON.parse(localStorage.getItem('marbles.v1')||'{}');store.d=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){store.d={}}
 const buzz=p=>{try{if(navigator.vibrate&&!sfx.isMuted())navigator.vibrate(p)}catch(_){}};
 
 // ================= RENDERER =================

@@ -140,7 +140,7 @@ def credits(nm):
     if 'MIT' not in three_lic.splitlines()[0]:die('node_modules/three/LICENSE is no longer the MIT licence')
     if 'SIL Open Font License, Version 1.1' not in inter_lic:die('the Inter licence file is no longer the SIL Open Font License 1.1')
     src=os.path.join(D,'assets_src','SOURCES.md')
-    assets='Details of each asset file and where it came from:\n\n'+rd(src).strip() if os.path.isfile(src) else ''
+    assets=''   # the paragraphs above name every source; assets_src/SOURCES.md is the repository's own record and is not published
     rep={'THREE_VERSION':'r'+ver('three').split('.')[1]+' (npm '+ver('three')+')','THREE_COPYRIGHT':pick(three_lic),'THREE_LICENSE':three_lic,'INTER_COPYRIGHT':pick(inter_lic),
          'INTER_LICENSE':inter_lic,'FONTSOURCE_VERSION':ver('@fontsource','inter'),'ESBUILD_VERSION':ver('esbuild'),'ASSET_SOURCES':assets}
     for k,v in rep.items():

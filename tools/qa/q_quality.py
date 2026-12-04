@@ -119,7 +119,9 @@ async def main():
             await ev(pg,f"__step(1500,{ms})");g=await ev(pg,G);t.check(f'governor: 1500 frames at {name} do not step down',g['rung']==0 and g['steps']==0,str(g['label']))
         await ev(pg,"for(let i=0;i<1500;i++)__step(1,i%3?17:16)");g=await ev(pg,G);t.check('governor: a 60 Hz display seen through a timer that only ticks in whole milliseconds does not step down',g['rung']==0)
         await ev(pg,"for(let i=0;i<1500;i++)__step(1,i%10?16.7:120)");g=await ev(pg,G);t.check('governor: one long frame in ten does not step down (median, not mean)',g['rung']==0)
-        await ev(pg,"__step(400,600)");g=await ev(pg,G);t.check('governor: frames longer than half a second are ignored',g['rung']==0)
+        # rule changed after final QA (defect D1: a device under two frames a second stayed on High for good): a hitch of up to seven
+        # frames longer than half a second is still ignored; eight in a row step one rung down (covered by tools/qa/q_governor.mjs)
+        await ev(pg,"for(let k=0;k<60;k++){__step(7,600);__step(1,16.7)}");g=await ev(pg,G);t.check('governor: hitches of up to seven frames longer than half a second are ignored',g['rung']==0)
         seen=[];frames=[];await ev(pg,"__d.q.governor.reset()")
         for i in range(1,5):
             n=0

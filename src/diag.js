@@ -145,6 +145,7 @@ function paint(){
   put('steps',s.steps===1?'1 time':(s.steps||0)+' times');put('gl','WebGL '+s.webgl+(s.renderer?' · '+s.renderer:''));vals.gl.title=s.renderer||'';
 }
 async function copy(){
+  if(vals.copy&&document.activeElement===vals.copy)vals.copy.blur();   // or Space and the game keys would go to the button
   const t=report();let ok=false;
   try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);ok=true}}catch(_){}
   diag.lastReport=t;

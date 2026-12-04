@@ -73,14 +73,19 @@ export function onChange(fn){subs.push(fn)}
 // GOV.windows consecutive windows is above GOV.slowMs it steps one rung down the ladder. A median over 90 frames does not care
 // about a timer that only ticks in whole milliseconds, a display running at 120 Hz simply never trips it, and since it only looks
 // at the numbers it is given it behaves identically on a virtual clock.
+// Frames longer than GOV.ignoreS are hitches when they come alone, but a device that only ever produces such frames (under two a
+// second) would never fill a window: LONG_RUN of them in a row count as proof and step one rung down at once.
+const LONG_RUN=8;
 const win=new Float32Array(GOV.window),sorted=new Float32Array(GOV.window);
 export const governor={steps:0,lastMedian:0,
   get active(){return mode==='auto'&&rung<LADDER.length-1},
-  reset(){this._t0=-1;this._n=0;this._slow=0},
+  reset(){this._t0=-1;this._n=0;this._slow=0;this._long=0},
   frame(raw,now){
     if(mode!=='auto'||rung>=LADDER.length-1)return;
     if(this._t0<0){this._t0=now;return}
-    if(now-this._t0<GOV.warmMs||!(raw>0)||raw>GOV.ignoreS)return;
+    if(now-this._t0<GOV.warmMs||!(raw>0))return;
+    if(raw>GOV.ignoreS){if(++this._long>=LONG_RUN){rung++;this.steps++;save('qr',rung);this.reset();emit(resolve())}return}
+    this._long=0;
     win[this._n++]=raw*1000;if(this._n<GOV.window)return;
     sorted.set(win);sorted.sort();this._n=0;this.lastMedian=(sorted[GOV.window/2-1]+sorted[GOV.window/2])/2;
     if(this.lastMedian<=GOV.slowMs){this._slow=0;return}

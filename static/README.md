@@ -52,6 +52,8 @@ Two things to know about the `Graphics` setting:
 - `High` on a phone can use about 430 MiB of graphics memory (an estimate; never measured on a phone). `Auto` never selects `High` on a phone; choose it by hand only on a recent one.
 - On `Low` the marbles read as painted balls with a sharp glint rather than glass, the shooter shows a thin blue arc on its lower rim, shadows are blocky and the hands receive no shadow.
 - Some controls are smaller than the usual 44 px touch target: the `Graphics` and `Performance readout` switches in the menu (38 px) and the buttons of the readout (28 to 30 px).
+- `Auto` takes one step down at a time and needs about 180 slow frames for each step (roughly 10 seconds at 20 frames per second, longer on a slower device), so a weak device can take a minute or more to settle. A device that manages fewer than two frames per second steps down after eight such frames.
+- On a phone held sideways with the performance readout open, the readout can cover the pull gauge and the score callout. Close it while playing.
 - On a display or power-saving mode capped at 30 frames per second, `Auto` steps down to `Low` although stepping down cannot help there.
 
 ## Testing on a real device, and what to send back
@@ -59,7 +61,7 @@ Two things to know about the `Graphics` setting:
 The game has never run on a real graphics chip or a real phone, so reports from your devices decide the final quality settings.
 
 1. Open the site on the device. To show the performance readout, add `?stats=1` to the address (for example `https://example.com/?stats=1`), or open `Menu` and set `Performance readout` to `On`, or press `F` on a keyboard.
-2. Leave `Graphics` on `Auto`. Start a two-player game and play for about a minute: aim, take four or five shots, and let the marbles roll to a stop each time.
+2. Leave `Graphics` on `Auto`. Start a two-player game and play for about two minutes: aim, take four or five shots, and let the marbles roll to a stop each time.
 3. Open the readout and choose `Copy report`. Paste the text into a message.
 4. If you have time, repeat with `Graphics` set to `Low`, `Medium` and `High` (reload when the menu offers `Reload now`), and copy a report for each.
 

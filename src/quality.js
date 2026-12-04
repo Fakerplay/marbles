@@ -3,17 +3,19 @@
 // Quality never changes the game itself: nothing in Q may feed the physics, the rack, the marble styles or any random number
 // that game logic uses.
 
-// One row per tier. Fields marked (wave 2) are carried here for the renderer work that follows; the game does not act on them yet.
+// One row per tier. main.js acts on every field (applyQuality).
 export const TIERS=Object.freeze({
-  low:   Object.freeze({pixelRatioCap:1,  post:false,shadowSize:1024,shadowSoft:false,grassBlades:2500,grassCastsShadow:false,glass:'envmap',      sphereSegments:Object.freeze([32,20]),skinSheen:false,anisotropy:2}),
-  medium:Object.freeze({pixelRatioCap:1.5,post:false,shadowSize:2048,shadowSoft:true, grassBlades:5000,grassCastsShadow:false,glass:'refract-half',sphereSegments:Object.freeze([40,28]),skinSheen:true, anisotropy:4}),
-  high:  Object.freeze({pixelRatioCap:2,  post:true, shadowSize:4096,shadowSoft:true, grassBlades:9000,grassCastsShadow:true, glass:'refract',     sphereSegments:Object.freeze([56,40]),skinSheen:true, anisotropy:16}),
+  low:   Object.freeze({pixelRatioCap:1,  post:false,shadowSize:1024,shadowSoft:false,grassBlades:2500,grassSegments:3,grassCastsShadow:false,glass:'envmap',      sphereSegments:Object.freeze([32,20]),skinSheen:false,anisotropy:2}),
+  medium:Object.freeze({pixelRatioCap:1.5,post:false,shadowSize:2048,shadowSoft:true, grassBlades:5000,grassSegments:3,grassCastsShadow:false,glass:'refract-half',sphereSegments:Object.freeze([40,28]),skinSheen:true, anisotropy:4}),
+  high:  Object.freeze({pixelRatioCap:2,  post:true, shadowSize:4096,shadowSoft:true, grassBlades:9000,grassSegments:5,grassCastsShadow:true, glass:'refract',     sphereSegments:Object.freeze([56,40]),skinSheen:true, anisotropy:16}),
 });
 // post           depth of field, bloom, film grain and the 4x multisampled HDR target
-// shadowSoft     (wave 2) soft shadow edges
-// glass          (wave 2) 'refract' = true refraction, 'refract-half' = through a half-size buffer, 'envmap' = environment-mapped approximation
-// sphereSegments (wave 2) marble sphere detail
-// skinSheen      (wave 2) the hand's sheen layer
+// shadowSoft     soft shadow edges (off: one hard-edged sample)
+// grassSegments  segments per grass blade (two triangles each)
+// glass          'refract' = true refraction (one more scene pass), 'refract-half' = the same through a buffer of half the linear size,
+//                'envmap' = environment-mapped approximation with no extra pass
+// sphereSegments marble sphere detail
+// skinSheen      the hand's sheen layer
 // anisotropy     16 means "the most the device offers": the renderer clamps it to its own maximum
 // texSet         'full' or 'half', see texSetFor: fixed when the page loads, never changed afterwards
 export const MODES=Object.freeze(['auto','low','medium','high']);
@@ -29,7 +31,7 @@ const RUNG_OF={high:0,medium:2,low:3};
 export const GOV=Object.freeze({warmMs:2500,window:90,slowMs:22,ignoreS:.5,windows:2});
 
 // The live resolved settings. Mutated in place, so every reader always sees the current values.
-export const Q={pixelRatioCap:2,post:true,shadowSize:4096,shadowSoft:true,grassBlades:9000,grassCastsShadow:true,glass:'refract',sphereSegments:[56,40],skinSheen:true,anisotropy:16,texSet:'full'};
+export const Q={pixelRatioCap:2,post:true,shadowSize:4096,shadowSoft:true,grassBlades:9000,grassSegments:5,grassCastsShadow:true,glass:'refract',sphereSegments:[56,40],skinSheen:true,anisotropy:16,texSet:'full'};
 
 let mode='auto',rung=0,phone=false,store=null,persist=true,forced=false;const subs=[];
 const defaultRung=()=>phone?RUNG_OF.medium:RUNG_OF.high;

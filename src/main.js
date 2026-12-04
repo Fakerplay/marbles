@@ -52,7 +52,14 @@ const pixelRatio=()=>Math.min(devicePixelRatio||1,Q.pixelRatioCap);
 // anisotropic filtering: each texture has its own ceiling (the ground and chalk take all the device has, skin and marbles up to 8)
 const ANISO=[],aniso=cap=>Math.min(cap,Q.anisotropy,renderer.capabilities.getMaxAnisotropy()),setAniso=(t,cap=Infinity)=>{ANISO.push([t,cap]);t.anisotropy=aniso(cap);return t};
 renderer.setPixelRatio(pixelRatio());
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// shadows: soft or hard-edged per tier, and drawn only on frames where something that casts one has moved (see shadowCheck)
+const shadowType=()=>Q.shadowSoft?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=shadowType();renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+// glass 'refract-half': three.js r160 sizes its refraction buffer from getDrawingBufferSize each time it draws that pass and samples it
+// by normalised screen position, so reporting half the size while (and only while) the scene is being drawn gives a half-size buffer
+const REFRACT_SCALE=.5,_bufSize=renderer.getDrawingBufferSize;let drawing=false;
+renderer.getDrawingBufferSize=function(t){_bufSize.call(this,t);if(drawing&&Q.glass==='refract-half')t.set(Math.max(1,Math.floor(t.x*REFRACT_SCALE)),Math.max(1,Math.floor(t.y*REFRACT_SCALE)));return t};
+
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.74;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(52,1,1,60000);
@@ -66,7 +73,11 @@ let A=null;
 
 // ================= WORLD =================
 const SUN_DIR=N3(-.6,.368,.71);          // matches the sun in the sky photo
-let sun,ENV,grass=null,grassEnds=[];const windT={value:0};
+let sun,ENV,grass=null,grassEnds=[],groundMat=null;const windT={value:0};
+// one blade: a tapering, curved strip of `seg` segments (2 triangles each), dark at the root and pale at the tip
+function bladeGeo(seg){const bg=new THREE.PlaneGeometry(1,1,1,seg);bg.translate(0,.5,0);const bp=bg.attributes.position,bc=new Float32Array(bp.count*3),lo=new THREE.Color('#4d5c20'),hi=new THREE.Color('#cdc474'),c=new THREE.Color();
+  for(let i=0;i<bp.count;i++){const t=bp.getY(i);bp.setX(i,bp.getX(i)*(1-t*.94));bp.setZ(i,t*t*.5);c.copy(lo).lerp(hi,Math.pow(t,1.4));bc[i*3]=c.r;bc[i*3+1]=c.g;bc[i*3+2]=c.b}
+  bg.setAttribute('color',new THREE.BufferAttribute(bc,3));bg.computeVertexNormals();return bg}
 // the grass is planted once at full density, clump by clump; a tier draws the first clumps up to its number of blades
 const grassCount=()=>{for(const e of grassEnds)if(e>=Q.grassBlades)return e;return grassEnds.length?grassEnds[grassEnds.length-1]:0};
 function buildWorld(){
@@ -80,18 +91,23 @@ function buildWorld(){
   scene.add(sun);scene.add(sun.target);
 
   // ground: scanned red dirt on the play patch, scanned grass floor around it, blended per pixel
-  const GS=2600,SEG=330,geo=new THREE.PlaneGeometry(GS,GS,SEG,SEG);geo.rotateX(-Math.PI/2);geo.translate(0,0,60);
-  const p=geo.attributes.position,uv=geo.attributes.uv,col=new Float32Array(p.count*3),tn=mkNoise(4,.012);
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);uv.setXY(i,x/207,-z/207);
-    col[i*3]=grassiness(x,z);col[i*3+1]=.5+.5*tn(x,0,z);col[i*3+2]=Math.min(1,Math.max(0,(Math.hypot(x,z-60)-700)/520))}
-  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const gm=new THREE.MeshStandardMaterial({map:A.dirtD,normalMap:A.dirtN,roughnessMap:A.dirtA,aoMap:A.dirtA,vertexColors:true,envMapIntensity:.75});
+  // The three blend values (grass blend, tint noise, distance fade) used to ride on the vertices of a 330x330 plane (217,800 triangles).
+  // They now live in a small mask texture with one texel exactly where each of those vertices was, filtered linearly, on a plane of
+  // 128 triangles: the same values at the same places, so the dirt-to-grass edge is where and how it was.
+  const GS=2600,SEG=330,MW=SEG+1,geo=new THREE.PlaneGeometry(GS,GS,8,8);geo.rotateX(-Math.PI/2);geo.translate(0,0,60);
+  const p=geo.attributes.position,uv=geo.attributes.uv,msk=new Uint8Array(MW*MW*4),tn=mkNoise(4,.012);
+  for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/207,-p.getZ(i)/207);
+  for(let j=0;j<MW;j++)for(let i=0;i<MW;i++){const x=-GS/2+i*GS/SEG,z=-GS/2+60+j*GS/SEG,o=(j*MW+i)*4;
+    msk[o]=Math.round(grassiness(x,z)*255);msk[o+1]=Math.round((.5+.5*tn(x,0,z))*255);msk[o+2]=Math.round(Math.min(1,Math.max(0,(Math.hypot(x,z-60)-700)/520))*255);msk[o+3]=255}
+  const mask=new THREE.DataTexture(msk,MW,MW,THREE.RGBAFormat);mask.magFilter=mask.minFilter=THREE.LinearFilter;mask.needsUpdate=true;
+  const gm=groundMat=new THREE.MeshStandardMaterial({map:A.dirtD,normalMap:A.dirtN,roughnessMap:A.dirtA,aoMap:A.dirtA,envMapIntensity:.75});
   gm.normalScale.set(.6,.6);gm.aoMapIntensity=.7;
   gm.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{map2:{value:A.grassD},nor2:{value:A.grassN},arm2:{value:A.grassA},farCol:{value:new THREE.Color(.36,.31,.17)},gTint:{value:new THREE.Color(1.0,.95,.62)}});
+    Object.assign(sh.uniforms,{map2:{value:A.grassD},nor2:{value:A.grassN},arm2:{value:A.grassA},gMask:{value:mask},farCol:{value:new THREE.Color(.36,.31,.17)},gTint:{value:new THREE.Color(1.0,.95,.62)}});
     sh.fragmentShader=sh.fragmentShader
-      .replace('#include <common>','#include <common>\nuniform sampler2D map2;uniform sampler2D nor2;uniform sampler2D arm2;uniform vec3 farCol;uniform vec3 gTint;float bl;')
-      .replace('#include <map_fragment>',`vec4 c1=texture2D(map,vMapUv);vec2 uvG=vMapUv*1.035;vec4 c2=texture2D(map2,uvG);
+      .replace('#include <common>','#include <common>\nuniform sampler2D map2;uniform sampler2D nor2;uniform sampler2D arm2;uniform sampler2D gMask;uniform vec3 farCol;uniform vec3 gTint;float bl;vec3 vColor;')
+      .replace('#include <map_fragment>',`vColor=texture2D(gMask,(vec2(vMapUv.x*207.+${GS/2}.,${GS/2-60}.-vMapUv.y*207.)*${SEG/GS}+.5)/${MW}.).rgb;   // world x,z -> the texel that sits where the vertex was
+        vec4 c1=texture2D(map,vMapUv);vec2 uvG=vMapUv*1.035;vec4 c2=texture2D(map2,uvG);
         bl=smoothstep(.28,.72,vColor.r+(dot(c2.rgb,vec3(.333))-.22)*.9-(c1.r-.45)*.35);
         vec3 gc=mix(c1.rgb*vec3(.96,.8,.64),c2.rgb*gTint,bl)*mix(.82,1.12,vColor.g);
         diffuseColor.rgb*=mix(gc,farCol,vColor.b);`)
@@ -115,9 +131,7 @@ function buildWorld(){
   lineM.rotation.x=-Math.PI/2;lineM.position.set(0,.05,(START.y+55)*S);lineM.receiveShadow=true;scene.add(lineM);
 
   // grass blades growing out of the grass floor near the patch
-  {const bg=new THREE.PlaneGeometry(1,1,1,5);bg.translate(0,.5,0);const bp=bg.attributes.position,bc=new Float32Array(bp.count*3),lo=new THREE.Color('#4d5c20'),hi=new THREE.Color('#cdc474'),c=new THREE.Color();
-   for(let i=0;i<bp.count;i++){const t=bp.getY(i);bp.setX(i,bp.getX(i)*(1-t*.94));bp.setZ(i,t*t*.5);c.copy(lo).lerp(hi,Math.pow(t,1.4));bc[i*3]=c.r;bc[i*3+1]=c.g;bc[i*3+2]=c.b}
-   bg.setAttribute('color',new THREE.BufferAttribute(bc,3));bg.computeVertexNormals();
+  {const bg=bladeGeo(Q.grassSegments);
    const M=[],C=[],d=new THREE.Object3D(),tints=['#ffffff','#f3e7a8','#d6dc92','#fff0b0','#b7c97a','#e9d9a0'].map(h=>new THREE.Color(h)),MAX=quality.TIERS.high.grassBlades;
    const rnd=mkRnd(DECOR_SEED),rr=(a,b)=>a+rnd()*(b-a);   // decoration has its own stream (see the top of the file)
    for(let t=0;t<16000&&M.length<MAX;t++){const x=rr(-330,330),z=rr(-330,300),gs=grassiness(x,z);if(rnd()>gs*gs)continue;
@@ -134,7 +148,7 @@ function buildWorld(){
 }
 
 // ================= MARBLES: a painted core inside real refracting glass =================
-const sphere=new THREE.SphereGeometry(1,56,40);
+let sphere=new THREE.SphereGeometry(1,Q.sphereSegments[0],Q.sphereSegments[1]);   // shared by every core and shell; rebuilt when the tier changes
 function swirlTex(pal,o={}){ // painted in 3D so it wraps the sphere without seams
   const W=384,H=192,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data;
   const col=pal.map(h=>{const k=new THREE.Color(h).convertLinearToSRGB();return[k.r*255,k.g*255,k.b*255]}),n1=mkNoise(3,.9),n2=mkNoise(3,1.0),n3=mkNoise(3,.9),n4=mkNoise(4,2.4),n5=mkNoise(3,1.1);
@@ -154,25 +168,53 @@ function swirlTex(pal,o={}){ // painted in 3D so it wraps the sphere without sea
 const vaneGeo=(()=>{const g=new THREE.SphereGeometry(1,24,16);g.scale(.2,.9,.5);const p=g.attributes.position;
   for(let i=0;i<p.count;i++){const y=p.getY(i),a=y*1.5,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();return g})();
 const causGeo=new THREE.PlaneGeometry(1,1);
-const shellMat=tint=>new THREE.MeshPhysicalMaterial({color:'#ffffff',transmission:1,thickness:1.5,ior:1.5,roughness:.015,metalness:0,attenuationColor:new THREE.Color(tint),attenuationDistance:2.6,specularIntensity:1,envMapIntensity:1.25});
+// The glass shell, in one of two forms (Q.glass):
+//   'refract', 'refract-half'  real refraction: three.js draws the opaque scene into a buffer first and the shell bends it (one more scene pass)
+//   'envmap'                   no extra pass. The shell is a clear coat: the sky mirrored with a Fresnel falloff plus the sun's glint, blended
+//                              over what is inside. A solid glass ball magnifies its core until it fills the ball, so the painted core is drawn
+//                              almost as large as the shell (CORE_ENV). Where there is no core behind the glass (the rim, and the whole of a
+//                              clear cat's-eye) the shell shows what a solid ball of glass would: the view ray is bent in and out of the
+//                              sphere exactly and looks up the sky photo that way, or the sunlit dirt when it ends up pointing down.
+const CORE=.9,CORE_ENV=.975,VANE=.72,VANE_ENV=.8,GLASS_GROUND=new THREE.Color(.5,.3,.17);
+const glassEnv=()=>Q.glass==='envmap';
+function glassCompile(sh){Object.assign(sh.uniforms,this.userData.u);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 gTint;uniform vec3 gGround;uniform float gClear;')
+    .replace('#include <opaque_fragment>',`{vec3 vd=normalize(vViewPosition);float ndv=saturate(dot(normal,vd)),fr=.04+.96*pow(1.-ndv,5.),rim=sqrt(max(0.,1.-ndv*ndv));
+      vec3 t1=refract(-vd,normal,.6667),n2=normal-2.*dot(normal,t1)*t1,ex=refract(t1,-n2,1.5);if(dot(ex,ex)<.5)ex=t1;
+      vec3 wd=inverseTransformDirection(ex,viewMatrix),body=gGround;
+      #ifdef ENVMAP_TYPE_CUBE_UV
+      body=mix(gGround,textureCubeUV(envMap,wd,.2).rgb*.8,smoothstep(-.08,.2,wd.y));
+      #endif
+      float ba=mix(smoothstep(.9,.995,rim)*.85,mix(.3,.94,smoothstep(.3,1.,rim)),gClear);
+      gl_FragColor=vec4(outgoingLight+body*gTint*ba*(1.-fr),saturate(ba+fr*(1.-ba)));}`)
+    .replace('#include <premultiplied_alpha_fragment>','')}
+function shellMat(tint,clear){
+  if(!glassEnv())return new THREE.MeshPhysicalMaterial({color:'#ffffff',transmission:1,thickness:1.5,ior:1.5,roughness:.015,metalness:0,attenuationColor:new THREE.Color(tint),attenuationDistance:2.6,specularIntensity:1,envMapIntensity:1.25});
+  const m=new THREE.MeshStandardMaterial({color:'#000000',roughness:.015,metalness:0,envMapIntensity:1.25,transparent:true,premultipliedAlpha:true});
+  m.userData.u={gTint:{value:new THREE.Color(tint).lerp(new THREE.Color('#ffffff'),.4)},gGround:{value:GLASS_GROUND},gClear:{value:clear?1:0}};m.userData.env=true;m.onBeforeCompile=glassCompile;return m}
+const shellOf=style=>shellMat(style.clear?style.pal[0]:'#ffffff',!!style.clear);
+// put the current shell material, sphere geometry and core size on one marble
+function dress(g){const st=g.userData.style,env=glassEnv();
+  for(const c of g.children){const k=c.userData.k;if(k==='shell'){c.material=st.mats.shell;c.geometry=sphere}else if(k==='core'){c.geometry=sphere;c.scale.setScalar(env?CORE_ENV:CORE)}else if(k==='vane')c.scale.setScalar(env?VANE_ENV:VANE)}}
+const everyMarble=()=>striker?marbles.concat(striker):marbles;
 function makeMarble(r,style){
-  const g=new THREE.Group();g.userData.caus=[style.clear?style.pal[0]:'#ffe9c8',style.clear?.5:.16];
+  const g=new THREE.Group();g.userData.style=style;g.userData.caus=[style.clear?style.pal[0]:'#ffe9c8',style.clear?.5:.16];
   if(!style.mats){ // built once per style and reused for every game and every turn
-    if(style.clear)style.mats={vanes:[1,2].map(i=>new THREE.MeshStandardMaterial({color:style.pal[i],roughness:.35,envMapIntensity:.6,emissive:style.pal[i],emissiveIntensity:.12})),shell:shellMat(style.pal[0])};
-    else{const tex=swirlTex(style.pal,style);style.mats={core:new THREE.MeshStandardMaterial({map:tex,roughness:.3,envMapIntensity:.5,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.13}),shell:shellMat('#ffffff')}}
+    if(style.clear)style.mats={vanes:[1,2].map(i=>new THREE.MeshStandardMaterial({color:style.pal[i],roughness:.35,envMapIntensity:.6,emissive:style.pal[i],emissiveIntensity:.12})),shell:shellOf(style)};
+    else{const tex=swirlTex(style.pal,style);style.mats={core:new THREE.MeshStandardMaterial({map:tex,roughness:.3,envMapIntensity:.5,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.13}),shell:shellOf(style)}}
   }
   if(style.clear){ // cat's-eye: twisted colour vanes floating in clear glass
-    for(let i=0;i<3;i++){const v=new THREE.Mesh(vaneGeo,style.mats.vanes[i%2]);v.rotation.y=i*Math.PI/3;v.scale.setScalar(.72);v.castShadow=true;g.add(v)}
-  }else{const core=new THREE.Mesh(sphere,style.mats.core);core.scale.setScalar(.9);core.castShadow=true;g.add(core)}
-  g.add(new THREE.Mesh(sphere,style.mats.shell));
+    for(let i=0;i<3;i++){const v=new THREE.Mesh(vaneGeo,style.mats.vanes[i%2]);v.rotation.y=i*Math.PI/3;v.userData.k='vane';v.castShadow=true;g.add(v)}
+  }else{const core=new THREE.Mesh(sphere,style.mats.core);core.userData.k='core';core.castShadow=true;g.add(core)}
+  {const sh=new THREE.Mesh(sphere,style.mats.shell);sh.userData.k='shell';g.add(sh)}dress(g);
   g.scale.setScalar(r*S);g.rotation.set(rnd()*6,rnd()*6,rnd()*6);scene.add(g);return g;
 }
-function dropBody(b){scene.remove(b.mesh);if(b.caus){scene.remove(b.caus);b.caus.material.dispose();b.caus=null}}
+function dropBody(b){shDirty=true;scene.remove(b.mesh);if(b.caus){scene.remove(b.caus);b.caus.material.dispose();b.caus=null}}
 const STYLES=[{pal:['#e84a1c','#16110f','#f4ecdc']},{pal:['#f3efe4','#1b1512','#d8421e']},{pal:['#a9c920','#4a2410','#e9e04a']},{pal:['#38a6dc','#b3261e','#f1d02c']},
   {pal:['#f2c81a','#2747b8','#f6f1e2']},{pal:['#c7151f','#f3ead8','#7a0d12']},{pal:['#d9f0ff','#1f5fd8','#f08a3c'],clear:true},{pal:['#141a16','#35b44a','#e3d23a']},
   {pal:['#3fa63c','#b9e37a','#1d5a24']},{pal:['#2aa39b','#e8f4ea','#12544f']},{pal:['#1b2c7c','#6fb6f2','#e9eefc']},{pal:['#fff0dc','#d83a2a','#f2c838'],clear:true},{pal:['#8a93a8','#f1f1f1','#3b4254']},
   {pal:['#e9f7e6','#1f9a4a','#f1e23a'],clear:true}];
-const PCOL=[{hex:'#f3efe4',pal:['#f6f2e8','#c41f1a','#191412'],w1:.2,w2:.1},{hex:'#17161a',pal:['#141317','#f0c81e','#f1ece0'],w1:.2,w2:.1}];
+const PCOL=[{hex:'#f3efe4',pal:['#f6f2e8','#c41f1a','#191412'],w1:.2,w2:.1},{hex:'#17161a',pal:['#141317','#f0c81e','#f1ece0'],w1:.2,w2:.1}],ALL_STYLES=STYLES.concat(PCOL);
 function syncMesh(b){
   const m=b.mesh;const dx=(b.x-b.px)*S,dz=(b.y-b.py)*S,d=Math.hypot(dx,dz);
   if(b.quat)m.quaternion.set(b.quat[0],b.quat[1],b.quat[2],b.quat[3]);   // physics may supply the orientation itself (scene axes, [x,y,z,w])
@@ -227,6 +269,9 @@ function addCaustic(b,tint,strength){
 function buildPost(){
   const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
   composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:4}));
+  // The composer keeps two buffers and makes the second a copy of the first. The scene is always drawn into the second (the frame loop
+  // puts the pair back in this order before every frame); the first only receives full-screen steps, so it needs neither multisampling nor depth.
+  {const t=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,depthBuffer:false});composer.renderTarget1.dispose();composer.renderTarget1=composer.writeBuffer=t}
   composer.addPass(new RenderPass(scene,camera));
   bokeh=new BokehPass(scene,camera,{focus:115,aperture:3.2e-5,maxblur:.0095});composer.addPass(bokeh);   // soft distance, sharp play area
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(sz.x/2,sz.y/2),.2,.55,1.15));                        // glints on glass and nails bleed a little
@@ -246,10 +291,47 @@ function applyQuality(keys){
   if(has('post')){if(!Q.post)dropPost();else if(!composer){buildPost();focusD=camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)}}
   if(has('pixelRatioCap')||has('post'))resize();
   if(has('shadowSize')&&sun.shadow.mapSize.x!==Q.shadowSize){sun.shadow.mapSize.set(Q.shadowSize,Q.shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(has('shadowSoft')&&renderer.shadowMap.type!==shadowType()){renderer.shadowMap.type=shadowType();for(const r of[LEFT,RIGHT])r.mesh.receiveShadow=Q.shadowSoft;   // the filter is compiled into every material that receives shadows
+    const seen=new Set(),touch=m=>{if(m&&!seen.has(m)){seen.add(m);m.needsUpdate=true}};scene.traverse(o=>{if(o.material)touch(o.material)});for(const s of ALL_STYLES)if(s.mats)for(const k in s.mats)[].concat(s.mats[k]).forEach(touch)}
+  if(has('sphereSegments')&&(sphere.parameters.widthSegments!==Q.sphereSegments[0]||sphere.parameters.heightSegments!==Q.sphereSegments[1])){const old=sphere;sphere=new THREE.SphereGeometry(1,Q.sphereSegments[0],Q.sphereSegments[1]);for(const b of everyMarble())dress(b.mesh);old.dispose()}
+  if(has('glass')){
+    if(shellEnv!==glassEnv()){shellEnv=glassEnv();for(const s of ALL_STYLES)if(s.mats){s.mats.shell.dispose();s.mats.shell=shellOf(s)}for(const b of everyMarble())dress(b.mesh)}
+    if(glassEnv()){const t=diag.refractionTarget();if(t)t.dispose()}}   // no refraction pass any more: give its buffer back (three.js allocates it again if it is ever needed)
+  if(has('grassSegments')&&grass.geometry.parameters.heightSegments!==Q.grassSegments){const old=grass.geometry;grass.geometry=bladeGeo(Q.grassSegments);old.dispose()}
+  if(has('skinSheen')&&!!skinMat.isMeshPhysicalMaterial!==Q.skinSheen){const old=skinMat;skinMat=makeSkin();for(const r of[LEFT,RIGHT])r.mesh.material=skinMat;old.dispose()}
   if(has('grassBlades'))grass.count=grassCount();
   if(has('grassCastsShadow'))grass.castShadow=Q.grassCastsShadow;
   if(has('anisotropy'))for(const[t,cap]of ANISO){const a=aniso(cap);if(t.anisotropy!==a){t.anisotropy=a;t.version++}}   // version alone: the sampler is updated, the image is not uploaded again
-  syncGfx();
+  shDirty=true;syncGfx();
+  if(keys&&keys.length)try{warmShaders().catch(()=>{})}catch(_){}   // start compiling whatever is new now, in parallel where the browser can
+}
+let shellEnv=glassEnv();
+// Hand every shader in the scene to the driver. Where the browser can compile in parallel (KHR_parallel_shader_compile) this returns at
+// once and the promise resolves when they are all linked; elsewhere it compiles them here and now.
+function warmShaders(){if(renderer.extensions.has('KHR_parallel_shader_compile'))return renderer.compileAsync(scene,camera);renderer.compile(scene,camera);return Promise.resolve()}
+
+// Shadows are drawn only on frames where something that casts one has moved since the map was last drawn: a marble (rolling, lifted by
+// the hand, or flying to a score chip), the hands (place, turn, finger pose, letting go), the set of objects, the quality tier, or the
+// patch of ground the map covers (it follows the camera's target). Called once per frame, just before drawing. The thresholds: 0.02 cm
+// for a marble and for the map's place (a third of a texel at 4096, where a texel is 0.06 cm); for the shooter 0.075 cm and for the
+// trigger finger 2.5% of its travel, because while nobody touches the screen that finger breathes (and the shooter resting on it moves
+// by up to 0.06 cm): a still scene must cost no shadow pass. A moving shadow is therefore never more than about a texel behind.
+const SH_EPS=.02,SH_EPS_S=.075,SH_N=7,shSig=new Float32Array(SH_N*40),shHand={x:0,y:0,z:0,r:0,c:0,o:0,v:false},shLook=V(0,-1e9,0);let shDirty=true,shCount=-1,openNow=0;
+function shadowCheck(){
+  let need=shDirty;const nm=marbles.length,nb=nm+(striker?1:0);
+  if(!need){
+    if(nb!==shCount)need=true;
+    else for(let k=0;k<nb;k++){const m=(k<nm?marbles[k]:striker).mesh,p=m.position,q=m.quaternion,i=k*SH_N,e=k<nm?SH_EPS:SH_EPS_S;
+      if(Math.abs(p.x-shSig[i])>e||Math.abs(p.y-shSig[i+1])>e||Math.abs(p.z-shSig[i+2])>e||Math.abs(m.scale.x-shSig[i+3])>.004||(m.visible?1:0)!==shSig[i+4]||Math.abs(q.x-shSig[i+5])>.004||Math.abs(q.y-shSig[i+6])>.004){need=true;break}}
+    const h=shHand,p=hand.position;
+    if(!need&&(hand.visible!==h.v||(h.v&&(Math.abs(p.x-h.x)>SH_EPS||Math.abs(p.y-h.y)>SH_EPS||Math.abs(p.z-h.z)>SH_EPS||Math.abs(hand.rotation.y-h.r)>2e-4||Math.abs(cockNow-h.c)>.025||Math.abs(openNow-h.o)>.01))))need=true;
+    if(!need&&camLook.distanceToSquared(shLook)>4e-4)need=true;
+  }
+  if(!need)return;
+  for(let k=0;k<nb;k++){const m=(k<nm?marbles[k]:striker).mesh,p=m.position,q=m.quaternion,i=k*SH_N;shSig[i]=p.x;shSig[i+1]=p.y;shSig[i+2]=p.z;shSig[i+3]=m.scale.x;shSig[i+4]=m.visible?1:0;shSig[i+5]=q.x;shSig[i+6]=q.y}
+  shCount=nb;{const h=shHand,p=hand.position;h.x=p.x;h.y=p.y;h.z=p.z;h.r=hand.rotation.y;h.c=cockNow;h.o=openNow;h.v=hand.visible}shLook.copy(camLook);
+  sun.target.position.copy(camLook);sun.position.copy(camLook).addScaledVector(SUN_DIR,400);   // the map covers the ground around the camera's target
+  renderer.shadowMap.needsUpdate=true;shDirty=false;
 }
 
 // What the physics reports (speeds in mm/s). The aim guide's prediction never fires these: see predictRest in physics.js.
@@ -291,7 +373,7 @@ function makeRig(D,left){ // D holds a left arm as typed arrays (see assets.js);
   g.setAttribute('uv',new THREE.BufferAttribute(D.uv.slice(),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(D.skinIndex.slice(),4));
   g.setAttribute('skinWeight',new THREE.BufferAttribute(D.skinWeight.slice(),4));g.setIndex(new THREE.BufferAttribute(idx,1));
   const bones={};for(const n in D.joints){const b=new THREE.Bone();b.name=n;b.position.set(D.joints[n][0]*sx,D.joints[n][1],D.joints[n][2]);b.userData.p0=b.position.clone();b.userData.q0=b.quaternion.clone();bones[n]=b;root.add(b)}
-  const mesh=new THREE.SkinnedMesh(g,skinMat);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);
+  const mesh=new THREE.SkinnedMesh(g,skinMat);mesh.castShadow=true;mesh.receiveShadow=Q.shadowSoft;mesh.frustumCulled=false;root.add(mesh);   // a hard-edged 1024 map stair-steps where the arm shadows itself: with that filter the hands only cast
   root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(D.bones.map(n=>bones[n])));
   const P=n=>bones[n].userData.p0;
   const F=P('middle-finger-tip').clone().sub(P('middle-finger-phalanx-proximal')).normalize();
@@ -362,7 +444,7 @@ function setupHands(){
   if(DBG&&window.__d){const o={};for(const[k,r]of[['L',LEFT],['R',RIGHT]])for(const n of['wrist','forearm','thumb-tip','index-finger-tip','index-finger-phalanx-distal','middle-finger-tip','middle-finger-phalanx-proximal','pinky-finger-tip','ring-finger-phalanx-distal'])o[k+':'+n]=boneLocal(r,n).toArray().map(v=>+v.toFixed(1));window.__d.tips=o}
 }
 function poseFinger(c,o=0){ // c: 1 = finger bent fully back, 0 = neutral (launch point), <0 = follow-through; o: 0→1 right hand lets go
-  cockNow=c;if(!RIGHT)return;
+  cockNow=c;openNow=o;if(!RIGHT)return;
   pose(LEFT,leftPose(c));
   if(c>=0)marbleLocal.copy(triggerMarble());
   // the right hand is locked to the fingertip it is pinching: it moves and tilts with it, so the two hands never pass through each other…
@@ -377,10 +459,13 @@ const SLEEVE=170,Y_UP=V(0,1,0);let ARM_L=22;
 const ease=t=>t*t*(3-2*t);
 function setHandIn(a){hand.visible=a>0.01;hand.userData.off=1-ease(Math.min(1,Math.max(0,a)))} // 0 = out of frame toward the player, 1 = in place
 function placeHand(ox,oy,ya){const o=hand.userData.off||0;hand.position.copy(local(0,-7*o,-34*o,ox,oy,ya));hand.rotation.y=ya}
+// skin with its soft sheen layer, or (Q.skinSheen off) the plain standard material: the same maps, one lobe less per pixel
+function makeSkin(){const o={map:A.skinD,normalMap:A.skinN,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.skinR,roughness:1,metalness:0,envMapIntensity:.85};
+  return Q.skinSheen?new THREE.MeshPhysicalMaterial(Object.assign(o,{sheen:.28,sheenRoughness:.5,sheenColor:new THREE.Color('#e8a78c')})):new THREE.MeshStandardMaterial(o)}
 function buildHands(){
   // skin: baked colour, relief (knuckle creases, tendons, veins, nails, pores) and gloss maps
   A.skinD.colorSpace=THREE.SRGBColorSpace;for(const k of['skinD','skinN','skinR'])setAniso(A[k],8);
-  skinMat=new THREE.MeshPhysicalMaterial({map:A.skinD,normalMap:A.skinN,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.skinR,roughness:1,metalness:0,sheen:.28,sheenRoughness:.5,sheenColor:new THREE.Color('#e8a78c'),envMapIntensity:.85});
+  skinMat=makeSkin();
   LEFT=makeRig(A.hand,true);RIGHT=makeRig(A.hand,false);setupHands();
   ARM_L=LEFT.P('forearm').distanceTo(LEFT.P('wrist'))*100;const sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
   for(const r of[LEFT,RIGHT]){r.sleeve=new THREE.Mesh(new THREE.CylinderGeometry(5,4.1,SLEEVE,10,1),sm);r.sleeve.castShadow=true;r.sleeve.frustumCulled=false;hand.add(r.sleeve)}poseFinger(cockNow);
@@ -567,6 +652,7 @@ document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.se
 addEventListener('blur',()=>{cancelPull(true);keys.l=keys.r=0});
 addEventListener('resize',()=>{if(drag)cancelPull(true)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Graphics were interrupted · restoring')});
+cv.addEventListener('webglcontextrestored',()=>{shDirty=true;envTrimmed=false});   // every buffer is gone: draw the shadow map again
 
 // ================= CAMERA =================
 const UP=V(0,1,0),camPos=V(0,0,0),camLook=V(0,0,0),tPos=V(0,0,0),tLook=V(0,0,0);
@@ -646,27 +732,39 @@ function frame(now){
   camera.position.copy(camPos);camera.lookAt(camLook);
   if(!CALM&&state==='aim'){const t=now/1000;camera.position.x+=(Math.sin(t*.9)+.5*Math.sin(t*2.3))*.1;camera.position.y+=(Math.sin(t*1.3+1)+.4*Math.sin(t*2.9))*.08;camera.rotateZ(Math.sin(t*.7)*.0025)}   // a hand-held camera is never perfectly still
   if(window.__cam){camera.position.copy(hand.localToWorld(window.__cam[0].clone()));camera.lookAt(hand.localToWorld(window.__cam[1].clone()))}
-  sun.target.position.copy(camLook);sun.position.copy(camLook).addScaledVector(SUN_DIR,400);
   if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
+  shadowCheck();drawing=true;
 
-  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.render()}
+  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.writeBuffer=composer.renderTarget1;composer.readBuffer=composer.renderTarget2;composer.render()}
   else renderer.render(scene,camera);
+  drawing=false;if(!envTrimmed&&renderer.info.render.calls>0)trimEnv();
   diag.end();
   requestAnimationFrame(frame);
 }
 
+// three.js keeps a second, scratch copy of the filtered sky (about 24 MB) after it has built the first. It is only needed again if the
+// sky has to be filtered again, and three.js allocates it again by itself in that case; so once the scene has been drawn, give it back.
+let envTrimmed=false;
+function trimEnv(){envTrimmed=true;try{const env=renderer.properties.get(groundMat).envMap;if(!env)return;
+  for(const t of diag.buffers())if(t.texture.mapping===THREE.CubeUVReflectionMapping&&t.texture!==env)t.dispose()}catch(_){}}
 const INTRO=!DBG||/intro/.test(location.search);   // the debug URL drops straight into a game, as test tools expect
 const loadBar=$('loadB').firstElementChild;
-loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total?n/total*100:0)+'%';if(phase==='prepare')$('loadT').textContent='Preparing the scene…'}}).then(a=>{
+loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total?n/total*100:0)+'%';if(phase==='prepare')$('loadT').textContent='Preparing the scene…'}}).then(async a=>{
   A=a;buildWorld();fx.init();buildHands();if(Q.post)buildPost();
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
     get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
-    diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},ready:true,tips:null};
+    diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
+    get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},REFRACT_SCALE,ready:false,tips:null};
   if(DBG)setupHands();
   setMute(!!store.d.mute);
   if(/[?&]stats=1(&|$)/.test(location.search)||store.d.stats)diag.open();
-  setup(INTRO);$('load').remove();if(INTRO)sheet('start');else document.body.classList.remove('veil');
-  governor.reset();requestAnimationFrame(frame);
+  setup(INTRO);
+  // Still behind the loading screen ("Preparing the scene…"): hand every shader to the driver now and wait until they are linked, so the
+  // first frame does not stall on them. Bounded, because a browser may never report completion in a background tab.
+  try{await Promise.race([warmShaders(),new Promise(r=>setTimeout(r,8000))])}catch(e){console.warn('Shader warm-up skipped',e)}
+  $('load').remove();if(INTRO)sheet('start');else document.body.classList.remove('veil');
+  if(DBG)window.__d.ready=true;
+  governor.reset();last=performance.now();requestAnimationFrame(frame);
 }).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

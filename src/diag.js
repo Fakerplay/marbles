@@ -2,12 +2,12 @@
 // A small text panel and a `Copy report` button, for testing on real devices. It builds its own DOM and its own scoped styles, and
 // reports what the renderer really did in the last frame: the counts come from watching the renderer (which passes ran, into which
 // buffers), never from the quality table. When the panel is closed the per-frame cost is two clock reads and a few counters.
-import {HalfFloatType,FloatType,RedFormat,RGFormat,DepthFormat,NearestFilter,LinearFilter,Vector2} from 'three';
+import {HalfFloatType,FloatType,RedFormat,RGFormat,DepthFormat,NearestFilter,LinearFilter,CubeUVReflectionMapping,Vector2} from 'three';
 
 const N=2048;                                             // frames remembered: more than 10 s at 144 Hz
 const ft=new Float32Array(N),js=new Float32Array(N),at=new Float64Array(N),tmp=new Float32Array(N);
 let fi=0,fn=0,R=null,S=null,describe=()=>({}),lastNow=-1,pend=-1,t0=0,skip=true,open=false,el=null,vals=null,lastPaint=-1e9,gpuName=null,shadowSize=0,box=null;
-const cur={shadow:0,depth:0,refraction:0,main:0,fullscreen:0},last={calls:0,triangles:0,shadow:0,depth:0,refraction:0,main:0,fullscreen:0,jsMs:0};
+const cur={shadow:0,depth:0,refraction:0,main:0,fullscreen:0,rw:0,rh:0},last={calls:0,triangles:0,shadow:0,depth:0,refraction:0,main:0,fullscreen:0,rw:0,rh:0,jsMs:0};let refrT=null;   // refrT: the buffer three.js refracts through, once seen
 const targets=new Set(),shadowMaps=new WeakSet(),hooked=new WeakSet(),v2=new Vector2(),subs=[];   // targets: every live buffer the renderer has drawn into
 
 // ---- watching the renderer
@@ -24,7 +24,7 @@ function watch(){
     for(const l of lights){const m=l.shadow&&l.shadow.map;if(m){shadowSize=m.width;shadowMaps.add(m);if(l.shadow.mapPass)shadowMaps.add(l.shadow.mapPass)}}};
   // inside a scene render three.js switches to another buffer only for shadows and for the refraction (transmission) pass.
   // Every buffer drawn into is remembered until it is disposed, so the memory estimate covers what is allocated, not just what the last frame used.
-  R.setRenderTarget=function(t){if(t){if(!targets.has(t)){targets.add(t);if(!hooked.has(t)){hooked.add(t);t.addEventListener('dispose',()=>targets.delete(t))}}if(inScene&&!inShadow&&t!==outer)cur.refraction++}return oT.apply(this,arguments)};
+  R.setRenderTarget=function(t){if(t){if(!targets.has(t)){targets.add(t);if(!hooked.has(t)){hooked.add(t);t.addEventListener('dispose',()=>targets.delete(t))}}if(inScene&&!inShadow&&t!==outer){cur.refraction++;cur.rw=t.width;cur.rh=t.height;refrT=t}}return oT.apply(this,arguments)};
 }
 
 // ---- estimated GPU memory
@@ -47,8 +47,9 @@ function gpu(){
     const p=R.properties.get(m);if(p.uniforms)for(const k in p.uniforms){const u=p.uniforms[k];if(u&&u.value&&u.value.isTexture)add(u.value)}
     if(p.envMap&&p.envMap.isRenderTargetTexture&&!env.has(p.envMap)&&!seen.has(p.envMap)){env.add(p.envMap);envB+=Math.round(p.envMap.image.width*p.envMap.image.height*bpp(p.envMap))}};
   S.traverse(o=>{const m=o.material;if(m){if(Array.isArray(m))m.forEach(mat);else mat(m)}});add(S.environment);add(S.background);
-  for(const t of targets){const b=rtBytes(t);if(shadowMaps.has(t))shadow+=b;else rt+=b}
-  return{textureBytes:tex,envBytes:envB,shadowBytes:shadow,targetBytes:rt,totalBytes:tex+envB+shadow+rt,counted:nTex+env.size,targets:targets.size};
+  let nEnv=0,refr=0,nRt=0;   // the filtered sky is a texture three.js renders once: it is counted with the textures, not with the per-frame buffers
+  for(const t of targets){const b=rtBytes(t);if(shadowMaps.has(t))shadow+=b;else if(t.texture.mapping===CubeUVReflectionMapping){envB+=b;nEnv++}else{rt+=b;nRt++;if(t===refrT)refr=b}}
+  return{textureBytes:tex,envBytes:envB,shadowBytes:shadow,targetBytes:rt,refractionBytes:refr,totalBytes:tex+envB+shadow+rt,counted:nTex+env.size+nEnv,targets:targets.size,buffers:nRt};
 }
 
 // ---- frame statistics from the ring of the last N frame intervals
@@ -72,11 +73,13 @@ function snapshot(){
   return{open,fps:st.fps,slowestMs:st.slowestMs,low1:st.low1,jsMs:st.jsMs,frameMs:st.frameMs,
     mode:q.mode,rung:q.rung,rungName:q.rungName,label:q.label,steps:q.steps,governor:q.governor,texSet:q.texSet,settings:q.settings,
     buffer:[sz.x,sz.y],pixelRatio:R.getPixelRatio(),calls:last.calls,triangles:last.triangles,
+    glass:(q.settings||{}).glass,refractionBuffer:last.refraction?[last.rw,last.rh]:null,shadowDrawn:last.shadow>0,
     passes:{shadow:last.shadow,depth:last.depth,refraction:last.refraction,main:last.main},scenePasses:last.shadow+last.depth+last.refraction+last.main,fullscreenPasses:last.fullscreen,
     shadowMapSize:last.shadow?shadowSize:0,shadowMapAllocated:shadowSize,textures:R.info.memory.textures,geometries:R.info.memory.geometries,programs:R.info.programs?R.info.programs.length:0,
     gpuBytes:g.totalBytes,gpu:g,webgl:R.capabilities.isWebGL2?2:1,renderer:gpuString(),
     viewport:[innerWidth,innerHeight],devicePixelRatio:window.devicePixelRatio||1,userAgent:navigator.userAgent};
 }
+const GLASS={envmap:'Reflection only',refract:'Refraction','refract-half':'Refraction, half size'};
 const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),mb=b=>Math.round(b/1048576),num=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,',');
 function report(){
   const s=snapshot(),p=s.passes,m=s.frameMs,g=s.gpu,q=s.settings||{};
@@ -90,7 +93,8 @@ function report(){
     'Resolution: '+s.buffer[0]+' x '+s.buffer[1]+' at pixel ratio '+f2(s.pixelRatio),
     'Draw calls: '+num(s.calls)+', triangles: '+num(s.triangles)+' (last frame, all passes)',
     'Scene passes: '+s.scenePasses+' (shadow '+p.shadow+', depth '+p.depth+', refraction '+p.refraction+', main '+p.main+'), full-screen passes: '+s.fullscreenPasses,
-    'Shadow map: '+(s.shadowMapSize||'not drawn'),
+    'Shadow map: '+(s.shadowMapAllocated||'none')+(s.shadowMapAllocated?s.shadowDrawn?', drawn in the last frame':', not drawn in the last frame (nothing moved)':''),
+    'Glass: '+(GLASS[s.glass]||'not reported').toLowerCase()+(s.refractionBuffer?', refraction buffer '+s.refractionBuffer[0]+' x '+s.refractionBuffer[1]:', no refraction pass in the last frame'),
     'Textures: '+s.textures+', estimated graphics memory: '+mb(s.gpuBytes)+' MB (textures '+mb(g.textureBytes+g.envBytes)+', shadow map '+mb(g.shadowBytes)+', other buffers '+mb(g.targetBytes)+')',
     'Texture set: '+s.texSet,
     'Settings: '+Object.keys(q).map(k=>k+' '+(Array.isArray(q[k])?q[k].join('x'):q[k])).join(', '),
@@ -118,7 +122,7 @@ const CSS=`#diag{position:fixed;left:max(12px,env(safe-area-inset-left));top:cal
 /* a phone held sideways: narrower and tighter, between the score chip and the bottom edge, left of the prompt and the toast */
 @media (max-height:520px){#diag{top:calc(max(12px,env(safe-area-inset-top)) + 76px);width:228px;padding:6px 9px;line-height:14px;max-height:calc(100vh - max(12px,env(safe-area-inset-top)) - 88px);overflow:hidden;gap:0 6px}#diag button{min-height:28px;margin-top:4px}}`;
 const ROWS=[['fps','Frames per second'],['slow','Slowest, 1% low'],['js','Script per frame'],['q','Quality'],['res','Resolution'],['draw','Draws, triangles'],['pass','Scene passes'],['passes'],
-  ['shadow','Shadow map'],['tex','Textures, memory'],['set','Texture set'],['steps','Stepped down'],['gl']];
+  ['shadow','Shadow map'],['glass','Glass'],['tex','Textures, memory'],['set','Texture set'],['steps','Stepped down'],['gl']];
 function build(){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   el=document.createElement('div');el.id='diag';el.hidden=true;el.setAttribute('aria-label','Performance readout');vals={};
@@ -136,7 +140,7 @@ function paint(){
   put('fps',f1(s.fps));put('slow',f1(s.slowestMs)+' ms · '+f1(s.low1));put('js',f2(s.jsMs)+' ms');put('q',s.label||'–');
   put('res',s.buffer[0]+' × '+s.buffer[1]+' · '+f2(s.pixelRatio));put('draw',num(s.calls)+' · '+num(s.triangles));put('pass',String(s.scenePasses));
   put('passes','Shadow '+p.shadow+' · depth '+p.depth+' · refraction '+p.refraction+' · main '+p.main);
-  put('shadow',s.shadowMapSize?String(s.shadowMapSize):'not drawn');put('tex',s.textures+' · '+mb(s.gpuBytes)+' MB');put('set',s.texSet||'–');
+  put('shadow',s.shadowMapAllocated?s.shadowMapAllocated+(s.shadowDrawn?' · drawn':' · skipped'):'none');put('glass',(GLASS[s.glass]||'–')+(s.refractionBuffer?' · '+s.refractionBuffer[0]+' × '+s.refractionBuffer[1]:''));put('tex',s.textures+' · '+mb(s.gpuBytes)+' MB');put('set',s.texSet||'–');
   put('steps',s.steps===1?'1 time':(s.steps||0)+' times');put('gl','WebGL '+s.webgl+(s.renderer?' · '+s.renderer:''));vals.gl.title=s.renderer||'';
 }
 async function copy(){
@@ -162,12 +166,15 @@ export const diag={
   begin(now){t0=performance.now();pend=lastNow>=0&&!skip?now-lastNow:-1;skip=false;lastNow=now;R.info.reset();cur.shadow=cur.depth=cur.refraction=cur.main=cur.fullscreen=0},
   end(){
     const j=performance.now()-t0;last.jsMs=j;if(pend>=0){ft[fi]=pend;js[fi]=j;at[fi]=lastNow;fi=(fi+1)%N;if(fn<N)fn++}
-    last.calls=R.info.render.calls;last.triangles=R.info.render.triangles;last.shadow=cur.shadow;last.depth=cur.depth;last.refraction=cur.refraction;last.main=cur.main;last.fullscreen=cur.fullscreen;
+    last.calls=R.info.render.calls;last.triangles=R.info.render.triangles;last.shadow=cur.shadow;last.depth=cur.depth;last.refraction=cur.refraction;last.main=cur.main;last.fullscreen=cur.fullscreen;last.rw=cur.rw;last.rh=cur.rh;
     if(open&&(lastNow-lastPaint>=250||lastNow<lastPaint)){lastPaint=lastNow;paint()}},
   get isOpen(){return open},
   open(){if(open)return;if(!el)build();open=true;el.hidden=false;lastPaint=-1e9;if(R)paint();for(const f of subs)f(true)},
   close(){if(!open)return;open=false;el.hidden=true;if(box)box.hidden=true;for(const f of subs)f(false)},
   toggle(){if(open)this.close();else this.open();return open},
   onToggle(fn){subs.push(fn)},
+  // buffers(): every render target that has been drawn into and not disposed; refractionTarget(): the one three.js refracts through, if it exists
+  buffers(){return[...targets]},
+  refractionTarget(){return refrT&&targets.has(refrT)?refrT:null},
   snapshot,report,copy,
 };

@@ -8,14 +8,17 @@ from qa_common import *
 sys.path.insert(0,os.path.join(ROOT,'tools','perf'))
 from perf_common import HELPERS
 from q_text import AUDIT,problems
-TABLE={'low':dict(pixelRatioCap=1,post=False,shadowSize=1024,shadowSoft=False,grassBlades=2500,grassCastsShadow=False,glass='envmap',sphereSegments=[32,20],skinSheen=False,anisotropy=2),
-       'medium':dict(pixelRatioCap=1.5,post=False,shadowSize=2048,shadowSoft=True,grassBlades=5000,grassCastsShadow=False,glass='refract-half',sphereSegments=[40,28],skinSheen=True,anisotropy=4),
-       'high':dict(pixelRatioCap=2,post=True,shadowSize=4096,shadowSoft=True,grassBlades=9000,grassCastsShadow=True,glass='refract',sphereSegments=[56,40],skinSheen=True,anisotropy=16)}
+TABLE={'low':dict(pixelRatioCap=1,post=False,shadowSize=1024,shadowSoft=False,grassBlades=2500,grassSegments=3,grassCastsShadow=False,glass='envmap',sphereSegments=[32,20],skinSheen=False,anisotropy=2),
+       'medium':dict(pixelRatioCap=1.5,post=False,shadowSize=2048,shadowSoft=True,grassBlades=5000,grassSegments=3,grassCastsShadow=False,glass='refract-half',sphereSegments=[40,28],skinSheen=True,anisotropy=4),
+       'high':dict(pixelRatioCap=2,post=True,shadowSize=4096,shadowSoft=True,grassBlades=9000,grassSegments=5,grassCastsShadow=True,glass='refract',sphereSegments=[56,40],skinSheen=True,anisotropy=16)}
 LADDER=[('high',{}),('high',{'post':False}),('medium',{}),('low',{}),('low',{'pixelRatioCap':.75})]
 NAMES=['high','high, no effects','medium','low','low, 0.75 ratio']
 def rung_q(i):d=dict(TABLE[LADDER[i][0]]);d.update(LADDER[i][1]);return d
 def q_matches(q,want):return all(q.get(k)==v for k,v in want.items()) and set(q)-{'texSet'}==set(want)
 LIVE="""(()=>{const r=__d.renderer,s=__d.sun.shadow,g=__d.grass,t=__d.assets?0:0;return{pr:r.getPixelRatio(),post:__d.postActive,composer:!!__d.composer,shadow:s.mapSize.x,grass:g.count,grassShadow:g.castShadow,
+  shadowType:r.shadowMap.type,shadowAuto:r.shadowMap.autoUpdate,sphere:[__d.sphere.parameters.widthSegments,__d.sphere.parameters.heightSegments],grassSeg:g.geometry.parameters.heightSegments,
+  skinSheen:!!__d.skin.isMeshPhysicalMaterial&&__d.skin.sheen>0,groundTris:(()=>{let n=-1;__d.scene.traverse(o=>{if(o.material===__d.ground)n=o.geometry.index.count/3});return n})(),
+  shells:(()=>{let n=0,tr=0,env=0,geo=0,core=0;for(const b of [...__d.marbles,__d.striker])for(const c of b.mesh.children){const k=c.userData.k;if(k==='core'&&c.geometry===__d.sphere)core++;if(k!=='shell')continue;n++;if(c.material.transmission===1&&!c.material.transparent)tr++;if(c.material.userData.env&&c.material.transparent&&!c.material.transmission)env++;if(c.geometry===__d.sphere)geo++}return{n,tr,env,geo,core,bodies:__d.marbles.length+1,painted:[...__d.marbles,__d.striker].filter(b=>!(b.style&&b.style.clear)).length}})(),
   aniso:(()=>{let a=null;__d.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.normalMap&&o.material.aoMap)a=o.material.map.anisotropy});return a})(),maxAniso:r.capabilities.getMaxAnisotropy(),dpr:devicePixelRatio}})()"""
 DESC="(()=>{const d=__d.q.describe();return d})()"
 HIDE="__d.scene.visible=false;__d.post=false;0"   # hidden frames must not run the post-processing either: its full-screen passes are slow on software GL
@@ -55,7 +58,7 @@ async def main():
     async with async_playwright() as p:
         # ============ 1. every mode applies live; Q matches the table; the readout reflects it (640x360 at device pixel ratio 2)
         W,H=640,360
-        pg=await open_page(p,W,H,dpr=2);await ev(pg,HELPERS);await ev(pg,"try{localStorage.clear()}catch(e){}");await ev(pg,HIDE);await ev(pg,"__d.diag.open()")
+        pg=await open_page(p,W,H,dpr=2);await ev(pg,HELPERS);await ev(pg,"try{localStorage.clear()}catch(e){}");await ev(pg,HIDE);await ev(pg,"__d.diag.open()");await step(pg,400)   # hands in, camera at rest
         d=await ev(pg,DESC);t.check('a desktop-class device starts in Auto on the High rung, texture set full',d['mode']=='auto' and d['rung']==0 and d['texSet']=='full' and d['label']=='Auto · high' and q_matches(d['settings'],TABLE['high']),str(d))
         tiers=await ev(pg,"JSON.parse(JSON.stringify(__d.q.TIERS))");t.check('the frozen tier table holds exactly the specified fields and values',tiers==TABLE and await ev(pg,"Object.isFrozen(__d.q.TIERS)&&Object.isFrozen(__d.q.TIERS.low)"),str(tiers))
         progs={}
@@ -71,6 +74,18 @@ async def main():
             t.check(f'{m}: applied live to the renderer (pixel ratio, post-processing, shadow map, grass, filtering)',oklive,str(lv))
             t.check(f'{m}: the readout reports what the instrumented frame did (passes, draw calls, triangles, buffer, shadow map)',okread,f"readout {s['passes']} {s['calls']} {s['triangles']} {s['buffer']} {s['shadowMapSize']} | probe {f['passes']} {f['calls']} {f['triangles']}")
             t.check(f'{m}: the panel shows the mode, resolution and shadow map',okpanel,panel.replace('\n',' | ')[:260])
+            # wave 2: what each tier really renders
+            sh=lv['shells'];env=want['glass']=='envmap';bw,bh=s['buffer'];k={'envmap':0,'refract-half':.5,'refract':1}[want['glass']]
+            okdetail=lv['shadowType']==(2 if want['shadowSoft'] else 0) and lv['shadowAuto']==False and lv['sphere']==want['sphereSegments'] and lv['grassSeg']==want['grassSegments'] and lv['skinSheen']==want['skinSheen'] and 0<lv['groundTris']<=2000
+            N=sh['bodies'];okglass=N>=14 and sh['n']==N and sh['geo']==N and sh['core']==sh['painted'] and (sh['env']==N and sh['tr']==0 if env else sh['tr']==N and sh['env']==0) and s['glass']==want['glass'] and f['passes']['refraction']==(0 if env else 1) and s['refractionBuffer']==(None if env else [int(bw*k),int(bh*k)])
+            t.check(f'{m}: shadow filter, sphere and grass-blade detail, skin and the coarse ground are those of the tier',okdetail,str({x:lv[x] for x in('shadowType','shadowAuto','sphere','grassSeg','skinSheen','groundTris')}))
+            t.check(f'{m}: every marble wears the glass of the tier, and the refraction pass and its buffer size match it ({want["glass"]})',okglass,f"{sh} readout glass {s['glass']} buffer {s['refractionBuffer']} of {s['buffer']} refraction passes {f['passes']['refraction']}")
+            f2=await ev(pg,"__frame1(true)");f2['passes'].pop('fullscreen',None);idle=1+(0 if env else 1)+(1 if want['post'] else 0)
+            t.check(f'{m}: the next frame, with nothing moving, skips the shadow pass ({idle} scene passes) and the readout says so',f2['passes']['shadow']==0 and f2['scenePasses']==idle and f2['diag']['shadowDrawn']==False and f['diag']['shadowDrawn']==True and f2['diag']['passes']==f2['passes'],f"drawn frame {f['passes']}, idle frame {f2['passes']}")
+            await ev(pg,HIDE);n=await ev(pg,"(()=>{const sm=__d.renderer.shadowMap;let n=0;for(let i=0;i<160;i++){sm.needsUpdate=false;__step(1);if(sm.needsUpdate)n++}return n})()")
+            t.check(f'{m}: no shadow update is asked for across 160 idle frames (a full cycle of the idle finger motion)',n==0,f'{n} requests')
+            if env:
+                g=f['diag']['gpu'];t.check(f'{m}: no refraction pass and no render target besides the shadow map',f['passes']['refraction']==0 and g['buffers']==0 and g['targetBytes']==0 and g['shadowBytes']==want['shadowSize']**2*8,str({x:g[x] for x in('buffers','targetBytes','shadowBytes','targets')}))
             print(f"   {m}: {f['calls']} draw calls, {f['triangles']} triangles, passes {f['passes']}, {f['programs']} shader programs, estimated {s['gpuBytes']/2**20:.0f} MB",flush=True)
         # the note about textures: Low wants the half set, the page has the full one
         await menu_pick(pg,'#gfxSeg button[data-v="low"]')
@@ -155,6 +170,17 @@ async def main():
         await pg.keyboard.press('Escape');await finish(pg);o=await ev(pg,OUTCOME)
         t.check('   and the shot then ends exactly as the undisturbed one',o==ref)
         done(pg);await pg.b.close()
+        # wave 2: shadows follow a shot frame by frame, and changing tier while the marbles are rolling changes nothing about where they stop
+        pg=await open_page(p,W,H,query='?q=high');await ev(pg,HELPERS);await ev(pg,HIDE)
+        await scripted_shot(pg,W,H);await run_until(pg,"__d.st.state==='moving'",60,1)
+        n=await ev(pg,"(()=>{const sm=__d.renderer.shadowMap;let n=0;for(let i=0;i<20;i++){sm.needsUpdate=false;__step(1);if(sm.needsUpdate)n++}return n})()")
+        fr=await ev(pg,"__frame1(false)");await ev(pg,HIDE)
+        t.check('during a shot the shadow map is redrawn on every frame',n==20 and fr['passes']['shadow']==1 and fr['state']=='moving',f"{n} of 20 frames asked for it; visible frame passes {fr['passes']}")
+        seen=[]
+        for m in('low','medium','high','low','auto'):await ev(pg,f"__d.q.setMode('{m}')");await step(pg,6);seen.append(await ev(pg,"__d.st.state"))
+        await finish(pg);o=await ev(pg,OUTCOME)
+        t.check('five tier changes while the marbles are rolling: the shot ends exactly as the undisturbed one',o==ref and seen[0]=='moving',str(seen))
+        done(pg);await pg.b.close()
         outc={}
         for m in('auto','high'):
             pg=await open_page(p,W,H,query='?q='+m);await ev(pg,HELPERS);await ev(pg,HIDE)
@@ -169,7 +195,7 @@ async def main():
         t.check('   and the shot ends exactly as the same shot in fixed High at the same frame rate',outc['auto'][0]==outc['high'][0])
 
         # ============ 6. ten round trips through the modes pile nothing up on the GPU
-        pg=await open_page(p,320,180);await ev(pg,HELPERS);await ev(pg,"try{localStorage.clear()}catch(e){}")
+        pg=await open_page(p,320,180);await ev(pg,HELPERS);await ev(pg,"try{localStorage.clear()}catch(e){}");await ev(pg,HIDE);await step(pg,400)   # hands in and aim dots showing before the first trip, so every trip draws the same things
         MEM="(()=>{const i=__d.renderer.info;return[i.memory.geometries,i.memory.textures,i.programs.length]})()";mem=[]
         for k in range(10):
             for m in('low','medium','high','auto'):await ev(pg,f"__d.scene.visible=false;__d.post=false;__d.q.setMode('{m}');__step(2);__frame1(true);0")

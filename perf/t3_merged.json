@@ -1,0 +1,6979 @@
+{
+ "tool": "tools/perf/measure.py",
+ "url": "http://localhost:8783/",
+ "query": "",
+ "statsOpen": false,
+ "note": "counts are for exactly one rendered frame; JS time is wall time per stepped frame with the scene hidden (jsMsHidden) and with renderer.render stubbed out (jsMsNoRender), median of reps runs of 600 frames, on software GL: compare only against numbers taken the same way on the same machine",
+ "runs": [
+  {
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "touch": false,
+   "tier": "low",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 80,
+    "triangles": 90978,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 0,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 1,
+    "geometries": 48,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 0,
+     "targetBytes": 0,
+     "targets": 0,
+     "totalBytes": 40044171,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": []
+    },
+    "wallMsVisibleFrame": 47,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 80,
+     "triangles": 90978,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 1,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 48,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    }
+   },
+   "aim": {
+    "calls": 102,
+    "triangles": 143650,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 48,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 8388608,
+     "targetBytes": 0,
+     "targets": 1,
+     "totalBytes": 48432779,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 8388608
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 76,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 102,
+     "triangles": 143650,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 1024,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 48,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.1067,
+    "jsMsHiddenMin": 0.0617,
+    "jsMsNoRender": 0.0933,
+    "jsMsNoRenderMin": 0.045,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 129,
+    "triangles": 143442,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 49,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 8388608,
+     "targetBytes": 0,
+     "targets": 1,
+     "totalBytes": 48432779,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 8388608
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 17,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 129,
+     "triangles": 143442,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 1024,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 49,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.3222,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  },
+  {
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "touch": false,
+   "tier": "medium",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 105,
+    "triangles": 230424,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 0,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 49,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 0,
+     "targetBytes": 13516800,
+     "targets": 1,
+     "totalBytes": 140592779,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 13516800
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 10,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 105,
+     "triangles": 230424,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      640,
+      360
+     ],
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 49,
+     "programs": 25,
+     "gpuBytes": 174147211,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 33554432,
+      "targetBytes": 13516800,
+      "refractionBytes": 13516800,
+      "totalBytes": 174147211,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     }
+    }
+   },
+   "aim": {
+    "calls": 127,
+    "triangles": 294424,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 3,
+    "geometries": 49,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 33554432,
+     "targetBytes": 13516800,
+     "targets": 2,
+     "totalBytes": 174147211,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 2048,
+       "h": 2048,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 33554432
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 13516800
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 144,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 127,
+     "triangles": 294424,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      640,
+      360
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 2048,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 49,
+     "programs": 25,
+     "gpuBytes": 174147211,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 33554432,
+      "targetBytes": 13516800,
+      "refractionBytes": 13516800,
+      "totalBytes": 174147211,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.0967,
+    "jsMsHiddenMin": 0.065,
+    "jsMsNoRender": 0.1017,
+    "jsMsNoRenderMin": 0.0367,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 154,
+    "triangles": 294216,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 3,
+    "geometries": 50,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 33554432,
+     "targetBytes": 13516800,
+     "targets": 2,
+     "totalBytes": 174147211,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 2048,
+       "h": 2048,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 33554432
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 13516800
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 17,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 154,
+     "triangles": 294216,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      640,
+      360
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 2048,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 50,
+     "programs": 25,
+     "gpuBytes": 174147211,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 33554432,
+      "targetBytes": 13516800,
+      "refractionBytes": 13516800,
+      "totalBytes": 174147211,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "full"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.3556,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  },
+  {
+   "viewport": "desk",
+   "css": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "touch": false,
+   "tier": "high",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 201,
+    "triangles": 682478,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 0,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 3,
+    "geometries": 50,
+    "texturesInfo": 45,
+    "programs": 47,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 0,
+     "targetBytes": 134239680,
+     "targets": 15,
+     "totalBytes": 261315659,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 54067200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 51609600
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11059200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 7372800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 10,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 201,
+     "triangles": 682478,
+     "glass": "refract",
+     "refractionBuffer": [
+      1280,
+      720
+     ],
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 50,
+     "programs": 47,
+     "gpuBytes": 395533387,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 134239680,
+      "refractionBytes": 54067200,
+      "totalBytes": 395533387,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    }
+   },
+   "aim": {
+    "calls": 224,
+    "triangles": 863044,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 1,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 4,
+    "geometries": 50,
+    "texturesInfo": 45,
+    "programs": 47,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 134217728,
+     "targetBytes": 134239680,
+     "targets": 16,
+     "totalBytes": 395533387,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 4096,
+       "h": 4096,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 134217728
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 54067200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 51609600
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11059200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 7372800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 208,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 224,
+     "triangles": 863044,
+     "glass": "refract",
+     "refractionBuffer": [
+      1280,
+      720
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 4,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 4096,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 50,
+     "programs": 47,
+     "gpuBytes": 395533387,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 134239680,
+      "refractionBytes": 54067200,
+      "totalBytes": 395533387,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.075,
+    "jsMsHiddenMin": 0.0717,
+    "jsMsNoRender": 0.05,
+    "jsMsNoRenderMin": 0.0433,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 278,
+    "triangles": 862628,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     1280,
+     720
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 1,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 1,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 4,
+    "geometries": 51,
+    "texturesInfo": 45,
+    "programs": 48,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 134217728,
+     "targetBytes": 134239680,
+     "targets": 16,
+     "totalBytes": 395533387,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 4096,
+       "h": 4096,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 134217728
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 54067200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 51609600
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11059200
+      },
+      {
+       "w": 1280,
+       "h": 720,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 7372800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 640,
+       "h": 360,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 2764800
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 320,
+       "h": 180,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 691200
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 160,
+       "h": 90,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 172800
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 80,
+       "h": 45,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 43200
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      },
+      {
+       "w": 40,
+       "h": 23,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 11040
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 32,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      1280,
+      720
+     ],
+     "pixelRatio": 1,
+     "calls": 278,
+     "triangles": 862628,
+     "glass": "refract",
+     "refractionBuffer": [
+      1280,
+      720
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 4,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 4096,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 51,
+     "programs": 48,
+     "gpuBytes": 395533387,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 134239680,
+      "refractionBytes": 54067200,
+      "totalBytes": 395533387,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      1280,
+      720
+     ],
+     "devicePixelRatio": 1,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": false,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.4667,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  },
+  {
+   "viewport": "phone",
+   "css": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "touch": true,
+   "tier": "low",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 80,
+    "triangles": 90978,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     390,
+     844
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 0,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 1,
+    "geometries": 48,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 0,
+     "targetBytes": 0,
+     "targets": 0,
+     "totalBytes": 40044171,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": []
+    },
+    "wallMsVisibleFrame": 11,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      390,
+      844
+     ],
+     "pixelRatio": 1,
+     "calls": 80,
+     "triangles": 90978,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 1,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 48,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    }
+   },
+   "aim": {
+    "calls": 102,
+    "triangles": 143650,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     390,
+     844
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 48,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 8388608,
+     "targetBytes": 0,
+     "targets": 1,
+     "totalBytes": 48432779,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 8388608
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 114,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      390,
+      844
+     ],
+     "pixelRatio": 1,
+     "calls": 102,
+     "triangles": 143650,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 1024,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 48,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.075,
+    "jsMsHiddenMin": 0.0517,
+    "jsMsNoRender": 0.075,
+    "jsMsNoRenderMin": 0.0367,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 130,
+    "triangles": 143444,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     390,
+     844
+    ],
+    "pixelRatio": 1,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 1024,
+    "shadowType": 0,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 0,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 49,
+    "texturesInfo": 30,
+    "programs": 18,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 8388608,
+     "targetBytes": 0,
+     "targets": 1,
+     "totalBytes": 48432779,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 1024,
+       "h": 1024,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 8388608
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 14,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     },
+     "buffer": [
+      390,
+      844
+     ],
+     "pixelRatio": 1,
+     "calls": 130,
+     "triangles": 143444,
+     "glass": "envmap",
+     "refractionBuffer": null,
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 0,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 1024,
+     "shadowMapAllocated": 1024,
+     "textures": 30,
+     "geometries": 49,
+     "programs": 18,
+     "gpuBytes": 48432779,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 8388608,
+      "targetBytes": 0,
+      "refractionBytes": 0,
+      "totalBytes": 48432779,
+      "counted": 27,
+      "targets": 2,
+      "buffers": 0
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "low",
+     "rung": 3,
+     "rungName": "low",
+     "tier": "low",
+     "label": "Low",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1,
+      "post": false,
+      "shadowSize": 1024,
+      "shadowSoft": false,
+      "grassBlades": 2500,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "envmap",
+      "sphereSegments": [
+       32,
+       20
+      ],
+      "skinSheen": false,
+      "anisotropy": 2,
+      "texSet": "half"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.3111,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  },
+  {
+   "viewport": "phone",
+   "css": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "touch": true,
+   "tier": "medium",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 105,
+    "triangles": 230424,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     585,
+     1266
+    ],
+    "pixelRatio": 1.5,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 0,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 2,
+    "geometries": 48,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 0,
+     "targetBytes": 10843712,
+     "targets": 1,
+     "totalBytes": 50887883,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 292,
+       "h": 633,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 10843712
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 14,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     },
+     "buffer": [
+      585,
+      1266
+     ],
+     "pixelRatio": 1.5,
+     "calls": 105,
+     "triangles": 230424,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      292,
+      633
+     ],
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 2,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 48,
+     "programs": 25,
+     "gpuBytes": 84442315,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 33554432,
+      "targetBytes": 10843712,
+      "refractionBytes": 10843712,
+      "totalBytes": 84442315,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     }
+    }
+   },
+   "aim": {
+    "calls": 127,
+    "triangles": 294424,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     585,
+     1266
+    ],
+    "pixelRatio": 1.5,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 3,
+    "geometries": 48,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 33554432,
+     "targetBytes": 10843712,
+     "targets": 2,
+     "totalBytes": 84442315,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 2048,
+       "h": 2048,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 33554432
+      },
+      {
+       "w": 292,
+       "h": 633,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 10843712
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 190,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     },
+     "buffer": [
+      585,
+      1266
+     ],
+     "pixelRatio": 1.5,
+     "calls": 127,
+     "triangles": 294424,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      292,
+      633
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 2048,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 48,
+     "programs": 25,
+     "gpuBytes": 84442315,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 33554432,
+      "targetBytes": 10843712,
+      "refractionBytes": 10843712,
+      "totalBytes": 84442315,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.2817,
+    "jsMsHiddenMin": 0.1467,
+    "jsMsNoRender": 0.1633,
+    "jsMsNoRenderMin": 0.0933,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 155,
+    "triangles": 294218,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     585,
+     1266
+    ],
+    "pixelRatio": 1.5,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 2048,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": false,
+    "passes": {
+     "shadow": 1,
+     "depth": 0,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 0
+    },
+    "scenePasses": 3,
+    "geometries": 49,
+    "texturesInfo": 31,
+    "programs": 25,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 33752715,
+     "envBytes": 6291456,
+     "shadowBytes": 33554432,
+     "targetBytes": 10843712,
+     "targets": 2,
+     "totalBytes": 84442315,
+     "textureList": [
+      [
+       768,
+       1024,
+       6291456,
+       "pmrem"
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       512,
+       4194304
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       256,
+       256,
+       349525
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 2048,
+       "h": 2048,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 33554432
+      },
+      {
+       "w": 292,
+       "h": 633,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 10843712
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 17,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "texSet": "half",
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     },
+     "buffer": [
+      585,
+      1266
+     ],
+     "pixelRatio": 1.5,
+     "calls": 155,
+     "triangles": 294218,
+     "glass": "refract-half",
+     "refractionBuffer": [
+      292,
+      633
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 0,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 0,
+     "shadowMapSize": 2048,
+     "shadowMapAllocated": 2048,
+     "textures": 31,
+     "geometries": 49,
+     "programs": 25,
+     "gpuBytes": 84442315,
+     "gpu": {
+      "textureBytes": 33752715,
+      "envBytes": 6291456,
+      "shadowBytes": 33554432,
+      "targetBytes": 10843712,
+      "refractionBytes": 10843712,
+      "totalBytes": 84442315,
+      "counted": 27,
+      "targets": 3,
+      "buffers": 1
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "medium",
+     "rung": 2,
+     "rungName": "medium",
+     "tier": "medium",
+     "label": "Medium",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "half",
+     "texSetAfterReload": "half",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 1.5,
+      "post": false,
+      "shadowSize": 2048,
+      "shadowSoft": true,
+      "grassBlades": 5000,
+      "grassSegments": 3,
+      "grassCastsShadow": false,
+      "glass": "refract-half",
+      "sphereSegments": [
+       40,
+       28
+      ],
+      "skinSheen": true,
+      "anisotropy": 4,
+      "texSet": "half"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.3,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  },
+  {
+   "viewport": "phone",
+   "css": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "touch": true,
+   "tier": "high",
+   "hasQuality": true,
+   "postAsShipped": true,
+   "idle": {
+    "calls": 201,
+    "triangles": 682478,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     780,
+     1688
+    ],
+    "pixelRatio": 2,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 0,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 3,
+    "geometries": 50,
+    "texturesInfo": 45,
+    "programs": 47,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 0,
+     "targetBytes": 191784968,
+     "targets": 15,
+     "totalBytes": 318860947,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 77242880
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 73731840
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15799680
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 10533120
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 21,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 303
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      780,
+      1688
+     ],
+     "pixelRatio": 2,
+     "calls": 201,
+     "triangles": 682478,
+     "glass": "refract",
+     "refractionBuffer": [
+      780,
+      1688
+     ],
+     "shadowDrawn": false,
+     "passes": {
+      "shadow": 0,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 3,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 0,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 50,
+     "programs": 47,
+     "gpuBytes": 453078675,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 191784968,
+      "refractionBytes": 77242880,
+      "totalBytes": 453078675,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    }
+   },
+   "aim": {
+    "calls": 224,
+    "triangles": 863044,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     780,
+     1688
+    ],
+    "pixelRatio": 2,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 1,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 4,
+    "geometries": 50,
+    "texturesInfo": 45,
+    "programs": 47,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 134217728,
+     "targetBytes": 191784968,
+     "targets": 16,
+     "totalBytes": 453078675,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 4096,
+       "h": 4096,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 134217728
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 77242880
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 73731840
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15799680
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 10533120
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 198,
+    "state": "aim",
+    "shotT": 0,
+    "visibleMeshes": 80,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 0.007499375052102831,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 400000,
+      "frames": 302
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      780,
+      1688
+     ],
+     "pixelRatio": 2,
+     "calls": 224,
+     "triangles": 863044,
+     "glass": "refract",
+     "refractionBuffer": [
+      780,
+      1688
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 4,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 4096,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 50,
+     "programs": 47,
+     "gpuBytes": 453078675,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 191784968,
+      "refractionBytes": 77242880,
+      "totalBytes": 453078675,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    },
+    "handA": 1,
+    "jsMsHidden": 0.085,
+    "jsMsHiddenMin": 0.0533,
+    "jsMsNoRender": 0.075,
+    "jsMsNoRenderMin": 0.0617,
+    "reps": 3
+   },
+   "flight": {
+    "calls": 280,
+    "triangles": 862632,
+    "points": 0,
+    "lines": 0,
+    "buffer": [
+     780,
+     1688
+    ],
+    "pixelRatio": 2,
+    "devicePixelRatio": 3,
+    "shadowMapSize": 4096,
+    "shadowType": 2,
+    "postFlag": true,
+    "postRan": true,
+    "passes": {
+     "shadow": 1,
+     "depth": 1,
+     "refraction": 1,
+     "main": 1,
+     "fullscreen": 16
+    },
+    "scenePasses": 4,
+    "geometries": 51,
+    "texturesInfo": 45,
+    "programs": 48,
+    "gpu": {
+     "textures": 26,
+     "textureBytes": 101910155,
+     "envBytes": 25165824,
+     "shadowBytes": 134217728,
+     "targetBytes": 191784968,
+     "targets": 16,
+     "totalBytes": 453078675,
+     "textureList": [
+      [
+       1536,
+       2048,
+       25165824,
+       "pmrem"
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       2048,
+       22369621
+      ],
+      [
+       2048,
+       1024,
+       16777216
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       1024,
+       1024,
+       5592405
+      ],
+      [
+       512,
+       512,
+       1398101
+      ],
+      [
+       331,
+       331,
+       438244
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       384,
+       192,
+       393216
+      ],
+      [
+       1024,
+       48,
+       262144
+      ],
+      [
+       64,
+       64,
+       21845
+      ],
+      [
+       32,
+       2,
+       341
+      ]
+     ],
+     "targetList": [
+      {
+       "w": 4096,
+       "h": 4096,
+       "samples": 0,
+       "half": false,
+       "mip": false,
+       "depth": true,
+       "shadow": true,
+       "bytes": 134217728
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": true,
+       "depth": true,
+       "shadow": false,
+       "bytes": 77242880
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 4,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 73731840
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15799680
+      },
+      {
+       "w": 780,
+       "h": 1688,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": false,
+       "shadow": false,
+       "bytes": 10533120
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 390,
+       "h": 844,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 3949920
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 195,
+       "h": 422,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 987480
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 98,
+       "h": 211,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 248136
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 49,
+       "h": 106,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 62328
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      },
+      {
+       "w": 25,
+       "h": 53,
+       "samples": 0,
+       "half": true,
+       "mip": false,
+       "depth": true,
+       "shadow": false,
+       "bytes": 15900
+      }
+     ]
+    },
+    "wallMsVisibleFrame": 34,
+    "state": "moving",
+    "shotT": 0.6666666666604576,
+    "visibleMeshes": 108,
+    "diag": {
+     "open": false,
+     "fps": 60.00000228881844,
+     "slowestMs": 16.66666603088379,
+     "low1": 60.00000228881844,
+     "jsMs": 0,
+     "frameMs": {
+      "median": 16.66666603088379,
+      "p90": 16.66666603088379,
+      "p95": 16.66666603088379,
+      "p99": 16.66666603088379,
+      "longest": 16.66666603088379,
+      "frames": 601
+     },
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "texSet": "full",
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     },
+     "buffer": [
+      780,
+      1688
+     ],
+     "pixelRatio": 2,
+     "calls": 280,
+     "triangles": 862632,
+     "glass": "refract",
+     "refractionBuffer": [
+      780,
+      1688
+     ],
+     "shadowDrawn": true,
+     "passes": {
+      "shadow": 1,
+      "depth": 1,
+      "refraction": 1,
+      "main": 1
+     },
+     "scenePasses": 4,
+     "fullscreenPasses": 16,
+     "shadowMapSize": 4096,
+     "shadowMapAllocated": 4096,
+     "textures": 45,
+     "geometries": 51,
+     "programs": 48,
+     "gpuBytes": 453078675,
+     "gpu": {
+      "textureBytes": 101910155,
+      "envBytes": 25165824,
+      "shadowBytes": 134217728,
+      "targetBytes": 191784968,
+      "refractionBytes": 77242880,
+      "totalBytes": 453078675,
+      "counted": 27,
+      "targets": 17,
+      "buffers": 15
+     },
+     "webgl": 2,
+     "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+     "viewport": [
+      390,
+      844
+     ],
+     "devicePixelRatio": 3,
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+    },
+    "quality": {
+     "mode": "high",
+     "rung": 0,
+     "rungName": "high",
+     "tier": "high",
+     "label": "High",
+     "steps": 0,
+     "governor": false,
+     "forced": true,
+     "phone": true,
+     "texSet": "full",
+     "texSetAfterReload": "full",
+     "reloadNeeded": false,
+     "settings": {
+      "pixelRatioCap": 2,
+      "post": true,
+      "shadowSize": 4096,
+      "shadowSoft": true,
+      "grassBlades": 9000,
+      "grassSegments": 5,
+      "grassCastsShadow": true,
+      "glass": "refract",
+      "sphereSegments": [
+       56,
+       40
+      ],
+      "skinSheen": true,
+      "anisotropy": 16,
+      "texSet": "full"
+     }
+    },
+    "cock": 1,
+    "framesToLaunch": 4,
+    "moving": 4,
+    "jsMsHidden": 0.3778,
+    "framesMoving": 130,
+    "end": {
+     "striker": [
+      112.7436925468439,
+      -492.9813217443334
+     ],
+     "marbles": [
+      [
+       126.66254001592583,
+       0.04359999636689527,
+       false
+      ],
+      [
+       7.538542932314193,
+       -71.69138684648718,
+       false
+      ],
+      [
+       -7.569943841779955,
+       -113.07841985667453,
+       false
+      ],
+      [
+       -54.71321648873768,
+       100.54966796788366,
+       false
+      ],
+      [
+       31.821097316541174,
+       -57.087064806811924,
+       false
+      ],
+      [
+       -9.82602375289081,
+       -29.02381148314011,
+       false
+      ],
+      [
+       104.7890429151142,
+       -55.565732840657596,
+       false
+      ],
+      [
+       67.75872310373201,
+       65.94113914935652,
+       false
+      ],
+      [
+       -115.90887325853184,
+       -307.68682146314296,
+       false
+      ],
+      [
+       -64.56067870924954,
+       31.141498280011778,
+       false
+      ],
+      [
+       64.4010617504759,
+       24.85573830587652,
+       false
+      ],
+      [
+       -679.7549578822039,
+       -299.61798961085174,
+       false
+      ],
+      [
+       498.5779088705761,
+       -887.0325197493916,
+       false
+      ]
+     ]
+    }
+   },
+   "messages": []
+  }
+ ]
+}

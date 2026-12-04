@@ -237,7 +237,7 @@ function syncMesh(b){
 const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const DUSTC=new THREE.Color('#d8b890'),CHALKC=new THREE.Color('#fffaf0'),WARNC=new THREE.Color('#ff9a5c');
-const fx={parts:[],slowT:0,slowUsed:false,
+const fx={parts:[],
   init(){
     for(let i=0;i<56;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#d8b890',transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);this.parts.push({m,life:0,max:1,v:V(0,0,0),s0:1,s1:3})}
     // trails: thin dark ribbons laid where a marble has rolled
@@ -250,7 +250,7 @@ const fx={parts:[],slowT:0,slowUsed:false,
     for(let i=0;i<n;i++){const p=this.parts.find(q=>q.life<=0);if(!p)return;const a=Math.random()*6.3,r=Math.random();
       p.m.position.set(x+Math.cos(a)*r,.4+Math.random()*.6,z+Math.sin(a)*r);p.v.set(Math.cos(a)*(4+8*str)*r+vx/sp*10*str,6+Math.random()*14*str,Math.sin(a)*(4+8*str)*r+vy/sp*10*str);
       p.max=p.life=.5+Math.random()*.7;p.s0=1+str*1.5;p.s1=4+str*7+Math.random()*3;p.o=(.1+.2*str)*ob;p.m.material.color.copy(col);p.m.visible=true}},
-  hit(x,z,vn,nx,ny){this.dust(x,z,Math.min(.6,vn/2200));if(!this.slowUsed&&vn>380&&!CALM){this.slowUsed=true;this.slowT=.6}},
+  hit(x,z,vn,nx,ny){this.dust(x,z,Math.min(.6,vn/2200))},   // a hit raises dust; game time is never scaled
   track(b,dt=0){ // called for every marble in motion: lays a trail while it is on the dirt (not in the air, not on grass)
     if(b.air||b.grass){b.tx=undefined;return}
     const x=b.x*S,z=b.y*S;if(b.tx===undefined){b.tx=x;b.tz=z;return}
@@ -260,7 +260,7 @@ const fx={parts:[],slowT:0,slowUsed:false,
     const w=b.r*S*(.3+Math.random()*.1)*(1+.5*skid),px=-dz/d*w,pz=dx/d*w,o=(this.tn%this.TR)*18,y=.06,t=this.tp;
     t.set([b.tx-px,y,b.tz-pz, b.tx+px,y,b.tz+pz, x+px,y,z+pz,  b.tx-px,y,b.tz-pz, x+px,y,z+pz, x-px,y,z-pz],o);
     this.tn++;this.trail.geometry.setDrawRange(0,Math.min(this.tn,this.TR)*6);this.trail.geometry.attributes.position.needsUpdate=true;b.tx=x;b.tz=z},
-  clear(){this.slowT=0;this.slowUsed=false;this.tn=0;this.trail.geometry.setDrawRange(0,0);for(const p of this.parts){p.life=0;p.m.visible=false}},
+  clear(){this.tn=0;this.trail.geometry.setDrawRange(0,0);for(const p of this.parts){p.life=0;p.m.visible=false}},
   update(dt){for(const p of this.parts){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.m.visible=false;continue}
       const k=1-p.life/p.max;p.v.multiplyScalar(1-dt*2.2);p.v.y-=6*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.3)p.m.position.y=.3;
       const sc=p.s0+(p.s1-p.s0)*Math.sqrt(k);p.m.scale.set(sc,sc,1);p.m.material.opacity=p.o*Math.min(1,k*8)*(1-k)}}
@@ -524,7 +524,7 @@ function callout(n){const el=$('pop');el.firstElementChild.textContent='+'+n;el.
 function shoot(){snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
 function launch(){                                   // …and the marble leaves it at the neutral point
   launchShot(striker,aimO.x,aimO.y,yaw,snapC);
-  shotPose={x:aimO.x,y:aimO.y,yaw,c:snapC};fx.slowUsed=false;fx.slowT=0;pushK=0;pushOK=Math.abs(Math.sin(yaw)*(RING.y-aimO.y)-Math.cos(yaw)*(RING.x-aimO.x))<RING.r*1.6&&Math.sin(yaw)*(RING.x-aimO.x)+Math.cos(yaw)*(RING.y-aimO.y)>0;flickT=0;state='moving';shotT=0;shots++;players[cur].st.shots++;updHud();sfx.flick(snapC);buzz(10);
+  shotPose={x:aimO.x,y:aimO.y,yaw,c:snapC};pushK=0;pushOK=Math.abs(Math.sin(yaw)*(RING.y-aimO.y)-Math.cos(yaw)*(RING.x-aimO.x))<RING.r*1.6&&Math.sin(yaw)*(RING.x-aimO.x)+Math.cos(yaw)*(RING.y-aimO.y)>0;flickT=0;state='moving';shotT=0;shots++;players[cur].st.shots++;updHud();sfx.flick(snapC);buzz(10);
   if(!tut.shot){tut.shot=true;store.set('seen',1)}coach();ghost(false);
   for(const m of marbles)m.wasIn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;
 }
@@ -667,12 +667,15 @@ function aimPose(ox,oz,ya,c){tPos.copy(local(CAM.pos[0],CAM.pos[1]+c*.8,CAM.pos[
 let first=true;
 
 // ================= LOOP =================
+// Game time is real time. The only thing that ever shortens a frame's share of it is MAX_FRAME: a frame longer than that (under ten
+// frames a second) advances the game by MAX_FRAME, so the game then runs slower than real time instead of skipping ahead. The physics
+// takes fixed steps of 1/480 s whatever the frame length (physics.js, stepFrame: at most 48 steps a frame), and nothing scales time.
+const MAX_FRAME=.1;
 let last=performance.now();
 function frame(now){
   diag.begin(now);
-  const raw=(now-last)/1000,rdt=paused?0:Math.min(1/30,raw);last=now;
-  if(fx.slowT>0)fx.slowT-=rdt;const ts=fx.slowT>0?.22+.78*Math.pow(1-Math.min(1,fx.slowT/.6),3):1,dt=rdt*ts;   // a hard hit plays back slowly for a moment
-  windT.value+=Math.min(1/30,raw);
+  const raw=(now-last)/1000,rdt=paused?0:Math.min(MAX_FRAME,raw),dt=rdt;last=now;
+  windT.value+=Math.min(MAX_FRAME,raw);
   governor.frame(raw,now);   // in Auto: if the device struggles, step down a rung (quality.js decides, applyQuality carries it out)
   runTimers(rdt);
   if(state==='aim'&&!paused){
@@ -686,7 +689,7 @@ function frame(now){
   if(state==='moving'){const bodies=live();stepFrame(bodies,dt);shotT+=rdt;let sp=0,gr=0,sk=0;
     // rolling and skidding sound, trails and skid dust come from what the physics says each marble is doing: on the ground or in the air, its speed, how fast its underside is slipping, dirt or grass
     for(const b of bodies){if(b.asleep)continue;fx.track(b,dt);if(!b.air){const s=Math.hypot(b.vx,b.vy);sp+=s;if(b.grass)gr+=s;else sk+=b.slip}}
-    sfx.frame(sp,sp?gr/sp:0,sk,ts);snd.sp=sp;snd.gr=gr;snd.sk=sk;
+    sfx.frame(sp,sp?gr/sp:0,sk,1);snd.sp=sp;snd.gr=gr;snd.sk=sk;
     for(const m of marbles)if(!m.out){const inn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;if(m.wasIn&&!inn){fx.dust(m.x*S,m.y*S,.55,m.vx,m.vy,CHALKC,1.5);sfx.chalk()}m.wasIn=inn}   // a marble crossing the chalk kicks some of it up
     // The physics puts the table to rest by itself after T_MAX seconds of motion. Behind that, the game's own net: whatever the physics says, the shot is over 3 s later.
     const late=shotT>PHYS.T_MAX+3;if(late)forceRest(bodies);
@@ -733,14 +736,14 @@ function frame(now){
     tPos.lerp(ringV.clone().addScaledVector(dir,-58*back).add(V(dir.z*9,30*back,-dir.x*9)),pk);tLook.lerp(ringV.clone().addScaledVector(dir,4),pk);
   }
   if(first){camPos.copy(tPos);camLook.copy(tLook);first=false}
-  const cdt=state==='intro'?Math.min(1/30,raw):dt,kk=1-Math.exp(-cdt*(drag?18:5));camPos.lerp(tPos,kk);camLook.lerp(tLook,kk);
+  const cdt=state==='intro'?Math.min(MAX_FRAME,raw):dt,kk=1-Math.exp(-cdt*(drag?18:5));camPos.lerp(tPos,kk);camLook.lerp(tLook,kk);
   camera.position.copy(camPos);camera.lookAt(camLook);
   if(!CALM&&state==='aim'){const t=now/1000;camera.position.x+=(Math.sin(t*.9)+.5*Math.sin(t*2.3))*.1;camera.position.y+=(Math.sin(t*1.3+1)+.4*Math.sin(t*2.9))*.08;camera.rotateZ(Math.sin(t*.7)*.0025)}   // a hand-held camera is never perfectly still
   if(window.__cam){camera.position.copy(hand.localToWorld(window.__cam[0].clone()));camera.lookAt(hand.localToWorld(window.__cam[1].clone()))}
   if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
   shadowCheck();drawing=true;
 
-  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.writeBuffer=composer.renderTarget1;composer.readBuffer=composer.renderTarget2;composer.render()}
+  if(usePost&&Q.post&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(MAX_FRAME,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.writeBuffer=composer.renderTarget1;composer.readBuffer=composer.renderTarget2;composer.render()}
   else renderer.render(scene,camera);
   drawing=false;if(!envTrimmed&&renderer.info.render.calls>0)trimEnv();
   diag.end();

@@ -71,7 +71,7 @@ This release's `online.json` already points at the project created for it (`http
 
 Supabase counts every message delivered: one message from one player to the other counts twice (once sent, once received). The Free plan allows 100 messages a second for the whole project, 200 connections at once, and 2 million messages a month (Supabase's Realtime limits and usage pages, read on 4 December 2026).
 
-Measured in the tests, one room uses on average about AVG_MPS messages a second between the two browsers, and at most PEAK_MPS in any one second, which Supabase counts as about AVG_SB and at most PEAK_SB. So the Free plan carries **roughly 15 to 20 rooms playing at the same time**, and about HOURS hours of play a month in total. Past that, Supabase slows or refuses messages; the game then shows `Reconnecting…` or `Connection lost` rather than failing silently.
+Measured in the tests (4 December 2026, with `"aimHz":4`): two browser pages playing through a test relay sent 0.8 to 0.9 messages a second on average and at most 6 in any one second; Supabase counts that as about 1.7 and 12. Those test players barely moved their aim. Players who move their aim the whole time they aim send more: about 3 messages a second on average in the protocol tests, which Supabase counts as about 6. So the Free plan's 100 a second carries **roughly 15 to 20 rooms playing at the same time** (fewer, about 8, in the unlucky moment when every room sends its busiest second at once), and its 2 million messages a month last for roughly 90 hours of play in total (more if players aim calmly). Past those limits Supabase slows or refuses messages; the game then shows `Reconnecting…` or `Connection lost` rather than failing silently. Lowering `aimHz` (1 to 6, messages a second while aiming) saves messages; the friend's view of your aim then moves in larger steps.
 
 ### Trying it
 
@@ -81,7 +81,7 @@ What a player sees when it is not set up: `Play online` opens a card that says "
 
 ### What was verified and what was not
 
-- **Verified:** the protocol on a simulated network with delay, loss, duplicates and disconnects (200 sessions); two Node programs through a local test relay; two browser pages through a local test relay, playing a whole game, a rematch, a reload in the middle of a game and a closed page; only in Chromium, headless, on one machine. REAL_LINE
+- **Verified:** the protocol on a simulated network with delay, loss, duplicates and disconnects (200 sessions); two Node programs through a local test relay; two browser pages through a local test relay, playing a whole game, a rematch, a reload in the middle of a game and a closed page; only in Chromium, headless, on one machine. One short game (three turns) was also played between two headless Chromium pages through the real Supabase project on 4 December 2026: both pages agreed after every turn and an aim reached the other page in about 0.13 seconds.
 - **Not verified:** two different browser engines against each other (for example Safari against Chrome), real phones, real mobile or home networks, a tab left in the background for a long time, and how the Free plan's limits behave under many rooms at once.
 
 ## Sharing previews and the site address

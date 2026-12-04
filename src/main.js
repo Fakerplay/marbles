@@ -796,7 +796,7 @@ function netEvent(e){
     case'status':netStatus(e.status,e.awayS);break;
     case'start':netBegin(e.S,null);break;
     case'sync':netBegin(e.S,e.flying);break;
-    case'aim':net.aimT={yaw:e.yaw,cock:e.cock};break;
+    case'aim':net.aimT={yaw:e.yaw,cock:e.cock,at:Date.now()};break;
     case'shot':netShot(e);break;
     case'adopt':netAdopt(e);break;
     case'rematch-offer':if(!net.offer){net.offer=true;toast('Friend wants a rematch')}break;
@@ -1080,7 +1080,7 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
     get players(){return players},get cur(){return cur},get mode(){return online?'online':mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},set cock(v){cock=v},
-    get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
+    get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card,aim:net.aimT}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
     diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
     get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},get refractScale(){return refractScale()},get hdrSamples(){return hdrSamples()},MAX_FRAME,warm,get gameSeen(){return gameSeen},ready:false,tips:null};

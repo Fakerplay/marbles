@@ -1,6 +1,13 @@
 # Seams and edge cases on the virtual clock: prediction and determinism inside the real game, new game at awkward moments,
 # pause, cancel paths, keyboard, multi-touch, resize, hidden tab, safety nets, signals feeding sound and effects, leaks.
 from qa_common import *
+import re
+# The release is one bundle and ships no loose physics.js. The replay below wants its own private copy of the physics module, so the
+# test answers that one request (physics.js?replay=...) with the repository's src/physics.js. Nothing in the build changes.
+PHYS_SRC=os.path.join(ROOT,'src','physics.js')
+async def serve_physics(pg):
+    async def h(route):await route.fulfill(status=200,content_type='text/javascript',body=open(PHYS_SRC,encoding='utf8').read())
+    await pg.route(re.compile(r'/physics\.js\?replay='),h)
 RACK="(()=>{window.__rack=__d.marbles.map(m=>[m.x,m.y,m.out]);return __rack.length})()"
 REPLAY=r"""(async()=>{const P=await import('./physics.js?replay='+Math.random());P.hooks.inGrass=__d.hooks.inGrass;
  const ms=__rack.filter(m=>!m[2]).map(m=>P.body(m[0],m[1],P.MR,'m')),s=P.body(%s,P.SR,'s'),bs=[...ms,s];
@@ -20,7 +27,7 @@ async def main():
     t=T()
     async with async_playwright() as p:
         W,H=1280,720
-        pg=await open_page(p,W,H);await ev(pg,"try{localStorage.clear()}catch(e){}");await fast(pg);await ev(pg,"__d.post=false")
+        pg=await open_page(p,W,H);await serve_physics(pg);await ev(pg,"try{localStorage.clear()}catch(e){}");await fast(pg);await ev(pg,"__d.post=false")
         await pg.mouse.click(5,5);await step(pg,90)   # a gesture so audio is running for the whole session
         t.check('audio is running (so every sound path below really executes)',await ev(pg,"__d.sfx.running()"))
 
@@ -139,7 +146,7 @@ async def main():
         t.check('marbles that never stop bouncing: the physics rests the table after 10 s of motion and the turn carries on',n>0 and 9.9<tt<11 and not r['bad'],f'shot clock {tt:.2f} s {r["bad"]}')
         await step(pg,200);await newgame(pg);await wait_aim(pg)
         # the physics' motion timer is reset every 5 s from outside (what the old prediction did on every aim frame) while marbles keep bouncing: only the game's own net is left
-        await ev(pg,"(async()=>{const P=await import('./physics.js');const o=__d.hooks.land;window.__ol=o;__d.hooks.land=(b,i,s)=>{b.vz=900;b.vx+=40;o(b,i,s)};const g=P.body(5000,5000,P.SR,'s');let n=0;window.__pre=()=>{if(__d.st.state==='moving'&&++n%300===0)P.launchShot(g,5000,5000,0,0)};return P.hooks===__d.hooks})()")
+        await ev(pg,"(async()=>{const P={body:__d.body,launchShot:__d.launchShot,SR:__d.striker.r,hooks:__d.hooks};const o=__d.hooks.land;window.__ol=o;__d.hooks.land=(b,i,s)=>{b.vz=900;b.vx+=40;o(b,i,s)};const g=P.body(5000,5000,P.SR,'s');let n=0;window.__pre=()=>{if(__d.st.state==='moving'&&++n%300===0)P.launchShot(g,5000,5000,0,0)};return P.hooks===__d.hooks})()")
         await ev(pg,AIM%(0,0));await pull(pg,W,H,.9);await pg.mouse.up();await run_until(pg,"__d.st.state==='moving'",60,1);n=await run_until(pg,"__d.st.state!=='moving'",1200,2);tt=await ev(pg,"__d.st.shotT")
         await ev(pg,"__d.hooks.land=__ol;window.__pre=null;0");await step(pg,2)
         t.check("a table the physics never puts to rest (its motion timer keeps being reset): the game's own net ends the shot at 13 s",n>0 and 13<tt<13.2,f'shot clock {tt:.2f} s')

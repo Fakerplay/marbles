@@ -106,6 +106,12 @@ button.lnk{background:none;border-color:transparent;color:var(--mut);backdrop-fi
 .stats.solo{text-align:center}.stats.solo .n{text-align:center;font-size:22px}
 #ovTag{display:inline-block;margin:0 0 12px;padding:4px 10px;border-radius:999px;background:#ffd37a;color:#2a1b0e;font-weight:500;font-size:13px}#ovTag[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink);font-weight:500;background:#3a2c18;z-index:5;text-align:center}
+/* the failure card (no WebGL 2, or a browser too old for the game's code). Written without variables, inset or min(), so that it
+   also holds in the old browsers it is for; .failed hides everything else on the page */
+#fail{position:fixed;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;padding:24px;background:#3a2c18;color:#f6ead8;z-index:7;text-align:center;overflow:auto}
+#fail[hidden]{display:none}
+#fail .card{max-width:420px;width:auto;animation:none;background:rgba(44,29,17,.9)}#fail h2{font-weight:500}#fail p{margin:8px 0 4px;color:#d9c4a8}
+body.failed>:not(#fail){display:none!important}
 noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;color:var(--ink);font-weight:500;background:#3a2c18;z-index:6;text-align:center}
 /* the start card uses the 400 weight: ask for it while the loading screen is up, so the card does not appear in a fallback font first */
 #load::after{content:"\00a0";position:absolute;font-weight:400;opacity:0;pointer-events:none}
@@ -120,6 +126,8 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 </style></head><body class="veil">
 <noscript>JavaScript is switched off in this browser. Marbles needs it to run: switch it on and reload the page.</noscript>
 <div id="load"><div><span id="loadT">Loading the ground, sky and hands…</span><i id="loadB"><b></b></i></div></div>
+<div id="fail" hidden role="alert"><div class="card"><h2>This browser can't run Marbles</h2><p>Marbles needs WebGL 2, which this browser or device doesn't provide. Try the current version of Chrome, Safari, Firefox or Edge, or switch on hardware acceleration in your browser settings.</p></div></div>
+<script nomodule>document.getElementById('load').style.display='none';document.body.className+=' failed';document.getElementById('fail').removeAttribute('hidden')</script>
 <canvas id="c" tabindex="-1" aria-label="Marbles playing field. Drag sideways to aim, pull down for power, let go to shoot."></canvas><div id="vig"></div>
 <div id="hud">
   <div class="pl" id="p0"><span class="dot"></span><span class="nm">Player 1</span><b>0</b><small></small><span class="tray"></span></div>

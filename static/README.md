@@ -35,11 +35,24 @@ python3 build.py --release --site-url https://example.com/games/marbles/
 
 This writes the canonical link, `og:url` and full addresses for the preview picture into `index.html`. Without `--site-url` the page still works everywhere; only link previews may come out without a picture. Rebuilding needs the source repository with Python 3, Node and npm; the new package appears in `release/`.
 
-## Supported browsers
+## Browsers: what was tested and what was not
 
-- Supported: current Chrome and Edge on desktop and Android (version 100 or later), Safari 16.4 or later on macOS and iOS, Firefox 115 or later. WebGL 2 is required.
-- Without WebGL 2, or in a browser too old for ES modules, the page shows a plain failure card and runs no game code.
-- Verified in this effort: Chromium, automated, on software rendering. Firefox and WebKit are run through Playwright if they can be installed here; otherwise they are covered by a written code review. Safari on a real iPhone and any real GPU remain unverified until the owner tests with the readout; the README and the device test guide say so.
+- **Tested:** only Chromium, headless (no window), on software rendering (no graphics chip), driven by automated tests. That is the only place this release has ever run.
+- **Expected to work, but not yet run:** Chrome and Edge on real hardware (desktop and Android), Safari 16.4 or later on macOS and iOS, Firefox 115 or later. None of them has been tried, no real graphics chip and no real phone has run the game, and no frame rate has been measured anywhere.
+- **WebGL 2 is required.** Without it, or when the graphics driver refuses to start, the page shows a plain card, "This browser can't run Marbles", and runs no game code. Browsers too old for JavaScript modules get the same card.
+- Browsers that know modules but are older than the versions above (roughly 2017 to 2021) can stay on the loading screen instead of showing the card.
+
+Two things to know about the `Graphics` setting:
+
+- When `Auto` has settled on `Low`, the game remembers it and loads the smaller textures on the next visit. Choosing `Auto` again in the menu resets that.
+- A phone in a power-saving mode that caps the frame rate can make `Auto` settle on `Low`. If that happens, choose `Medium` by hand.
+
+## Known issues
+
+- `High` on a phone can use about 430 MiB of graphics memory (an estimate; never measured on a phone). `Auto` never selects `High` on a phone; choose it by hand only on a recent one.
+- On `Low` the marbles read as painted balls with a sharp glint rather than glass, the shooter shows a thin blue arc on its lower rim, shadows are blocky and the hands receive no shadow.
+- Some controls are smaller than the usual 44 px touch target: the `Graphics` and `Performance readout` switches in the menu (38 px) and the buttons of the readout (28 to 30 px).
+- On a display or power-saving mode capped at 30 frames per second, `Auto` steps down to `Low` although stepping down cannot help there.
 
 ## Testing on a real device, and what to send back
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Verifies the shipped assets from the manifest and the files themselves (no browser):
-#   python3 tools/assets/check_assets.py [--json FILE]
+#   python3 tools/assets/check_assets.py [--json FILE] [--normals-strict]
 # byte budgets, dimensions, estimated GPU memory, the sky against the HDR source, the normal maps against their sources, the hand
 # mesh round trip, and that shared/assets holds exactly what the pipeline produces. Exit code 1 when a check fails.
 # Limits are in bytes, 1 MB = 1,000,000 bytes (the stricter reading of the plan's table).
@@ -10,14 +10,15 @@ LIMIT={'full':{'bytes':3300000,'textures':2400000,'sky':600000,'gpu':130e6},'hal
 HAND_LIMIT=320000
 # Normal maps: the acceptance criterion of the brief (mean <= 2 degrees, 99th percentile <= 8 degrees against the source at the shipped
 # resolution) is checked and reported for every map. See the t2-assets report: the photo-scanned ground normals cannot meet it inside
-# the byte budget with lossy WebP, so for those two maps the result is printed as NOT MET and the run fails unless --normals-report-only.
+# the byte budget with lossy WebP, so for those two maps the result is printed as NOT MET. The Director accepted the measured values (wave-2 review, ruling a: the pictures
+# are the test that matters), so by default this is reported without failing the run; --normals-strict restores the failing check.
 NORMAL_MEAN,NORMAL_P99=2.,8.
 fails=[];rows=[];out={}
 def check(name,ok,detail=''):
     rows.append((ok,name,detail));print(('ok    ' if ok else 'FAIL  ')+name+('   '+detail if detail else ''),flush=True)
     if not ok:fails.append(name)
 def main():
-    report_only='--normals-report-only' in sys.argv
+    report_only='--normals-strict' not in sys.argv   # --normals-report-only is still accepted and is now the default
     man=json.load(open(os.path.join(OUT,'manifest.json')));rd=lambda e:open(os.path.join(OUT,e['url']),'rb').read()
     check('manifest version 1 with sets full and half and the nine texture keys each',man.get('version')==1 and set(man['sets'])=={'full','half'} and all(list(man['sets'][s])==TEX_KEYS for s in man['sets']))
     listed=set(['manifest.json']);hdr=load_sky_source();out['sets']={}

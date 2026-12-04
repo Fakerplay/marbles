@@ -8,7 +8,7 @@ Marbles is built from the following work by other people. Thank you.
 
 **Inter** (the typeface of the interface, weights 400 and 500, Latin subset, `fonts/inter-400.woff2` and `fonts/inter-500.woff2`). SIL Open Font Licence, version 1.1. {{INTER_COPYRIGHT}}. The files come unchanged from the `@fontsource/inter` package, version {{FONTSOURCE_VERSION}}. The full licence text is below.
 
-**Ground textures and sky** (photo-scanned packed earth and grass, and the high-dynamic-range sky, in `assets/`). From Poly Haven, released under CC0 (public domain dedication).
+**Ground textures and sky** (in `assets/`). From Poly Haven (https://polyhaven.com), released under CC0 (public domain dedication): the textures "Dirt Floor" (`dirt_floor`) and "Forrest Ground 01" (`forrest_ground_01`) for the packed earth and the grass, and the HDRI "Dry Orchard Meadow" (`dry_orchard_meadow`) for the sky and the lighting.
 
 **Arm and hand mesh** (in `assets/`). Made from the MakeHuman base mesh, released under CC0 (public domain dedication).
 

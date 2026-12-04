@@ -43,8 +43,8 @@ top=sorted(os.listdir(R))
 check('the release folder holds www/, hosting/, README.md, CREDITS.md and marbles-site.zip and nothing else',top==sorted(['www','hosting','README.md','CREDITS.md','marbles-site.zip']),str(top))
 check('hosting/ holds the three optional samples',sorted(os.listdir(os.path.join(R,'hosting')))==['.htaccess','_headers','nginx.conf'],str(sorted(os.listdir(os.path.join(R,'hosting')))))
 # --- the page
-check('index.html loads the bundle as a module with a matching modulepreload, and has no import map and no inline engine code',
-      html.count('<script')==1 and '<script type="module" src="%s"></script>'%B in html and '<link rel="modulepreload" href="%s">'%B in html and 'importmap' not in html,'%d script tags'%html.count('<script'))
+check('index.html loads the bundle as a module with a matching modulepreload, has one inline nomodule script (the failure card for browsers without modules), no import map and no inline engine code',
+      html.count('<script')==2 and html.count('<script nomodule>')==1 and html.count('<script type="module"')==1 and '<script type="module" src="%s"></script>'%B in html and '<link rel="modulepreload" href="%s">'%B in html and 'importmap' not in html,'%d script tags'%html.count('<script'))
 m=re.search(r'<meta property="og:url" content="([^"]+)"',html);site=m.group(1) if m else None
 bad=urlscan.scan_page(html,site);jbad,inert=urlscan.scan_js(js)
 check('index.html names no other website'+(' (site address from --site-url: %s)'%site if site else ''),not bad,str(bad[:4]))

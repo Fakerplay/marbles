@@ -116,7 +116,7 @@ def npm_ready():
         if rd(os.path.join(D,'static',f),'rb')!=rd(os.path.join(nm,'@fontsource','inter','files',src),'rb'):die('static/'+f+' is not the file from @fontsource/inter ('+src+')')
     return nm
 def bundle(tmp):
-    r=subprocess.run([os.path.join(D,'node_modules','.bin','esbuild'),os.path.join(D,'src','main.js'),'--bundle','--minify','--format=esm','--target=es2020',
+    r=subprocess.run([os.path.join(D,'node_modules','.bin','esbuild'),os.path.join(D,'src','main.js'),'--bundle','--minify','--format=esm','--target=es2022',
         '--tree-shaking=true','--legal-comments=linked','--charset=utf8','--log-level=warning','--outfile='+os.path.join(tmp,'app.js'),'--metafile='+os.path.join(tmp,'meta.json')],cwd=D,capture_output=True,text=True)
     if r.returncode or r.stderr.strip():die('esbuild failed or warned:\n'+r.stdout+r.stderr)
     js=rd(os.path.join(tmp,'app.js'),'rb');legal=rd(os.path.join(tmp,'app.js.LEGAL.txt'))

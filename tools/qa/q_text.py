@@ -14,7 +14,7 @@ UNITS=('MB',)   # unit symbols are written the way the unit is written
 def bad_case(s):
     words=[w for w in re.findall(r"[A-Za-z’']+",s)]
     if any(len(w)>1 and w.isupper() and w not in UNITS for w in words):return 'caps'
-    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL')+UNITS]
+    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL','Chrome','Safari','Firefox','Edge')+UNITS]   # the last four: the failure card names browsers
     # a capital after the first word is fine after a sentence break or a separator
     for w in caps:
         i=s.find(w)

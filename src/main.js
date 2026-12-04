@@ -1,3 +1,4 @@
+import {showFailure,never} from './compat.js';   // first on purpose: without WebGL 2 nothing below this line runs
 import * as THREE from 'three';
 import {RING,START,MR,SR,N,MAXV,LH,PHYS,hooks,body,launchShot,stepFrame,moving,predictRest,forceRest} from './physics.js';
 import * as sfx from './audio.js';
@@ -44,7 +45,11 @@ const buzz=p=>{try{if(navigator.vibrate&&!sfx.isMuted())navigator.vibrate(p)}cat
 
 // ================= RENDERER =================
 const cv=$('c');
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+// compat.js has already checked that the browser offers WebGL 2. Creating the real context can still fail (a blocked or exhausted
+// graphics driver), and three.js would then throw or quietly fall back to WebGL 1: show the failure card instead and stop here.
+let renderer=null;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(_){}
+if(!renderer||!renderer.capabilities.isWebGL2){try{renderer&&renderer.dispose()}catch(_){}showFailure();await never()}
 // ================= QUALITY lives in quality.js. Q is the live settings object: every tier-dependent value below is read from it =================
 const MOBILE=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<820;   // a phone; read nowhere else
 const Q=quality.initQuality({store,phone:MOBILE,search:location.search}),governor=quality.governor;
@@ -753,7 +758,7 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   A=a;buildWorld();fx.init();buildHands();if(Q.post)buildPost();
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
-    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,PHYS,MAXV,hooks,snd,dots,rest,
+    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
     diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
     get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},REFRACT_SCALE,ready:false,tips:null};

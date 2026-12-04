@@ -1,0 +1,639 @@
+import * as THREE from 'three';
+import {RING,START,MR,SR,N,MAXV,LH,PHYS,hooks,body,launchShot,stepFrame,moving,predictRest,forceRest} from './physics.js';
+import * as sfx from './audio.js';
+import {GroundProjectedSkybox} from 'three/addons/objects/GroundProjectedSkybox.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+
+const $=id=>document.getElementById(id);
+const DBG=location.hash==='#dbg';
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// ================= PHYSICS lives in physics.js (mm, seconds; z up) =================
+const S=0.1;                              // physics mm → scene cm
+
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const rr=(a,b)=>a+rnd()*(b-a);
+function mkNoise(n=4,f=1.6){const k=[];for(let i=0;i<n;i++){const s=f*(1+i*.7);k.push([rr(-1,1)*s,rr(-1,1)*s,rr(-1,1)*s,rr(0,6.3)])}
+  return(x,y,z)=>{let v=0;for(const a of k)v+=Math.sin(a[0]*x+a[1]*y+a[2]*z+a[3]);return v/n}}
+// where the bare dirt ends and the grass starts (scene cm; ring at the origin, player at +z)
+const PATH_X=80,PATH_FAR=-80,PATH_NEAR=165;
+const edgeN=mkNoise(4,.03),edgeN2=mkNoise(3,.11);
+const grassiness=(x,z)=>{const e=edgeN(x,0,z)*16+edgeN2(x,0,z)*5;return Math.max(0,Math.min(1,Math.max((Math.abs(x)-PATH_X+e)/22,(PATH_FAR-z+e)/22,(z-PATH_NEAR+e)/22)))};
+
+let marbles=[],striker=null;
+function live(){const a=marbles.filter(m=>!m.out);if(striker)a.push(striker);return a}
+
+// ================= SOUND lives in audio.js. Here: optional storage and haptics (both may be missing or blocked) =================
+const store={d:{},set(k,v){this.d[k]=v;try{localStorage.setItem('marbles.v1',JSON.stringify(this.d))}catch(_){}}};
+try{store.d=JSON.parse(localStorage.getItem('marbles.v1')||'{}')||{}}catch(_){store.d={}}
+const buzz=p=>{try{if(navigator.vibrate&&!sfx.isMuted())navigator.vibrate(p)}catch(_){}};
+
+// ================= RENDERER =================
+const cv=$('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+const MOBILE=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<820;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.74;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(52,1,1,60000);
+let composer=null,bokeh=null,grainPass=null,usePost=true;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:52;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}}
+addEventListener('resize',resize);resize();
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),N3=(x,y,z)=>V(x,y,z).normalize();
+
+// ================= ASSETS: photo-scanned ground and sky from Poly Haven (CC0), arm and hand from the MakeHuman base mesh (CC0) =================
+const FILES={dirtD:'assets/dirt_diff.jpg',dirtN:'assets/dirt_nor.jpg',dirtA:'assets/dirt_arm.jpg',grassD:'assets/grass_diff.jpg',grassN:'assets/grass_nor.jpg',grassA:'assets/grass_arm.jpg',skyM:'assets/sky_m.png',skyE:'assets/sky_e.png',hand:'assets/hand.json',skinD:'assets/skin_diff.jpg',skinN:'assets/skin_nor.jpg',skinR:'assets/skin_rough.jpg'};
+const A={};
+async function loadAll(){
+  const keys=Object.keys(FILES);let done=0;const tick=()=>{$('loadB').firstElementChild.style.width=(++done/keys.length*100)+'%'};
+  const tl=new THREE.TextureLoader();
+  await Promise.all(keys.map(async k=>{const u=FILES[k];A[k]=u.endsWith('.json')?await(await fetch(u)).json():await tl.loadAsync(u);tick()}));
+  // the sky is a high-dynamic-range photo stored as two plain images (colour mantissa + exponent); rebuild the real light values
+  const W=A.skyM.image.naturalWidth,H=A.skyM.image.naturalHeight,px=im=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,W,H).data};
+  const m=px(A.skyM.image),e=px(A.skyE.image),out=new Uint16Array(W*H*4),lut=new Float32Array(256),one=THREE.DataUtils.toHalfFloat(1);for(let i=0;i<256;i++)lut[i]=Math.pow(2,i-136);
+  for(let i=0;i<W*H;i++){const s=lut[e[i*4]],j=i*4;out[j]=THREE.DataUtils.toHalfFloat((m[j]+.5)*s);out[j+1]=THREE.DataUtils.toHalfFloat((m[j+1]+.5)*s);out[j+2]=THREE.DataUtils.toHalfFloat((m[j+2]+.5)*s);out[j+3]=one}
+  A.sky=new THREE.DataTexture(out,W,H,THREE.RGBAFormat,THREE.HalfFloatType);A.sky.flipY=true;A.sky.minFilter=A.sky.magFilter=THREE.LinearFilter;A.sky.generateMipmaps=false;A.sky.colorSpace=THREE.LinearSRGBColorSpace;A.sky.needsUpdate=true;
+  A.skyM.dispose();A.skyE.dispose();
+}
+
+// ================= WORLD =================
+const SUN_DIR=N3(-.6,.368,.71);          // matches the sun in the sky photo
+let sun,ENV;const windT={value:0};
+function buildWorld(){
+  const aniso=renderer.capabilities.getMaxAnisotropy();
+  for(const k of['dirtD','dirtN','dirtA','grassD','grassN','grassA']){const t=A[k];t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso}
+  A.dirtD.colorSpace=A.grassD.colorSpace=THREE.SRGBColorSpace;
+  // sky: lights the scene, shows in reflections, and is projected onto a dome and ground so the meadow carries on to the horizon
+  A.sky.mapping=THREE.EquirectangularReflectionMapping;ENV=A.sky;scene.environment=ENV;
+  const dome=new GroundProjectedSkybox(ENV,{height:150,radius:2600});dome.scale.setScalar(20000);scene.add(dome);
+  sun=new THREE.DirectionalLight(new THREE.Color(1,.86,.7),5.2);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?2048:4096,MOBILE?2048:4096);
+  Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:10,far:900});sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=2.5;sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);scene.add(sun.target);
+
+  // ground: scanned red dirt on the play patch, scanned grass floor around it, blended per pixel
+  const GS=2600,SEG=330,geo=new THREE.PlaneGeometry(GS,GS,SEG,SEG);geo.rotateX(-Math.PI/2);geo.translate(0,0,60);
+  const p=geo.attributes.position,uv=geo.attributes.uv,col=new Float32Array(p.count*3),tn=mkNoise(4,.012);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);uv.setXY(i,x/207,-z/207);
+    col[i*3]=grassiness(x,z);col[i*3+1]=.5+.5*tn(x,0,z);col[i*3+2]=Math.min(1,Math.max(0,(Math.hypot(x,z-60)-700)/520))}
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const gm=new THREE.MeshStandardMaterial({map:A.dirtD,normalMap:A.dirtN,roughnessMap:A.dirtA,aoMap:A.dirtA,vertexColors:true,envMapIntensity:.75});
+  gm.normalScale.set(.6,.6);gm.aoMapIntensity=.7;
+  gm.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{map2:{value:A.grassD},nor2:{value:A.grassN},arm2:{value:A.grassA},farCol:{value:new THREE.Color(.36,.31,.17)},gTint:{value:new THREE.Color(1.0,.95,.62)}});
+    sh.fragmentShader=sh.fragmentShader
+      .replace('#include <common>','#include <common>\nuniform sampler2D map2;uniform sampler2D nor2;uniform sampler2D arm2;uniform vec3 farCol;uniform vec3 gTint;float bl;')
+      .replace('#include <map_fragment>',`vec4 c1=texture2D(map,vMapUv);vec2 uvG=vMapUv*1.035;vec4 c2=texture2D(map2,uvG);
+        bl=smoothstep(.28,.72,vColor.r+(dot(c2.rgb,vec3(.333))-.22)*.9-(c1.r-.45)*.35);
+        vec3 gc=mix(c1.rgb*vec3(.96,.8,.64),c2.rgb*gTint,bl)*mix(.82,1.12,vColor.g);
+        diffuseColor.rgb*=mix(gc,farCol,vColor.b);`)
+      .replace('#include <color_fragment>','')
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;roughnessFactor*=mix(mix(texture2D(roughnessMap,vRoughnessMapUv).g,texture2D(arm2,vMapUv*1.035).g,bl),1.,vColor.b);')
+      .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv ).xyz','mix(mix(texture2D( normalMap, vNormalMapUv ).xyz,texture2D(nor2,vNormalMapUv*1.035).xyz,bl),vec3(.5,.5,1.),vColor.b)'))};
+  const ground=new THREE.Mesh(geo,gm);ground.receiveShadow=true;scene.add(ground);
+
+  // chalk ring and shooting mark, rubbed into the dirt
+  const chalk=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;
+    return new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,envMapIntensity:.6})};
+  const ringM=new THREE.Mesh(new THREE.PlaneGeometry(50,50),chalk(1024,1024,g=>{const R=RING.r*S/25*512;
+    for(let k=0;k<5;k++){g.strokeStyle=`rgba(246,242,234,${.34+k*.14})`;g.lineWidth=17-k*2.8;g.beginPath();
+      for(let a=0;a<=Math.PI*2+.02;a+=.02){const j=(rnd()-.5)*5;const x=512+Math.cos(a)*(R+j),y=512+Math.sin(a)*(R+j);a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+    for(let i=0;i<4200;i++){const a=rnd()*7,d=R+(rnd()-.5)*(rnd()<.2?70:26);g.fillStyle=`rgba(250,246,238,${rnd()*.45})`;g.fillRect(512+Math.cos(a)*d,512+Math.sin(a)*d,rr(1,3),rr(1,3))}
+    g.globalCompositeOperation='destination-out';for(let i=0;i<1500;i++){const a=rnd()*7,d=R+(rnd()-.5)*18;g.fillStyle=`rgba(0,0,0,${rr(.3,.8)})`;g.beginPath();g.arc(512+Math.cos(a)*d,512+Math.sin(a)*d,rnd()*3.2+.6,0,7);g.fill()}}));
+  ringM.rotation.x=-Math.PI/2;ringM.position.set(0,.05,0);ringM.receiveShadow=true;scene.add(ringM);
+  const lineM=new THREE.Mesh(new THREE.PlaneGeometry(46,2.4),chalk(1024,48,g=>{
+    for(let k=0;k<3;k++){g.strokeStyle=`rgba(246,242,234,${.36+k*.2})`;g.lineWidth=13-k*4;g.beginPath();for(let x=20;x<=1004;x+=8)g.lineTo(x,24+(rnd()-.5)*5);g.stroke()}
+    g.globalCompositeOperation='destination-out';for(let i=0;i<800;i++){g.fillStyle=`rgba(0,0,0,${rr(.3,.8)})`;g.beginPath();g.arc(rnd()*1024,rnd()*48,rnd()*3+.5,0,7);g.fill()}}));
+  lineM.rotation.x=-Math.PI/2;lineM.position.set(0,.05,(START.y+55)*S);lineM.receiveShadow=true;scene.add(lineM);
+
+  // grass blades growing out of the grass floor near the patch
+  {const bg=new THREE.PlaneGeometry(1,1,1,5);bg.translate(0,.5,0);const bp=bg.attributes.position,bc=new Float32Array(bp.count*3),lo=new THREE.Color('#4d5c20'),hi=new THREE.Color('#cdc474'),c=new THREE.Color();
+   for(let i=0;i<bp.count;i++){const t=bp.getY(i);bp.setX(i,bp.getX(i)*(1-t*.94));bp.setZ(i,t*t*.5);c.copy(lo).lerp(hi,Math.pow(t,1.4));bc[i*3]=c.r;bc[i*3+1]=c.g;bc[i*3+2]=c.b}
+   bg.setAttribute('color',new THREE.BufferAttribute(bc,3));bg.computeVertexNormals();
+   const M=[],C=[],d=new THREE.Object3D(),tints=['#ffffff','#f3e7a8','#d6dc92','#fff0b0','#b7c97a','#e9d9a0'].map(h=>new THREE.Color(h)),MAX=MOBILE?5200:9000;
+   for(let t=0;t<16000&&M.length<MAX;t++){const x=rr(-330,330),z=rr(-330,300),gs=grassiness(x,z);if(rnd()>gs*gs)continue;
+     const n=6+rnd()*9|0,tall=rr(.7,1.7)*(.6+gs*.8),tint=tints[rnd()*tints.length|0];
+     for(let i=0;i<n;i++){const a=rnd()*6.3,r=rnd()*3.4;d.position.set(x+Math.cos(a)*r,0,z+Math.sin(a)*r);d.rotation.set(rr(-.55,.55),rnd()*6.3,rr(-.5,.5));
+       d.scale.set(rr(.28,.6),rr(4,11)*tall,rr(4,9));d.updateMatrix();M.push(d.matrix.clone());C.push(tint.clone().multiplyScalar(rr(.7,1.1)))}}
+   const gmat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.62,envMapIntensity:.8});
+   gmat.onBeforeCompile=sh=>{sh.uniforms.uT=windT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;')
+     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*.07+instanceMatrix[3].z*.05;float bend=transformed.y*transformed.y;transformed.x+=(sin(uT*1.5+ph)+.5*sin(uT*3.1+ph*1.7))*bend*.09;transformed.z+=cos(uT*1.1+ph*1.3)*bend*.07;\n#endif')};
+   const grass=new THREE.InstancedMesh(bg,gmat,M.length);
+   M.forEach((m,i)=>{grass.setMatrixAt(i,m);grass.setColorAt(i,C[i])});grass.castShadow=true;grass.receiveShadow=true;scene.add(grass);}
+}
+
+// ================= MARBLES: a painted core inside real refracting glass =================
+const sphere=new THREE.SphereGeometry(1,56,40);
+function swirlTex(pal,o={}){ // painted in 3D so it wraps the sphere without seams
+  const W=384,H=192,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data;
+  const col=pal.map(h=>{const k=new THREE.Color(h).convertLinearToSRGB();return[k.r*255,k.g*255,k.b*255]}),n1=mkNoise(3,.9),n2=mkNoise(3,1.0),n3=mkNoise(3,.9),n4=mkNoise(4,2.4),n5=mkNoise(3,1.1);
+  const ax=N3(rr(-1,1),rr(-1,1),rr(-1,1)),f=o.freq||rr(.85,1.35),w1=o.w1||rr(.2,.4),w2=o.w2||rr(.07,.14),wp=o.warp||rr(.8,1.25);
+  for(let y=0;y<H;y++){const ph=(y+.5)/H*Math.PI,sy=Math.cos(ph),sr=Math.sin(ph);
+    for(let x=0;x<W;x++){const th=(x+.5)/W*Math.PI*2,px=sr*Math.cos(th),pz=sr*Math.sin(th);
+      const qx=px+wp*n1(px,sy,pz),qy=sy+wp*n2(px,sy,pz),qz=pz+wp*n3(px,sy,pz);
+      const s=(qx*ax.x+qy*ax.y+qz*ax.z)*f+n4(px,sy,pz)*.35,a=Math.abs(Math.sin(s*Math.PI)),b=Math.abs(Math.sin(s*Math.PI-.42-w1*.5));
+      const mk=.35+.9*Math.min(1,Math.max(0,n5(qx,qy,qz)*1.4+.55));
+      const k1=Math.min(1,Math.max(0,(w1*mk-a)/.03)),k2=col[2]?Math.min(1,Math.max(0,(w2*mk-b)/.025)):0,i=(y*W+x)*4;
+      let r=col[0][0],G=col[0][1],B=col[0][2];const sh=1+n4(qx,qy,qz)*.08;
+      r=r*sh+(col[1][0]-r*sh)*k1;G=G*sh+(col[1][1]-G*sh)*k1;B=B*sh+(col[1][2]-B*sh)*k1;
+      if(k2){r+=(col[2][0]-r)*k2;G+=(col[2][1]-G)*k2;B+=(col[2][2]-B)*k2}
+      d[i]=r;d[i+1]=G;d[i+2]=B;d[i+3]=255}}
+  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+const vaneGeo=(()=>{const g=new THREE.SphereGeometry(1,24,16);g.scale(.2,.9,.5);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const y=p.getY(i),a=y*1.5,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();return g})();
+const causGeo=new THREE.PlaneGeometry(1,1);
+const shellMat=tint=>new THREE.MeshPhysicalMaterial({color:'#ffffff',transmission:1,thickness:1.5,ior:1.5,roughness:.015,metalness:0,attenuationColor:new THREE.Color(tint),attenuationDistance:2.6,specularIntensity:1,envMapIntensity:1.25});
+function makeMarble(r,style){
+  const g=new THREE.Group();g.userData.caus=[style.clear?style.pal[0]:'#ffe9c8',style.clear?.5:.16];
+  if(!style.mats){ // built once per style and reused for every game and every turn
+    if(style.clear)style.mats={vanes:[1,2].map(i=>new THREE.MeshStandardMaterial({color:style.pal[i],roughness:.35,envMapIntensity:.6,emissive:style.pal[i],emissiveIntensity:.12})),shell:shellMat(style.pal[0])};
+    else{const tex=swirlTex(style.pal,style);style.mats={core:new THREE.MeshStandardMaterial({map:tex,roughness:.3,envMapIntensity:.5,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.13}),shell:shellMat('#ffffff')}}
+  }
+  if(style.clear){ // cat's-eye: twisted colour vanes floating in clear glass
+    for(let i=0;i<3;i++){const v=new THREE.Mesh(vaneGeo,style.mats.vanes[i%2]);v.rotation.y=i*Math.PI/3;v.scale.setScalar(.72);v.castShadow=true;g.add(v)}
+  }else{const core=new THREE.Mesh(sphere,style.mats.core);core.scale.setScalar(.9);core.castShadow=true;g.add(core)}
+  g.add(new THREE.Mesh(sphere,style.mats.shell));
+  g.scale.setScalar(r*S);g.rotation.set(rnd()*6,rnd()*6,rnd()*6);scene.add(g);return g;
+}
+function dropBody(b){scene.remove(b.mesh);if(b.caus){scene.remove(b.caus);b.caus.material.dispose();b.caus=null}}
+const STYLES=[{pal:['#e84a1c','#16110f','#f4ecdc']},{pal:['#f3efe4','#1b1512','#d8421e']},{pal:['#a9c920','#4a2410','#e9e04a']},{pal:['#38a6dc','#b3261e','#f1d02c']},
+  {pal:['#f2c81a','#2747b8','#f6f1e2']},{pal:['#c7151f','#f3ead8','#7a0d12']},{pal:['#d9f0ff','#1f5fd8','#f08a3c'],clear:true},{pal:['#141a16','#35b44a','#e3d23a']},
+  {pal:['#3fa63c','#b9e37a','#1d5a24']},{pal:['#2aa39b','#e8f4ea','#12544f']},{pal:['#1b2c7c','#6fb6f2','#e9eefc']},{pal:['#fff0dc','#d83a2a','#f2c838'],clear:true},{pal:['#8a93a8','#f1f1f1','#3b4254']},
+  {pal:['#e9f7e6','#1f9a4a','#f1e23a'],clear:true}];
+const PCOL=[{hex:'#f3efe4',pal:['#f6f2e8','#c41f1a','#191412'],w1:.2,w2:.1},{hex:'#17161a',pal:['#141317','#f0c81e','#f1ece0'],w1:.2,w2:.1}];
+function syncMesh(b){
+  const m=b.mesh;const dx=(b.x-b.px)*S,dz=(b.y-b.py)*S,d=Math.hypot(dx,dz);
+  if(b.quat)m.quaternion.set(b.quat[0],b.quat[1],b.quat[2],b.quat[3]);   // physics may supply the orientation itself (scene axes, [x,y,z,w])
+  else if(d>1e-5)m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),d/(b.r*S))); // otherwise: rolling without slipping
+  b.px=b.x;b.py=b.y;
+  m.position.set(b.x*S,b.z*S*b.shrink,b.y*S);m.scale.setScalar(b.r*S*b.shrink);
+  if(!b.caus)addCaustic(b,...m.userData.caus);
+  const h=b.z*S,lift=Math.max(0,1-(h-b.r*S)/6),rr_=b.r*S*b.shrink;                       // the spot slides along the sun's direction and fades as the marble leaves the ground
+  b.caus.position.set(m.position.x-SUN_DIR.x*h/SUN_DIR.y,.07,m.position.z-SUN_DIR.z*h/SUN_DIR.y);b.caus.scale.set(rr_*1.25,rr_*2.6,1);
+  b.causK=b.causK===undefined?(b.grass?.3:1):b.causK+((b.grass?.3:1)-b.causK)*.15;                 // blades of grass break the spot up
+  b.caus.material.opacity=b.causO*lift*b.causK*(m.visible?1:0);b.caus.visible=b.shrink>0&&m.visible&&!b.fly;
+}
+
+// ================= EFFECTS: dust, trails in the dirt, light focused by the glass =================
+const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const DUSTC=new THREE.Color('#d8b890'),CHALKC=new THREE.Color('#fffaf0'),WARNC=new THREE.Color('#ff9a5c');
+const fx={parts:[],slowT:0,slowUsed:false,
+  init(){
+    for(let i=0;i<56;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#d8b890',transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);this.parts.push({m,life:0,max:1,v:V(0,0,0),s0:1,s1:3})}
+    // trails: thin dark ribbons laid where a marble has rolled
+    this.TR=4000;const g=new THREE.BufferGeometry();this.tp=new Float32Array(this.TR*18);g.setAttribute('position',new THREE.BufferAttribute(this.tp,3));g.setDrawRange(0,0);
+    const tu=new Float32Array(this.TR*12);for(let i=0;i<this.TR;i++)tu.set([0,0,1,0,1,1,0,0,1,1,0,1],i*12);g.setAttribute('uv',new THREE.BufferAttribute(tu,2));
+    const pc=document.createElement('canvas');pc.width=32;pc.height=2;const pg=pc.getContext('2d'),gr=pg.createLinearGradient(0,0,32,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');pg.fillStyle=gr;pg.fillRect(0,0,32,2);
+    this.trail=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#2c1c0e',alphaMap:new THREE.CanvasTexture(pc),transparent:true,opacity:.2,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));this.trail.frustumCulled=false;this.trail.renderOrder=1;scene.add(this.trail);this.tn=0;
+  },
+  dust(x,z,str,vx=0,vy=0,col=DUSTC,ob=1){if(str<.08)return;const n=2+str*7|0,sp=Math.hypot(vx,vy)||1;
+    for(let i=0;i<n;i++){const p=this.parts.find(q=>q.life<=0);if(!p)return;const a=Math.random()*6.3,r=Math.random();
+      p.m.position.set(x+Math.cos(a)*r,.4+Math.random()*.6,z+Math.sin(a)*r);p.v.set(Math.cos(a)*(4+8*str)*r+vx/sp*10*str,6+Math.random()*14*str,Math.sin(a)*(4+8*str)*r+vy/sp*10*str);
+      p.max=p.life=.5+Math.random()*.7;p.s0=1+str*1.5;p.s1=4+str*7+Math.random()*3;p.o=(.1+.2*str)*ob;p.m.material.color.copy(col);p.m.visible=true}},
+  hit(x,z,vn,nx,ny){this.dust(x,z,Math.min(.6,vn/2200));if(!this.slowUsed&&vn>380&&!CALM){this.slowUsed=true;this.slowT=.6}},
+  track(b,dt=0){ // called for every marble in motion: lays a trail while it is on the dirt (not in the air, not on grass)
+    if(b.air||b.grass){b.tx=undefined;return}
+    const x=b.x*S,z=b.y*S;if(b.tx===undefined){b.tx=x;b.tz=z;return}
+    const dx=x-b.tx,dz=z-b.tz,d=Math.hypot(dx,dz);if(d<.8)return;
+    const skid=Math.min(1,b.slip/1500);                                  // a skidding marble scuffs a wider mark and raises a little dust
+    if(skid>.3&&(b.dustT=(b.dustT||0)-dt)<=0){b.dustT=.07;this.dust(x,z,.1+.16*skid,b.vx,b.vy,DUSTC,.7)}
+    const w=b.r*S*(.3+Math.random()*.1)*(1+.5*skid),px=-dz/d*w,pz=dx/d*w,o=(this.tn%this.TR)*18,y=.06,t=this.tp;
+    t.set([b.tx-px,y,b.tz-pz, b.tx+px,y,b.tz+pz, x+px,y,z+pz,  b.tx-px,y,b.tz-pz, x+px,y,z+pz, x-px,y,z-pz],o);
+    this.tn++;this.trail.geometry.setDrawRange(0,Math.min(this.tn,this.TR)*6);this.trail.geometry.attributes.position.needsUpdate=true;b.tx=x;b.tz=z},
+  clear(){this.slowT=0;this.slowUsed=false;this.tn=0;this.trail.geometry.setDrawRange(0,0);for(const p of this.parts){p.life=0;p.m.visible=false}},
+  update(dt){for(const p of this.parts){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.m.visible=false;continue}
+      const k=1-p.life/p.max;p.v.multiplyScalar(1-dt*2.2);p.v.y-=6*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.3)p.m.position.y=.3;
+      const sc=p.s0+(p.s1-p.s0)*Math.sqrt(k);p.m.scale.set(sc,sc,1);p.m.material.opacity=p.o*Math.min(1,k*8)*(1-k)}}
+};
+// the bright spot a glass ball focuses into its own shadow
+const SUN_H=N3(SUN_DIR.x,0,SUN_DIR.z),CAUS_ANG=Math.atan2(-SUN_H.x,-SUN_H.z);
+function addCaustic(b,tint,strength){
+  const m=new THREE.Mesh(causGeo,new THREE.MeshBasicMaterial({map:softTex,color:tint,transparent:true,opacity:strength,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
+  m.rotation.set(-Math.PI/2,0,CAUS_ANG);m.renderOrder=2;scene.add(m);b.caus=m;b.causO=strength;
+}
+function buildPost(){
+  const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
+  composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:4}));
+  composer.addPass(new RenderPass(scene,camera));
+  bokeh=new BokehPass(scene,camera,{focus:115,aperture:3.2e-5,maxblur:.0095});composer.addPass(bokeh);   // soft distance, sharp play area
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(sz.x/2,sz.y/2),.2,.55,1.15));                        // glints on glass and nails bleed a little
+  composer.addPass(new OutputPass());
+  grainPass=new ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},amt:{value:.032}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;uniform float t,amt;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,vUv);float g=h(gl_FragCoord.xy)+h(gl_FragCoord.yx+7.)-1.;c.rgb+=g*amt*(1.-.6*dot(c.rgb,vec3(.333)));gl_FragColor=c;}'});
+  composer.addPass(grainPass);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+}
+
+// What the physics reports (speeds in mm/s). The aim guide's prediction never fires these: see predictRest in physics.js.
+const GRASSC=new THREE.Color('#c9c08a');
+hooks.land=(b,imp,slip=0)=>{const g=hooks.inGrass(b.x,b.y);sfx.thud(imp,slip,g);     // a fast shooter lands skidding: the dust is thrown forward and there is a short scrape under the thud
+  fx.dust(b.x*S,b.y*S,Math.min(1,imp/1300+Math.min(.25,slip/9000))*(g?.5:1),b.vx,b.vy,g?GRASSC:DUSTC)};
+hooks.hit=(a,b,vn,nx,ny,nz,slide=0)=>{sfx.click(vn,a===striker||b===striker,slide);if(vn>MAXV*.28)buzz(8);fx.hit((a.x+b.x)/2*S,(a.y+b.y)/2*S,vn,nx,ny)};
+hooks.wall=(b,v)=>{if(v<60)return;sfx.bump(v);fx.dust(b.x*S,b.y*S,Math.min(.5,v/1600),-b.vx,-b.vy,GRASSC,.8)};   // the far edge of the meadow: a soft knock in the grass
+hooks.rest=b=>{b.tx=undefined};          // a marble that has stopped ends its trail there
+hooks.inGrass=(x,y)=>grassiness(x*S,y*S)>.4;
+
+const snd={sp:0,gr:0,sk:0};   // what the rolling sound was last fed (for tests)
+// --- aim guide: dots along the shot, and a ring where the shooter would stop
+const dotMat=new THREE.MeshBasicMaterial({color:'#fffaf0',transparent:true,opacity:.8,depthWrite:false,toneMapped:false});
+const dots=[];for(let i=0;i<24;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(.6,14),dotMat.clone());d.rotation.x=-Math.PI/2;d.visible=false;d.renderOrder=3;scene.add(d);dots.push(d)}
+const rest=new THREE.Mesh(new THREE.RingGeometry(SR*S*1.55,SR*S*2.15,40),dotMat.clone());rest.rotation.x=-Math.PI/2;rest.visible=false;rest.renderOrder=3;rest.material.opacity=.9;scene.add(rest);
+// How far will this pull send the shooter? Ask the physics itself: predictRest flies a private marble through the same steps as a real
+// shot, fires no hooks and touches no shared state, so it is safe (and cheap) to call on every aim frame.
+const pred={c:-1,yaw:0,x:0,y:0,d:0,ex:0,ey:0,lx:0,ly:0,t:0,n:0},predOut={};
+function predict(){
+  if(pred.c===cock&&pred.yaw===yaw&&pred.x===aimO.x&&pred.y===aimO.y)return;
+  pred.c=cock;pred.yaw=yaw;pred.x=aimO.x;pred.y=aimO.y;pred.n++;
+  const r=predictRest(aimO.x,aimO.y,yaw,cock,predOut);
+  pred.ex=r.x;pred.ey=r.y;pred.lx=r.lx;pred.ly=r.ly;pred.t=r.t;pred.d=Math.hypot(r.x-aimO.x,r.y-aimO.y)*S;
+}
+
+// ================= HANDS =================
+// local frame of `hand`: launch point on the ground at the origin, +z = shot direction, y up; the marble's centre starts at y=HY
+const HY=LH*S,MRAD=SR*S;
+const hand=new THREE.Group();scene.add(hand);
+const FING=['index-finger','middle-finger','ring-finger','pinky-finger'],FJ=['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'],TJ=['metacarpal','phalanx-proximal','phalanx-distal','tip'];
+const qA=new THREE.Quaternion();
+let LEFT=null,RIGHT=null,cockNow=0,skinMat;
+function b64arr(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+function makeRig(D,left){ // D holds a left arm; the right one is its mirror image
+  const sx=left?1:-1,root=new THREE.Group();hand.add(root);
+  const pos=b64arr(D.position,Float32Array).slice(),nor=b64arr(D.normal,Float32Array).slice(),idx=b64arr(D.index,Uint32Array).slice();
+  if(!left){for(let i=0;i<pos.length;i+=3){pos[i]*=-1;nor[i]*=-1}for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  g.setAttribute('uv',new THREE.BufferAttribute(b64arr(D.uv,Float32Array),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(b64arr(D.skinIndex,Uint16Array),4));
+  g.setAttribute('skinWeight',new THREE.BufferAttribute(b64arr(D.skinWeight,Float32Array),4));g.setIndex(new THREE.BufferAttribute(idx,1));
+  const bones={};for(const n in D.joints){const b=new THREE.Bone();b.name=n;b.position.set(D.joints[n][0]*sx,D.joints[n][1],D.joints[n][2]);b.userData.p0=b.position.clone();b.userData.q0=b.quaternion.clone();bones[n]=b;root.add(b)}
+  const mesh=new THREE.SkinnedMesh(g,skinMat);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);
+  root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(D.bones.map(n=>bones[n])));
+  const P=n=>bones[n].userData.p0;
+  const F=P('middle-finger-tip').clone().sub(P('middle-finger-phalanx-proximal')).normalize();
+  const T=P('index-finger-phalanx-proximal').clone().sub(P('pinky-finger-phalanx-proximal')).normalize();
+  const Nn=new THREE.Vector3().crossVectors(T,F).normalize().multiplyScalar(left?-1:1); // palm normal, pointing out of the palm
+  F.sub(Nn.clone().multiplyScalar(F.dot(Nn))).normalize();
+  const rig={root,bones,F,N:Nn,T,left,P,mesh,armDir:P('forearm').clone().sub(P('wrist')).normalize()};
+  root.scale.setScalar(100);return rig;
+}
+function chain(r,names,rots){ // rots[i] = list of [axis, angle] applied about joint i; everything further out follows
+  const B=names.map(n=>r.bones[n]);
+  for(let i=0;i<rots.length;i++){if(!rots[i])continue;
+    for(const[ax,an]of rots[i]){if(!an)continue;qA.setFromAxisAngle(ax,an);const piv=B[i].position.clone();
+      for(let k=i;k<B.length;k++){if(k>i)B[k].position.sub(piv).applyQuaternion(qA).add(piv);B[k].quaternion.premultiply(qA)}
+      for(let m=i+1;m<rots.length;m++)if(rots[m])rots[m]=rots[m].map(([a,g])=>[a.clone().applyQuaternion(qA),g]);}}
+}
+function pose(r,sp){ // sp: {index:[p,i,d], middle…, ring…, pinky…, thumb:{opp,swing,curl:[m,p,d]}, spread:{finger:angle}, arm:[x,y,z] forearm direction in the hand frame}
+  for(const k in r.bones){r.bones[k].position.copy(r.bones[k].userData.p0);r.bones[k].quaternion.copy(r.bones[k].userData.q0)}
+  for(const f of FING){const a=sp[f.split('-')[0]]||[0,0,0];const names=FJ.map(j=>f+'-'+j);
+    const Ff=r.P(f+'-tip').clone().sub(r.P(f+'-phalanx-proximal')).normalize();const ax=new THREE.Vector3().crossVectors(Ff,r.N).normalize();
+    const spr=(sp.spread&&sp.spread[f.split('-')[0]])||0;
+    chain(r,names,[null,[[r.N,spr*(r.left?-1:1)],[ax,a[0]]],[[ax,a[1]]],[[ax,a[2]]]]);}
+  const t=sp.thumb||{};const names=TJ.map(j=>'thumb-'+j);
+  const Ft=r.P('thumb-tip').clone().sub(r.P('thumb-phalanx-proximal')).normalize();const tax=new THREE.Vector3().crossVectors(Ft,r.N).normalize();
+  const c=t.curl||[0,0,0];
+  chain(r,names,[[[r.F,(t.opp||0)*(r.left?-1:1)],[r.N,(t.swing||0)*(r.left?-1:1)],[tax,c[0]]],[[tax,c[1]]],[[tax,c[2]]]]);
+  if(sp.arm){const target=N3(...sp.arm).applyQuaternion(r.root.quaternion.clone().invert()),fb=r.bones.forearm;qA.setFromUnitVectors(r.armDir,target);
+    fb.position.sub(r.P('wrist')).applyQuaternion(qA).add(r.P('wrist'));fb.quaternion.premultiply(qA)}
+}
+function orient(r,Fw,Nw){
+  Nw=Nw.clone().sub(Fw.clone().multiplyScalar(Nw.dot(Fw))).normalize();
+  const m0=new THREE.Matrix4().makeBasis(r.F,r.N,new THREE.Vector3().crossVectors(r.F,r.N));
+  const m1=new THREE.Matrix4().makeBasis(Fw,Nw,new THREE.Vector3().crossVectors(Fw,Nw));
+  r.root.quaternion.setFromRotationMatrix(m1.multiply(m0.transpose()));
+}
+function boneLocal(r,name){return r.bones[name].position.clone().multiplyScalar(100).applyQuaternion(r.root.quaternion).add(r.root.position)}
+// ---- the grip
+// left hand: thumb planted on the dirt, palm lifted, MIDDLE finger raised highest: it is the trigger
+// right hand: thumb and index pinch the marble against that fingertip and pull it back; letting go springs it forward
+const GRIP={
+  L:{F:[-.22,.16,.96],N:[0,-1,0],arm:[.4,.12,-.9],
+     pose:{index:[1.16,.45,.15],ring:[1.03,.41,.15],pinky:[1.2,.46,.15],spread:{index:-.3,ring:.2,pinky:.42},thumb:{opp:-.4,swing:-.2,curl:[0,0,0]}},
+     trig:{touch:[-.44,-.03,0],cock:[-.74,-.14,-.08],out:[.05,.12,.1]}},
+  R:{F:[.6,-.4,.69],N:[.2,-1,-.1],arm:[-.42,.12,-.9],mid:[.03,1.33,.05],
+     pose:{index:[.9,1.12,.67],middle:[1.0,1.2,.7],ring:[1.15,1.3,.8],pinky:[1.25,1.4,.85],thumb:{opp:.5,swing:.2,curl:[.08,.2,.2]}}},
+};
+const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+function leftPose(c){const t=GRIP.L.trig,k=Math.min(1,Math.abs(c));return Object.assign({},GRIP.L.pose,{middle:mix(t.touch,c>=0?t.cock:t.out,k),arm:GRIP.L.arm})}
+function rightPose(o){const P=GRIP.R.pose; // o: how far the pinch has opened after letting go
+  return Object.assign({},P,{index:P.index.map(v=>v*(1-.6*o)),thumb:{opp:P.thumb.opp,swing:P.thumb.swing-.45*o,curl:P.thumb.curl},arm:GRIP.R.arm})}
+const rBase=V(0,0,0),m0=V(0,0,0),marbleLocal=V(0,LH*S,0),relOff=V(0,0,0),offV=V(0,0,0);
+function tipFrame(){ // position and orientation of the trigger fingertip (left middle finger)
+  const tip=boneLocal(LEFT,'middle-finger-tip'),dir=tip.clone().sub(boneLocal(LEFT,'middle-finger-phalanx-distal')).normalize();
+  const n=LEFT.N.clone().applyQuaternion(LEFT.root.quaternion);n.sub(dir.clone().multiplyScalar(n.dot(dir))).normalize();
+  return{tip,dir,n,q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir,n,new THREE.Vector3().crossVectors(dir,n)))};
+}
+function triggerMarble(){ // where the marble sits: pressed on the pad of that fingertip
+  const f=tipFrame();return f.tip.clone().add(f.n.multiplyScalar(MRAD+GRIP.pad[0])).sub(f.dir.multiplyScalar(GRIP.pad[1]));
+}
+const tip0=V(0,0,0),qTip0=new THREE.Quaternion(),qR0=new THREE.Quaternion(),relQ=new THREE.Quaternion(),relP=V(0,0,0);
+GRIP.pad=[.75,.9];
+function setupHands(){
+  orient(LEFT,N3(...GRIP.L.F),N3(...GRIP.L.N));pose(LEFT,leftPose(0));
+  LEFT.root.position.set(0,0,0);LEFT.root.position.copy(V(0,HY,0).sub(triggerMarble()));m0.copy(triggerMarble());{const f=tipFrame();tip0.copy(f.tip);qTip0.copy(f.q);relP.copy(f.tip);relQ.identity()}
+  orient(RIGHT,N3(...GRIP.R.F),N3(...GRIP.R.N));qR0.copy(RIGHT.root.quaternion);pose(RIGHT,rightPose(0));RIGHT.root.position.set(0,0,0);
+  const mid=boneLocal(RIGHT,'thumb-tip').add(boneLocal(RIGHT,'index-finger-tip')).multiplyScalar(.5);
+  RIGHT.root.position.copy(V(GRIP.R.mid[0],HY+GRIP.R.mid[1],GRIP.R.mid[2]).sub(mid));rBase.copy(RIGHT.root.position);
+  if(DBG&&window.__d){const o={};for(const[k,r]of[['L',LEFT],['R',RIGHT]])for(const n of['wrist','forearm','thumb-tip','index-finger-tip','index-finger-phalanx-distal','middle-finger-tip','middle-finger-phalanx-proximal','pinky-finger-tip','ring-finger-phalanx-distal'])o[k+':'+n]=boneLocal(r,n).toArray().map(v=>+v.toFixed(1));window.__d.tips=o}
+}
+function poseFinger(c,o=0){ // c: 1 = finger bent fully back, 0 = neutral (launch point), <0 = follow-through; o: 0→1 right hand lets go
+  cockNow=c;if(!RIGHT)return;
+  pose(LEFT,leftPose(c));
+  if(c>=0)marbleLocal.copy(triggerMarble());
+  // the right hand is locked to the fingertip it is pinching: it moves and tilts with it, so the two hands never pass through each other…
+  if(!o){const f=tipFrame();relQ.copy(f.q).multiply(qTip0.clone().invert());relP.copy(f.tip)}
+  RIGHT.root.quaternion.copy(relQ).multiply(qR0);pose(RIGHT,rightPose(o));
+  offV.copy(rBase).sub(tip0).applyQuaternion(relQ).add(relP);
+  RIGHT.root.position.copy(offV).add(V(-2.2,2.6,-2.4).multiplyScalar(o));   // …then it opens and lifts away
+  for(const r of[LEFT,RIGHT])if(r.sleeve){const w=boneLocal(r,'wrist'),f=boneLocal(r,'forearm'),d=f.sub(w).normalize();r.sleeve.position.copy(w).addScaledVector(d,ARM_L+SLEEVE/2-4);r.sleeve.quaternion.setFromUnitVectors(Y_UP,d)}
+}
+// shadow-only sleeves: the arm meshes stop at the elbow, so without these their shadows end in a blunt stump on the dirt
+const SLEEVE=170,Y_UP=V(0,1,0);let ARM_L=22;
+const ease=t=>t*t*(3-2*t);
+function setHandIn(a){hand.visible=a>0.01;hand.userData.off=1-ease(Math.min(1,Math.max(0,a)))} // 0 = out of frame toward the player, 1 = in place
+function placeHand(ox,oy,ya){const o=hand.userData.off||0;hand.position.copy(local(0,-7*o,-34*o,ox,oy,ya));hand.rotation.y=ya}
+function buildHands(){
+  // skin: baked colour, relief (knuckle creases, tendons, veins, nails, pores) and gloss maps
+  A.skinD.colorSpace=THREE.SRGBColorSpace;for(const k of['skinD','skinN','skinR'])A[k].anisotropy=8;
+  skinMat=new THREE.MeshPhysicalMaterial({map:A.skinD,normalMap:A.skinN,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.skinR,roughness:1,metalness:0,sheen:.28,sheenRoughness:.5,sheenColor:new THREE.Color('#e8a78c'),envMapIntensity:.85});
+  LEFT=makeRig(A.hand,true);RIGHT=makeRig(A.hand,false);setupHands();
+  ARM_L=LEFT.P('forearm').distanceTo(LEFT.P('wrist'))*100;const sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+  for(const r of[LEFT,RIGHT]){r.sleeve=new THREE.Mesh(new THREE.CylinderGeometry(5,4.1,SLEEVE,10,1),sm);r.sleeve.castShadow=true;r.sleeve.frustumCulled=false;hand.add(r.sleeve)}poseFinger(cockNow);
+}
+
+// ================= GAME =================
+let drag=null,kb=null,queued=false,paused=false,openSheet=null,howBack=null;
+let gen=0;const timers=[];
+const later=(fn,ms)=>{timers.push({t:ms/1000,fn,g:gen})};   // timers run on game time: they pause with the game and the tab, and die with an abandoned game
+function runTimers(dt){for(let i=timers.length-1;i>=0;i--){const t=timers[i];if(t.g!==gen){timers.splice(i,1);continue}if((t.t-=dt)<=0){timers.splice(i,1);t.fn()}}}
+let aimO={x:0,y:0},snapT=0,snapC=0,handA=0,mode=2,players=[],cur=0,state='load',yaw=Math.PI,cock=0,flickT=-1,shotT=0,shots=0,captured=[],shotPose=null,idleT=0,lastQ=0,flying=0,ghostOn=false,idleTip=false;
+const tut={shot:false,aimed:false,pulled:false,touched:false};   // what the player has already done once
+const SENS=[.55,1,1.7];let sensI=store.d.sens===0||store.d.sens===2?store.d.sens:1;
+function setup(intro){
+  gen++;timers.length=0;cancelPull(true);
+  for(const m of marbles)dropBody(m);if(striker)dropBody(striker);
+  fx.clear();marbles=[];let s=0;
+  while(marbles.length<N&&s++<5000){
+    const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*RING.r*.6,x=RING.x+Math.cos(a)*d,y=RING.y+Math.sin(a)*d;
+    if(marbles.every(m=>Math.hypot(m.x-x,m.y-y)>MR*3.4)){const b=body(x,y,MR,'m');b.style=STYLES[marbles.length%STYLES.length];b.mesh=makeMarble(MR,b.style);b.wasIn=true;syncMesh(b);marbles.push(b)}
+  }
+  players=[{name:'Player 1',col:PCOL[0]},{name:'Player 2',col:PCOL[1]}].slice(0,mode).map(p=>Object.assign(p,{score:0,shown:0,pos:null,st:{shots:0,hits:0,best:0}}));
+  cur=0;captured=[];shots=0;striker=null;flying=0;shotPose=null;flickT=-1;
+  for(const i of[0,1])$('p'+i).querySelector('.tray').textContent='';
+  $('p1').style.display=mode===2?'':'none';$('p0').querySelector('.nm').textContent=mode===2?'Player 1':'Shots';$('p0').style.maxWidth=mode===1?'80vw':'';
+  $('pop').classList.remove('go');coach();ghost(false);
+  if(intro){state='intro';updHud();return}
+  startTurn(true);
+}
+function placeStriker(p){
+  if(striker)dropBody(striker);
+  const pos=p.pos||START;striker=body(pos.x,pos.y,SR,'s');aimO={x:pos.x,y:pos.y};handA=0;striker.mesh=makeMarble(SR,p.col);syncMesh(striker);
+  yaw=Math.atan2(RING.x-striker.x,RING.y-striker.y);
+}
+function startTurn(first){
+  const p=players[cur];placeStriker(p);state='aim';cock=0;flickT=-1;queued=false;idleT=0;idleTip=false;updHud();
+  if(mode===2){toast(`${p.name}'s turn`,p.col.hex);if(!first)sfx.turn()}else if(first)toast('Knock every marble out of the ring');
+  if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);
+}
+function updHud(){
+  players.forEach((p,i)=>{const el=$('p'+i);el.querySelector('.dot').style.background=p.col.hex;el.querySelector('b').textContent=mode===1?shots:p.shown;el.classList.toggle('on',i===cur&&state!=='intro')});
+  $('p0').querySelector('small').textContent=mode===1?`${players[0].shown} of ${N} out`+(store.d.best?` · best ${store.d.best}`:''):'';
+}
+let tt;function toast(t,col){const el=$('toast'),d=el.firstElementChild;$('toastT').textContent=t;if(col)d.style.background=col;else d.removeAttribute('style');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2000)}
+// the prompt pill at the bottom: text plus (optionally) which of the three steps the player is on
+let coachNow='';function coach(t,step=-1){const el=$('coach'),key=(t||'')+step;if(key===coachNow)return;coachNow=key;if(!t){el.classList.remove('show');return}
+  $('coachT').textContent=t;const s=el.firstElementChild;if(step>=0){if(s.children.length!==3)s.innerHTML='<i></i><i></i><i></i>';[...s.children].forEach((c,i)=>c.classList.toggle('on',i<=step))}else s.textContent='';el.classList.add('show')}
+function ghost(on){on=!!on&&!CALM;if(on===ghostOn)return;ghostOn=on;$('ghost').classList.toggle('on',on)}   // a ghost finger that performs aim, pull, release
+const WORDS=['','','Two in one shot','Three in one shot','Four in one shot','Five in one shot'];
+function callout(n){const el=$('pop');el.firstElementChild.textContent='+'+n;el.lastElementChild.textContent=WORDS[n]||`${n} in one shot`;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');buzz([12,50,12])}
+function shoot(){snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
+function launch(){                                   // …and the marble leaves it at the neutral point
+  launchShot(striker,aimO.x,aimO.y,yaw,snapC);
+  shotPose={x:aimO.x,y:aimO.y,yaw,c:snapC};fx.slowUsed=false;fx.slowT=0;pushK=0;pushOK=Math.abs(Math.sin(yaw)*(RING.y-aimO.y)-Math.cos(yaw)*(RING.x-aimO.x))<RING.r*1.6&&Math.sin(yaw)*(RING.x-aimO.x)+Math.cos(yaw)*(RING.y-aimO.y)>0;flickT=0;state='moving';shotT=0;shots++;players[cur].st.shots++;updHud();sfx.flick(snapC);buzz(10);
+  if(!tut.shot){tut.shot=true;store.set('seen',1)}coach();ghost(false);
+  for(const m of marbles)m.wasIn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;
+}
+function settle(){
+  const p=players[cur],won=[];
+  for(const m of marbles)if(!m.out&&Math.hypot(m.x-RING.x,m.y-RING.y)>RING.r){m.out=true;captured.push(m);won.push(m)}
+  const got=won.length,flyMs=got?300+got*130:0;p.score+=got;if(got){p.st.hits++;p.st.best=Math.max(p.st.best,got);collect(won,cur);if(got>1)callout(got)}
+  if(!marbles.some(m=>!m.out)){state='over';later(over,750+flyMs);return}
+  const sIn=Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r;
+  if(sIn){p.pos=null;toast(got?`+${got}, but your shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();return next(flyMs)}
+  p.pos={x:striker.x,y:striker.y};
+  if(got){toast(got>1?`+${got} · shoot again`:'+1 · shoot again from here');later(()=>{aimO={x:striker.x,y:striker.y};yaw=Math.atan2(RING.x-striker.x,RING.y-striker.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false},700+got*110)}
+  else{toast(mode===2?'Nothing out · turn passes':'Nothing out');sfx.miss();next()}
+}
+function next(extra=0){state='wait';later(()=>{if(mode===2)cur=1-cur;startTurn()},900+extra)}
+// --- captured marbles fly up to their owner's score chip; the number counts up as each one lands
+const FLY=.62,flyV=V(0,0,0);
+function collect(won,owner){
+  const b=$('p'+owner).querySelector('b').getBoundingClientRect(),nx=(b.left+b.width/2)/innerWidth*2-1,ny=1-(b.top+b.height/2)/innerHeight*2;
+  won.forEach((m,i)=>{m.owner=owner;m.fly={t:-(.22+i*.13)/FLY,nx,ny,x:m.x*S,y:m.z*S,z:m.y*S,i};flying++});
+}
+function flyStep(m,dt){
+  const f=m.fly;f.t+=dt/FLY;if(f.t<0)return;
+  if(m.caus)m.caus.visible=false;
+  if(f.t>=1||CALM){m.fly=null;m.shrink=0;m.mesh.visible=false;flying--;arrive(m,f.i);return}
+  const t=f.t,e=t*t*t*(3-2*t);                         // a slow lift, then it races to the chip
+  flyV.set(f.nx,f.ny,.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(24).add(camera.position);
+  m.mesh.position.set(f.x+(flyV.x-f.x)*e,f.y+(flyV.y-f.y)*e+Math.sin(Math.PI*Math.min(1,t*1.25))*5*(1-e),f.z+(flyV.z-f.z)*e);
+  m.mesh.scale.setScalar(m.r*S*(1-.7*e));m.mesh.rotateX(dt*8);
+}
+function arrive(m,i){
+  const p=players[m.owner];if(!p)return;p.shown++;updHud();const el=$('p'+m.owner),b=el.querySelector('b');
+  if(mode===2){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  const d=document.createElement('i'),pal=m.style.pal;d.style.background=`radial-gradient(circle at 35% 30%,#fff 0 10%,${pal[0]} 45%,${pal[1]} 130%)`;el.querySelector('.tray').appendChild(d);
+  sfx.collect(i);buzz(6);
+}
+function over(){
+  state='over';$('pop').classList.remove('go');for(const p of players)p.shown=p.score;updHud();
+  const pct=s=>s.shots?Math.round(s.hits/s.shots*100)+'%':'0%',S_=$('ovS');let h='';
+  $('overSwap').textContent=mode===2?'Switch to solo':'Switch to two players';$('ovTag').hidden=true;
+  if(mode===2){const[a,b]=players;$('ovT').textContent=a.score===b.score?'It’s a draw':(a.score>b.score?a:b).name+' wins';$('ovP').textContent=`${Math.max(a.score,b.score)} marbles to ${Math.min(a.score,b.score)}`;
+    S_.className='stats';S_.style.gridTemplateColumns='1fr auto auto auto auto';h='<span></span><span class="h">Marbles</span><span class="h">Shots</span><span class="h">Accuracy</span><span class="h">Best</span>';
+    for(const p of players)h+=`<span class="who"><span class="dot" style="background:${p.col.hex}"></span>${p.name}</span><span class="n">${p.score}</span><span class="n">${p.st.shots}</span><span class="n">${pct(p.st)}</span><span class="n">${p.st.best}</span>`;
+    $('again').textContent='Rematch'}
+  else{const p=players[0],best=store.d.best,nb=!best||shots<best;if(nb)store.set('best',shots);$('ovT').textContent='Ring cleared';$('ovP').textContent=`All ${N} marbles in ${shots} shots`+(best&&!nb?` · your best is ${best}`:'');$('ovTag').hidden=!(nb&&best);
+    S_.className='stats solo';S_.style.gridTemplateColumns='1fr 1fr 1fr';h=`<span class="h">Shots</span><span class="h">Accuracy</span><span class="h">Best shot</span><span class="n">${shots}</span><span class="n">${pct(p.st)}</span><span class="n">${p.st.best}</span>`;
+    $('again').textContent='Play again'}
+  S_.innerHTML=h;sfx.win();sheet('over');
+}
+
+// ================= SHEETS: start, pause menu, how to play, game over =================
+const SHEETS=['start','menu','how','over'];
+function sheet(id){
+  openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=id==='menu'||id==='how';
+  document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start'));
+  if(id){cancelPull(true);const b=$(id).querySelector('button');if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')!==sfx.isMuted());for(const b of $('sensSeg').children)b.setAttribute('aria-pressed',+b.dataset.v===sensI)}
+function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnP').textContent=mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';syncSeg();sheet('menu')}
+function newGame(m){if(state==='load')return;if(m)mode=m;sheet(null);setup()}
+$('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>newGame();
+$('swapBtn').onclick=$('overSwap').onclick=()=>newGame(mode===2?1:2);
+$('startTwo').onclick=()=>newGame(2);$('startSolo').onclick=()=>newGame(1);
+$('startHow').onclick=()=>{howBack='start';sheet('how')};$('howBtn').onclick=()=>{howBack='menu';sheet('how')};$('howOk').onclick=()=>sheet(howBack);
+$('sndBtn').onclick=()=>{setMute(!sfx.isMuted());$('sndBtn').blur()};$('sndSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMute(b.dataset.v==='0')};
+$('sensSeg').onclick=e=>{const b=e.target.closest('button');if(b){sensI=+b.dataset.v;store.set('sens',sensI);syncSeg()}};
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')){sfx.unlock();sfx.ui()}},true);
+// audio may only start inside a gesture, and iOS parks it again after interruptions: every gesture gets a chance to wake it
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>sfx.unlock(),{capture:true,passive:true});
+
+// ================= INPUT =================
+// --- the pull gauge, drawn beside the point where the drag started
+const GA=$('gauge');
+function gaugeOpen(){const side=drag.x>innerWidth*.5?-1:1;GA.style.transform=`translate(${drag.x+side*54}px,${drag.y}px)`;GA.children[1].style.height=drag.full+'px';GA.children[2].style.top=12+drag.full+'px';GA.children[3].className='gl '+(side<0?'l':'r');gaugeSet()}
+function gaugeSet(){const l=GA.children[3],txt=cock>=1?'Full power':cock>.06?Math.round(cock*100)+'%':drag.maxC>.06?'Let go to cancel':'';
+  GA.classList.toggle('show',cock>.02||drag.maxC>.06);GA.classList.toggle('full',cock>=1);GA.children[1].firstElementChild.style.transform=`scaleY(${cock})`;
+  l.style.transform=`translateY(${cock*drag.full+2}px)`;if(l.textContent!==txt)l.textContent=txt;l.style.display=txt?'':'none'}
+function detents(){const q=cock*5|0;if(q>lastQ){sfx.detent(cock);if(q===5)buzz(12)}lastQ=q}
+function endPull(){drag=null;kb=null;cv.classList.remove('dragging');GA.classList.remove('show');$('pow').classList.remove('show')}
+function release(){   // the pointer or key was let go
+  const c=cock;endPull();
+  if(c>.06){if(handA>.9)shoot();else queued=true}   // released before the hands arrived: the shot waits for them instead of being lost
+  else{cock=0;if(!tut.shot)coach(c>.02?'Pull further down, then let go':'Drag sideways to aim, pull down, then let go',-1);else if(c>.02){coach('Pull further down to shoot',-1);idleTip=true}}
+}
+function cancelPull(quiet){if(!drag&&!kb&&!queued)return;endPull();cock=0;queued=false;if(!quiet&&state==='aim')toast('Shot cancelled')}
+cv.addEventListener('pointerdown',e=>{
+  if(drag){if(e.pointerId!==drag.id)cancelPull();return}     // a second finger cancels the pull
+  if(state!=='aim'||kb||paused)return;
+  const full=Math.max(70,Math.min(innerHeight*.3,innerHeight-e.clientY-24));   // full power is a 30% pull, or less when there is no room left below the finger
+  cock=0;queued=false;lastQ=0;idleT=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,full,maxC:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  cv.classList.add('dragging');ghost(false);tut.touched=true;gaugeOpen();
+  if(!tut.shot)coach(tut.aimed?'Pull down to bend the finger back':'Drag sideways to aim',tut.aimed?1:0);else{coach();idleTip=false}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x;
+  yaw=drag.yaw-dx*2.2/Math.max(innerWidth,480)*SENS[sensI];
+  cock=Math.max(0,Math.min(1,(e.clientY-drag.y)/drag.full));drag.maxC=Math.max(drag.maxC,cock);detents();gaugeSet();
+  if(!tut.shot){if(Math.abs(dx)>36)tut.aimed=true;if(cock>.2)tut.pulled=true;
+    if(cock>.2)coach('Let go to shoot',2);else if(tut.pulled&&cock<=.06)coach('Let go to cancel, or pull down again',1);else if(tut.aimed)coach('Pull down to bend the finger back',1);else coach('Drag sideways to aim',0)}
+});
+cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)release()});
+cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
+cv.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+// --- keyboard: arrows aim (Shift = fine), hold Space or Enter to charge and release to shoot, Esc cancels or pauses
+const keys={l:0,r:0,fine:false};let keyT=0;
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(openSheet){if(k==='Escape'){if(openSheet==='menu')sheet(null);else if(openSheet==='how')sheet(howBack)}return}
+  if(k==='Escape'){if(drag||kb||queued)cancelPull();else openMenu();return}
+  if(e.target.closest&&e.target.closest('button'))return;   // a focused button handles Space and Enter itself
+  if(k==='p'||k==='P')return openMenu();
+  if(k==='m'||k==='M')return setMute(!sfx.isMuted());
+  keys.fine=e.shiftKey;
+  if(k==='ArrowLeft'){keys.l=1;e.preventDefault()}else if(k==='ArrowRight'){keys.r=1;e.preventDefault()}
+  else if(k===' '||k==='Enter'){e.preventDefault();if(state==='aim'&&!drag&&!kb&&!e.repeat){kb={t:0};cock=0;queued=false;lastQ=0;idleT=0;ghost(false);tut.touched=true;$('pow').classList.add('show');if(!tut.shot)coach('Hold to build power, let go to shoot',2)}}
+});
+addEventListener('keyup',e=>{const k=e.key;keys.fine=e.shiftKey;if(k==='ArrowLeft')keys.l=0;else if(k==='ArrowRight')keys.r=0;else if((k===' '||k==='Enter')&&kb)release()});
+// --- leaving and coming back
+document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.setActive(!h);if(h){cancelPull(true);keys.l=keys.r=0}else last=performance.now()});
+addEventListener('blur',()=>{cancelPull(true);keys.l=keys.r=0});
+addEventListener('resize',()=>{if(drag)cancelPull(true)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Graphics were interrupted · restoring')});
+
+// ================= CAMERA =================
+const UP=V(0,1,0),camPos=V(0,0,0),camLook=V(0,0,0),tPos=V(0,0,0),tLook=V(0,0,0);
+function local(x,y,z,ox,oz,ya){return V(x,y,z).applyAxisAngle(UP,ya).add(V(ox*S,0,oz*S))}
+const CAM={pos:[19,37,-45],look:[-1,0,24]};let pushK=0,pushOK=true,focusD=115;
+function aimPose(ox,oz,ya,c){tPos.copy(local(CAM.pos[0],CAM.pos[1]+c*.8,CAM.pos[2]-c*1.5,ox,oz,ya));tLook.copy(local(...CAM.look,ox,oz,ya))}
+let first=true;
+
+// ================= LOOP =================
+let last=performance.now(),fpsN=0,fpsT=0,qStep=0,warm=Infinity;
+function frame(now){
+  const raw=(now-last)/1000,rdt=paused?0:Math.min(1/30,raw);last=now;
+  if(fx.slowT>0)fx.slowT-=rdt;const ts=fx.slowT>0?.22+.78*Math.pow(1-Math.min(1,fx.slowT/.6),3):1,dt=rdt*ts;   // a hard hit plays back slowly for a moment
+  windT.value+=Math.min(1/30,raw);
+  // if the device struggles, trade sharpness for speed
+  if(qStep<3&&now>warm&&raw<.5){if(raw>1/24)fpsT++;if(++fpsN===60){if(fpsT>36){if(qStep===0)usePost=false;else if(qStep===1)renderer.setPixelRatio(1);else{sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize();qStep++}else qStep=3;fpsN=fpsT=0}}
+  runTimers(rdt);
+  if(state==='aim'&&!paused){
+    const d=keys.l-keys.r;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
+    if(kb){kb.t+=rdt;cock=Math.min(1,kb.t/1.15);$('pow').firstElementChild.style.width=cock*100+'%';detents()}
+    if(queued&&handA>.9)shoot();
+    else if(!drag&&!kb&&!openSheet){idleT+=rdt;   // nobody is touching: bring the teaching back
+      if(!tut.shot){if(!ghostOn&&!store.d.seen&&handA>=1&&idleT>(tut.touched?4:.4)){ghost(true);coach('Drag sideways to aim, pull down, then let go',-1)}}
+      else if(idleT>12&&!idleTip){idleTip=true;coach('Drag to aim, pull down, then let go to shoot',-1)}}
+  }
+  if(state==='moving'){const bodies=live();stepFrame(bodies,dt);shotT+=rdt;let sp=0,gr=0,sk=0;
+    // rolling and skidding sound, trails and skid dust come from what the physics says each marble is doing: on the ground or in the air, its speed, how fast its underside is slipping, dirt or grass
+    for(const b of bodies){if(b.asleep)continue;fx.track(b,dt);if(!b.air){const s=Math.hypot(b.vx,b.vy);sp+=s;if(b.grass)gr+=s;else sk+=b.slip}}
+    sfx.frame(sp,sp?gr/sp:0,sk,ts);snd.sp=sp;snd.gr=gr;snd.sk=sk;
+    for(const m of marbles)if(!m.out){const inn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;if(m.wasIn&&!inn){fx.dust(m.x*S,m.y*S,.55,m.vx,m.vy,CHALKC,1.5);sfx.chalk()}m.wasIn=inn}   // a marble crossing the chalk kicks some of it up
+    // The physics puts the table to rest by itself after T_MAX seconds of motion. Behind that, the game's own net: whatever the physics says, the shot is over 3 s later.
+    const late=shotT>PHYS.T_MAX+3;if(late)forceRest(bodies);
+    if(late||(shotT>.2&&!moving(bodies))){state='wait';later(settle,250)}}
+  else{sfx.frame(0,0,0,1);snd.sp=snd.gr=snd.sk=0}
+  fx.update(dt);
+  for(const m of marbles)if(!m.out)syncMesh(m);
+
+  if(state==='aim'||state==='snap'){
+    handA=Math.min(1,handA+dt*2.6);setHandIn(handA);placeHand(aimO.x,aimO.y,yaw);
+    if(state==='snap'){snapT+=dt;const k=Math.min(1,snapT/.05);poseFinger(snapC*(1-k*k),k);if(k>=1)launch()}
+    else poseFinger(Math.max(0,cock+(drag||kb||queued?0:Math.sin(now/400)*.02)));
+    if(state!=='moving'){ // the marble rides the fingertip (and is lifted onto it at the start of a turn)
+      const w=local(marbleLocal.x,marbleLocal.y,marbleLocal.z,aimO.x,aimO.y,yaw),e=state==='snap'?1:handA<.75?0:Math.min(1,dt*(handA<1?10:30));
+      striker.x+=(w.x/S-striker.x)*e;striker.y+=(w.z/S-striker.y)*e;striker.z+=(w.y/S-striker.z)*e;striker.vz=0}
+  }else if(flickT>=0&&shotPose){
+    flickT+=dt;const t=flickT;
+    setHandIn(1-Math.max(0,t-.5)/.55);placeHand(shotPose.x,shotPose.y,shotPose.yaw);
+    poseFinger(-Math.min(1,t/.07)*shotPose.c,1);
+  }else setHandIn(0);
+  if(striker)syncMesh(striker);
+
+  // aim guide: dots that end where the shooter would come to rest if it hit nothing, and a ring there (orange when that is inside the chalk ring)
+  const showDots=state==='aim'&&handA>.6&&!queued,pull=showDots&&cock>.02;
+  if(pull)predict();
+  const sx=aimO.x*S,sz=aimO.y*S,far=pull&&pred.d>1,ex=far?pred.ex*S:sx+Math.sin(yaw)*46,ez=far?pred.ey*S:sz+Math.cos(yaw)*46;
+  const nd=far?Math.max(1,Math.min(dots.length,Math.round(pred.d/3.2))):dots.length;   // a short shot gets few dots (about one every 3 cm), so a gentle pull does not smear them into a bar
+  for(let i=0;i<dots.length;i++){const d=dots[i];
+    if(!showDots||i>=nd){d.visible=false;continue}
+    const t=(i+1)/(nd+1);
+    d.visible=true;d.position.set(sx+(ex-sx)*t,.12,sz+(ez-sz)*t);
+    d.material.opacity=far?.45+.5*(1-t):.42*(1-t);d.scale.setScalar(1.3-.35*t)}
+  rest.visible=far;if(far){rest.position.set(ex,.13,ez);rest.material.color.copy(Math.hypot(pred.ex-RING.x,pred.ey-RING.y)<RING.r?WARNC:CHALKC)}
+
+  if(state==='intro'){const a=CALM?.6:.6+now*.00004;tPos.set(RING.x*S+Math.sin(a)*44,camera.aspect<1?19:14,RING.y*S+Math.cos(a)*44);tLook.set(RING.x*S,1,RING.y*S)}   // start card: a slow drift around the ring
+  else if(state==='aim'||state==='snap'){aimPose(aimO.x,aimO.y,yaw,cock)}
+  else if(shotPose){ // rise a little to watch the shot
+    const w=Math.min(1,shotT/1.2),ringV=V(RING.x*S,0,RING.y*S);
+    tPos.copy(local(CAM.pos[0],CAM.pos[1]+w*10,CAM.pos[2]-w*4,shotPose.x,shotPose.y,shotPose.yaw));
+    tLook.copy(local(...CAM.look,shotPose.x,shotPose.y,shotPose.yaw)).lerp(ringV,w*.75);
+    // as the shooter closes on the ring, push in for a close look at the hit
+    if(state==='moving'&&pushOK){const d=Math.hypot(striker.x-RING.x,striker.y-RING.y)*S;pushK=Math.max(pushK,Math.min(1,Math.max(0,(95-d)/55)))}
+    const pk=ease(pushK),dir=V(Math.sin(shotPose.yaw),0,Math.cos(shotPose.yaw)),back=camera.aspect<1?1.35:1;   // a tall screen sees less to the sides: stay further back so the whole ring is in view
+    tPos.lerp(ringV.clone().addScaledVector(dir,-58*back).add(V(dir.z*9,30*back,-dir.x*9)),pk);tLook.lerp(ringV.clone().addScaledVector(dir,4),pk);
+  }
+  if(first){camPos.copy(tPos);camLook.copy(tLook);first=false}
+  const cdt=state==='intro'?Math.min(1/30,raw):dt,kk=1-Math.exp(-cdt*(drag?18:5));camPos.lerp(tPos,kk);camLook.lerp(tLook,kk);
+  camera.position.copy(camPos);camera.lookAt(camLook);
+  if(!CALM&&state==='aim'){const t=now/1000;camera.position.x+=(Math.sin(t*.9)+.5*Math.sin(t*2.3))*.1;camera.position.y+=(Math.sin(t*1.3+1)+.4*Math.sin(t*2.9))*.08;camera.rotateZ(Math.sin(t*.7)*.0025)}   // a hand-held camera is never perfectly still
+  if(window.__cam){camera.position.copy(hand.localToWorld(window.__cam[0].clone()));camera.lookAt(hand.localToWorld(window.__cam[1].clone()))}
+  sun.target.position.copy(camLook);sun.position.copy(camLook).addScaledVector(SUN_DIR,400);
+  if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
+
+  if(usePost&&composer){focusD+=(camera.position.distanceTo(camLook)*(state==='aim'||state==='snap'?1.55:1)-focusD)*Math.min(1,Math.min(1/30,raw)*4);bokeh.uniforms.focus.value=focusD;grainPass.uniforms.t.value=now%1000;composer.render()}
+  else renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+
+const INTRO=!DBG||/intro/.test(location.search);   // the debug URL drops straight into a game, as test tools expect
+loadAll().then(()=>{
+  buildWorld();fx.init();buildHands();if(!MOBILE||DBG)buildPost();
+  if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
+    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,PHYS,MAXV,hooks,snd,dots,rest,ready:true,tips:null};
+  if(DBG)setupHands();
+  setMute(!!store.d.mute);
+  setup(INTRO);$('load').remove();if(INTRO)sheet('start');else document.body.classList.remove('veil');
+  warm=performance.now()+2500;requestAnimationFrame(frame);
+}).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

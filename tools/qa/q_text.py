@@ -1,0 +1,52 @@
+# Interface text audit: every visible text node on every sheet and HUD state must be Inter (no serif fallback first), weight 400 or 500,
+# no emoji, no ALL CAPS, no Title Case phrases. Also lists every string for a human read-through.
+from qa_common import *
+AUDIT=r"""(()=>{const out=[],seen=new Set();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const s=n.textContent.trim();if(!s)continue;const el=n.parentElement;if(el.closest('script,style'))continue;const cs=getComputedStyle(el);
+   const r=el.getBoundingClientRect();const vis=r.width>0&&r.height>0&&cs.visibility!=='hidden'&&!el.closest('[hidden]');
+   out.push({s,fam:cs.fontFamily,w:cs.fontWeight,size:parseFloat(cs.fontSize),tt:cs.textTransform,fs:cs.fontStyle,vis,clip:vis&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)})}
+ for(const el of document.querySelectorAll('[aria-label],[title]'))out.push({s:el.getAttribute('aria-label')||el.getAttribute('title'),fam:'Inter',w:'400',size:14,tt:'none',fs:'normal',vis:false,attr:true});
+ return out})()"""
+import re
+EMOJI=re.compile('[\U0001F000-\U0001FAFF☀-➿️←-⇿⬀-⯿]')
+def bad_case(s):
+    words=[w for w in re.findall(r"[A-Za-z’']+",s)]
+    if any(len(w)>1 and w.isupper() for w in words):return 'caps'
+    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I')]
+    # a capital after the first word is fine after a sentence break or a separator
+    for w in caps:
+        i=s.find(w)
+        if i>1 and s[:i].rstrip()[-1:] not in('.',':','·','|','?','!'):return 'title case: '+w
+    return ''
+async def main():
+    t=T();allrows={}
+    async with async_playwright() as p:
+        for W,H,touch in((1280,720,False),(390,844,True),(1920,900,False),(844,390,True)):
+            pg=await open_page(p,W,H,touch=touch,query='?intro');await fast(pg);await ev(pg,"__d.post=false;try{localStorage.clear()}catch(e){}")
+            await pg.wait_for_timeout(600)
+            fonts=await ev(pg,"({i4:document.fonts.check('400 14px Inter'),i5:document.fonts.check('500 14px Inter'),n:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.weight)})")
+            rows=[]
+            async def grab(state):
+                for r in await ev(pg,AUDIT):r['state']=state;rows.append(r)
+            await grab('start');await pg.click('#startHow');await grab('how');await pg.click('#howOk');await pg.click('#startTwo');await step(pg,120);await grab('aim')
+            await pull(pg,W,H,.5);await grab('pull');await pg.mouse.move(W/2,H*.3+H*.31);await step(pg,2);await grab('full');await pg.mouse.move(W/2,H*.3+1);await step(pg,2);await grab('cancel');await pg.mouse.up();await step(pg,5)
+            await pg.keyboard.press('p');await grab('menu');await pg.keyboard.press('Escape')
+            await ev(pg,"(()=>{const m=__d.marbles;m[0].x=300;m[1].x=-300;m[2].y=-320;__d.striker.x=0;__d.striker.y=600;__d.settle()})()");await step(pg,10);await grab('callout');await step(pg,200)
+            await ev(pg,"(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over two')
+            await pg.click('#overSwap');await step(pg,60);await grab('solo aim')
+            await ev(pg,"__d.store.set('best',20);(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.players[0].st.shots=7;__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over solo')
+            vis=[r for r in rows if r['vis']]
+            fam=[r for r in vis if not r['fam'].lstrip('"\'').startswith('Inter') or 'serif' in r['fam'].replace('sans-serif','')]
+            wt=[r for r in vis if r['w'] not in('400','500')]
+            small=[r for r in vis if r['size']<12]
+            clip=[r for r in vis if r['clip']]
+            em=[r for r in rows if EMOJI.search(r['s'])];case=[(r['s'],bad_case(r['s'])) for r in rows if bad_case(r['s']) or r['tt']!='none' or r['fs']!='normal']
+            t.check(f'{W}x{H}: Inter 400 and 500 are loaded and used by every visible text node ({len(vis)} nodes over 11 screens)',fonts['i4'] and fonts['i5'] and any('Inter' in f for f in fonts['n']) and not fam,f"loaded {sorted(set(fonts['n']))} bad {[(r['s'],r['fam']) for r in fam[:3]]}")
+            t.check(f'{W}x{H}: only weights 400 and 500',not wt,str([(r['s'],r['w']) for r in wt[:4]]))
+            t.check(f'{W}x{H}: no emoji, no capitals-only words, no title case, no italics or text-transform',not em and not case,str(em[:3])+str(case[:4]))
+            t.check(f'{W}x{H}: nothing smaller than 12 px, no text outside the screen',not small and not clip,str([(r['s'],r['size'],r['state']) for r in (small+clip)[:4]]))
+            for r in rows:allrows.setdefault(r['s'],set()).add(r['w'] if not r.get('attr') else 'label')
+            await pg.b.close()
+    print('every string seen:');[print('  ',sorted(v),k) for k,v in sorted(allrows.items())]
+    print('q_text: ALL PASS' if t.ok else 'q_text: FAILED');sys.exit(0 if t.ok else 1)
+asyncio.run(main())

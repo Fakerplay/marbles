@@ -53,3 +53,32 @@ Change solo or two-player play. Weaken a check (list every changed one). Make an
 
 ## Report
 PLAN2 section 7. Line 3: N4, N5, N6 and every suite of the regression with its result. Add: corrections seen in the browser games, messages per second, sizes, every changed check, every change to `net*.js`, and what the user must do to go live (three lines).
+
+
+---
+
+## Appendix (added by the dispatcher after wave 1; master is 3957431, tree clean, fast checks pass)
+
+### Read first
+- `briefs/r2-interfaces.md` (written by r2-net): the exact exports of `src/net.js` and `src/net_supabase.js`, the room object, events, statuses, storage key and commands. Integrate from that file, not from PLAN2's sketch, where they differ.
+- The Supabase project exists. Its public URL and publishable key are in `/home/claude/dispatch/supabase.env`; put them into the site's `online.json` as the plan's config format says (both are public values that ship in the site; never store or ask for any secret key). r2's live smoke test passed once from Node against this project (`SUPABASE_URL=… SUPABASE_KEY=… NODE_USE_ENV_PROXY=1 node tools/net/live_supabase.mjs`: 7 of 7; one-way latency about 45 ms). It has never run in a browser.
+
+### Dispatcher rulings on the engineers' open questions
+1. `net.js` is 16.7 KB minified: load it with `import()` when the player opens the Online card (and `net_supabase.js` only when the transport is `supabase`), so local play pays nothing. esbuild must split it (`--splitting --format=esm`) or build it as a second entry; check_release and q_release must then accept the extra hashed chunk(s): change those checks openly and list them.
+2. Supabase counts every delivery (one broadcast to one opponent = 2 messages); the Free plan allows 100 a second per project and 2 million per billing cycle. Ship `aimHz` 4 in `online.json`. The README must state the capacity plainly: roughly 15 to 20 rooms playing at the same time on the Free plan.
+3. The seat rule as built stays: a newcomer gets a seat only when its holder has left Presence, said `bye`, or been silent for 30 s. Say so in the README.
+4. Do not add `"type":"module"` to package.json (the Node warning is harmless; build tools must not break).
+5. High keeps the plan's refraction rule for now (one pixel per CSS pixel). r1 found new High's marbles softer than old High's (contrast 0.78x). `__d.refractScale` is exposed so the dispatcher can compare both on the owner's Mac after deployment; do not change it.
+6. The 25 MB of pictures in `perf/r2` stay in the repository; they never enter the release.
+
+### What r1-feel changed that you must respect
+- Game time is `min(0.1 s, frame interval)` and is never scaled; the impact slow motion is gone (`fx.slowT`, `fx.slowUsed`, `REFRACT_SCALE` no longer exist on `__d`). The first frame starts the clock; `raw=max(0,…)`.
+- Open and close every new card through `sheet()`: that is where the Auto governor is paused and restarted. A new sheet id must be added to `SHEETS`.
+- `draw(now, raw)` renders one frame without advancing the game. "Run the shot to rest at once when the page is hidden" is NOT implemented and is yours if the protocol needs it (a hidden tab must still deliver `rested()`; browsers stop animation frames in hidden tabs).
+- New post chain (RenderPass, DofPass at half size, BloomPass, FinishPass); `bokeh` on `__d` is the DofPass; High `pixelRatioCap` 1.5; Medium glass `refract`; `GOV.loadWarmMs` 6000; warm-up behind the loading screen (`__d.warm.info`).
+- `q_edge.py` imports `TOOLS` from `q_timing.py`. New tools: `tools/qa/q_timing.py`, `tools/perf/{work,glass,first_turn}.py`.
+- NOT run by r1 on its final commit: `q_games`, `tests/browser_realtime.py`, `t_flow 390 844`, `q_text`, `q_compat`, `q_load`, `q_perf`, `q_release`, `q_look` (edited, never executed), `measure.py`, and the release build with the new three.js imports (`Pass.js`, `BokehShader.js`, `OutputShader.js`). Build the release early and run these once, one browser job at a time.
+- r1's proxy miss: Medium is 1.12x the old software frame time (limit 1.10x), from the larger refraction buffer the plan asked for. Accepted; record it in the README's known issues only if the Mac shows a drop.
+
+### Owner's confirmed design calls
+No slow motion on hits; High targets 60 frames a second on Retina screens; anyone with the link can join; no shot clock.

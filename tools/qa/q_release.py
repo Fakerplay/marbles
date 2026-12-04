@@ -48,10 +48,11 @@ async def main():
         check('the game came up from the published files alone: start card visible, no debug hook',await pg.evaluate("!document.getElementById('start').hidden&&typeof window.__d==='undefined'"))
         await pg.wait_for_timeout(1500)
         local=sorted(set(u[len(BASE):].split('?')[0].split('#')[0] for u in reqs if u.startswith(BASE)));noq=[u for u in reqs if u.startswith(BASE+'assets/') and '?v=' not in u and not u.endswith('manifest.json')]
-        icons={'favicon.ico','icon.svg'};core={'index.html',B,'assets/manifest.json','fonts/inter-400.woff2','fonts/inter-500.woff2'};got=set(local)-icons;assets={f for f in got if f.startswith('assets/') and f!='assets/manifest.json'}
+        icons={'favicon.ico','icon.svg'};pre=set(re.findall(r'<link rel="modulepreload" href="(chunk\.[A-Z0-9]{8}\.js)">',html))   # helpers the bundle shares with the online-play chunks: loaded with the page
+        core={'index.html',B,'assets/manifest.json','fonts/inter-400.woff2','fonts/inter-500.woff2'}|pre;got=set(local)-icons;assets={f for f in got if f.startswith('assets/') and f!='assets/manifest.json'}
         which=[k for k,s in sets.items() if assets==s]
         print('requested:',local);print('texture set(s) matching the requested asset files:',which)
-        check('requested files are exactly the page, the bundle, the manifest, the two fonts and the files of one texture set (and an icon), nothing missing, nothing extra',
+        check('requested files are exactly the page, the bundle (and the small shared chunk it imports), the manifest, the two fonts and the files of one texture set (and an icon), nothing missing, nothing extra: no online-play file, no online.json',
               got-assets==core and which,'missing %s extra %s'%(sorted(core-got),sorted(got-assets-core)) if got-assets!=core else ('' if which else 'asset files match no single set: '+str(sorted(assets))))
         check('every asset file was requested with its ?v=<hash>, and fonts with theirs',not noq and all('?v=' in u for u in reqs if '/fonts/' in u),str(noq[:3]))
         check('no request to any other origin was attempted',not external and all(u.startswith((BASE,'data:','blob:')) for u in reqs),str((external+[u for u in reqs if not u.startswith((BASE,'data:','blob:'))])[:4]))
@@ -78,6 +79,12 @@ async def main():
                 for f in fs:disk[os.path.relpath(os.path.join(r,f),a.dir).replace(os.sep,'/')]=os.path.join(r,f)
             js=get(B)[1].decode('utf8') if B else ''
             used=core|set().union(*sets.values())|{f for f in('favicon.ico','icon.svg','apple-touch-icon.png','social.jpg') if f+'?v=' in html}|({B+'.LEGAL.txt'} if B+'.LEGAL.txt' in js else set())
+            # the online-play chunks: imported by the bundle or by each other through import(); online.json is read by net.<h>.js
+            seen_js={B:js};todo=[js]
+            while todo:
+                for c in re.findall(r'"\./((?:chunk|net|net_supabase)\.[A-Z0-9]{8}\.js)"',todo.pop()):
+                    if c not in seen_js:seen_js[c]=get(c)[1].decode('utf8');todo.append(seen_js[c])
+            chunks=set(seen_js)-{B};used|=chunks|{c+'.LEGAL.txt' for c in chunks if c+'.LEGAL.txt' in seen_js[c]}|({'online.json'} if any('online.json' in t for t in seen_js.values()) else set())
             standalone={'CREDITS.txt'};stray=sorted(set(disk)-used-standalone);gone=sorted((used|standalone)-set(disk));differ=[]
             for f,pth in sorted(disk.items()):
                 try:
@@ -85,7 +92,7 @@ async def main():
                     if st!=200 or body!=open(pth,'rb').read():differ.append(f)
                     if f==B and 'javascript' not in ct:differ.append(f+' served as '+ct)
                 except Exception as e:differ.append(f+' '+str(e)[:40])
-            check('every file in the folder (%d) is referenced by the page, the manifest or the bundle, or is the standalone credits file; none is missing'%len(disk),not stray and not gone,'unreferenced %s missing %s'%(stray,gone))
+            check('every file in the folder (%d) is referenced by the page, the manifest, the bundle or its chunks, or is the standalone credits file; none is missing'%len(disk),not stray and not gone,'unreferenced %s missing %s'%(stray,gone))
             check('the server returns every file of the folder unchanged, and the bundle as JavaScript',not differ,str(differ[:4]))
         else:check('the served folder is available for comparison (--dir)',False,a.dir+' not found')
         # one solo shot with the mouse, real clock

@@ -16,7 +16,7 @@ ARGS=["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]
 ap=argparse.ArgumentParser();ap.add_argument('--turns',type=int,default=80);ap.add_argument('--keep',action='store_true');ap.add_argument('--supabase',action='store_true',help='once, by hand: a short game (create, join, 3 turns, leave) through the real Supabase project in static/online.json, through this machine\'s outbound proxy');ap.add_argument('--www',help='use this release www/ instead of building one (its online.json is replaced in a copy)');a=ap.parse_args()
 PORT,RPORT=8809,8810
 OUT=os.path.join(tempfile.gettempdir(),'marbles_online_rel')
-t=T();rnd=random.Random(4)
+t=T();rnd=random.Random(4);SPAN={}   # room code -> [first seen, last seen] (wall clock)
 
 def build():
     if os.path.isdir(OUT):shutil.rmtree(OUT)
@@ -58,6 +58,7 @@ async def host_and_join(b,name):
     await until(lambda:A.evaluate("document.getElementById('rmW').textContent.startsWith('Waiting')"),20)   # "Connecting…" first, while the transport joins
     link=await A.evaluate("document.getElementById('rmL').textContent");rm=await A.evaluate("({h:document.getElementById('rmH').textContent,w:document.getElementById('rmW').textContent,url:location.search})")
     t.check(f'{name}: the host sees its room card with the link and the waiting line, and the address carries ?room=',rm['h'].startswith('Room ') and 'Waiting for your friend' in rm['w'] and 'room=' in rm['url'],str(rm)+' '+link)
+    SPAN[rm['h'][5:]]=[time.time(),None]
     B=await open_pg(b,link+'&q=low#dbg')
     dt=await until(lambda:both(A,B,lambda n:n['status']=='playing' and n['st'] in('aim','wait')),40)
     na,nb=await net(A),await net(B)
@@ -159,7 +160,7 @@ async def main():
             corr1=((await net(A))['corr'],(await net(B))['corr'],(await net(A))['fixed'],(await net(B))['fixed'])
             await A.click('#menuBtn');mn=await A.evaluate("({p:document.getElementById('mnP').textContent,leave:!document.getElementById('leaveBtn').hidden,newg:!document.getElementById('newBtn').hidden,paused:__d.paused})")
             t.check('menu in an online game: "Online · room CODE", Leave game shown, New game hidden, the game not paused',mn['p']=='Online · room '+na['code'] and mn['leave'] and not mn['newg'] and not mn['paused'],str(mn))
-            await A.click('#leaveBtn')
+            await A.click('#leaveBtn');SPAN[na['code']][1]=time.time()
             lv=await A.evaluate("({s:__d.sheet,u:location.search,st:sessionStorage.getItem('marbles.net.v1')})")
             gone=await until(lambda:B.evaluate("document.getElementById('banner').textContent.startsWith('Friend disconnected')"),15)
             t.check('Leave game: back to the start card, ?room= gone from the address, the stored room forgotten, and the friend sees "Friend disconnected"',lv['s']=='start' and 'room=' not in lv['u'] and (lv['st'] is None or 'code' not in json.loads(lv['st'])) and gone>=0,str(lv)+' %.1f'%gone)
@@ -176,7 +177,7 @@ async def main():
             t.check(f'run 2: the reloaded page is back in the game at the same k with the same hash ({back:.1f} s after load, limit 10 s)',dt>=0 and back<=10 and na['hash']==nb['hash'],f'{na} {nb}')
             r=await turn(A,B,'run 2 turn 3 (after the reload)',log2)
             t.check('run 2: play goes on after the reload with equal hashes',r is True and log2['bad']==0)
-            await B.context.close();t0=time.time()
+            await B.context.close();t0=time.time();SPAN[(await net(A))['code']][1]=t0
             d1=await until(lambda:A.evaluate("document.getElementById('banner').classList.contains('show')&&document.getElementById('banner').textContent.startsWith('Friend disconnected · waiting 0:')"),15,.1)
             d2=await until(lambda:A.evaluate("__d.sheet==='net'&&document.getElementById('ntH').textContent==='Your friend left'"),30,.2)
             card=await A.evaluate("({p:document.getElementById('ntP').textContent,a:document.getElementById('ntA').textContent,b:document.getElementById('ntB').textContent})")
@@ -194,6 +195,10 @@ async def main():
         try:out,_=rel.communicate(timeout=5)
         except Exception:out=''
         print('INFO relay:',' | '.join(l for l in (out or '').splitlines() if l.strip()))
+        import re as _re
+        for m in _re.finditer(r'room ([A-Z]{5}): messages (\d+), peak (\d+)',out or ''):
+            c,nm,pk=m.group(1),int(m.group(2)),int(m.group(3));sp=SPAN.get(c)
+            if sp and sp[1]:print('INFO room %s: %d messages in %.0f s = %.2f a second on average, peak %d in one second (Supabase would count each twice: %.1f and %d)'%(c,nm,sp[1]-sp[0],nm/(sp[1]-sp[0]),pk,2*nm/(sp[1]-sp[0]),2*pk))
         if not a.keep:shutil.rmtree(OUT,ignore_errors=True)
     print('q_online: ALL PASS (%d checks)'%t.n if t.ok else 'q_online: %d of %d checks FAILED'%(t.f,t.n));sys.exit(0 if t.ok else 1)
 asyncio.run(main())

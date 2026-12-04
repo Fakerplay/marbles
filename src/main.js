@@ -988,7 +988,7 @@ function frame(now){
   runTimers(rdt);
   const my=mine();
   if(state==='aim'&&online&&cur!==net.seat){   // the friend's turn: the hands and the camera follow the aim the room relays (about 150 ms behind each message)
-    const a=net.aimT;if(a){const k=1-Math.exp(-rdt/.05);yaw+=(a.yaw-yaw)*k;cock+=(a.cock-cock)*k}}
+    const a=net.aimT;if(a){const k=1-Math.exp(-Math.min(.5,raw)/.05);yaw+=(a.yaw-yaw)*k;cock+=(a.cock-cock)*k}}
   else if(state==='aim'&&!paused){
     const d=my?keys.l-keys.r:0;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
     if(kb){kb.t+=rdt;cock=Math.min(1,kb.t/1.15);$('pow').firstElementChild.style.width=cock*100+'%';detents()}

@@ -35,4 +35,8 @@
   <FilesMatch "^(index\.html|manifest\.json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # the online play settings: never kept, so a change takes effect on the next visit
+  <FilesMatch "^online\.json$">
+    Header set Cache-Control "no-store"
+  </FilesMatch>
 </IfModule>

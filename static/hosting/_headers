@@ -11,9 +11,16 @@
   Cache-Control: no-cache
 /assets/manifest.json
   Cache-Control: no-cache
+# The online play settings are never kept, so a change takes effect on the next visit.
+/online.json
+  Cache-Control: no-store
 
 # Everything below has an address that changes when its content changes, so it can be kept for a year.
 /app.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/chunk.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/net.*.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

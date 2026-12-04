@@ -46,6 +46,9 @@ html,body{margin:0;height:100%;background:#5a4a22;color:var(--ink);font:15px/1.4
 /* messages */
 #toast{position:fixed;left:50%;top:calc(var(--st) + 58px);transform:translateX(-50%);background:var(--chip);padding:9px 16px;border-radius:999px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;backdrop-filter:blur(6px);display:flex;align-items:center;gap:8px;max-width:92vw}
 #toast.show{opacity:1}#toast .dot:not([style]){display:none}
+/* online: a lasting line under the toast (friend away, reconnecting) */
+#banner{position:fixed;left:50%;top:calc(var(--st) + 102px);transform:translateX(-50%);background:var(--chip);padding:8px 14px;border-radius:999px;font-weight:500;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;backdrop-filter:blur(6px);max-width:92vw;font-variant-numeric:tabular-nums}
+#banner.show{opacity:1}
 #pop{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;text-shadow:0 2px 14px rgba(20,10,0,.55)}
 #pop b{display:block;font-weight:500;font-size:64px;line-height:1;letter-spacing:-.02em}#pop span{display:block;font-weight:500;font-size:16px;margin-top:6px}
 #pop.go{animation:callout 1.5s ease-out both}
@@ -104,6 +107,14 @@ button.lnk{background:none;border-color:transparent;color:var(--mut);backdrop-fi
 .stats .h{color:var(--mut);font-size:12px}.stats .n{font-variant-numeric:tabular-nums;font-weight:500;text-align:right}
 .stats .who{display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
 .stats.solo{text-align:center}.stats.solo .n{text-align:center;font-size:22px}
+/* online cards: the room code field, the link to share, the waiting line */
+.card label{display:block;margin:14px 0 0;text-align:left;color:var(--mut);font-size:13px}
+.card input{font:500 16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:1.5px solid rgba(246,234,216,.35);border-radius:12px;min-height:44px;padding:0 12px;text-align:center;letter-spacing:.2em;text-transform:uppercase;-webkit-user-select:text;user-select:text;outline:none}
+.card input:focus-visible{outline:2px solid #ffd37a;outline-offset:2px}
+.card .row.join{margin-top:6px}.card .row.join>input{flex:1.6}
+.card .link{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--chip);font-size:13px;color:var(--ink);word-break:break-all;-webkit-user-select:text;user-select:text}
+.card .link[hidden],.card p[hidden],.card div[hidden]{display:none}
+.card p.wait{margin:12px 0 0;color:var(--ink);font-size:14px}#ovNote{margin:0 0 12px}.card p.msg{margin:10px 0 0;color:var(--warn);font-size:13px}
 #ovTag{display:inline-block;margin:0 0 12px;padding:4px 10px;border-radius:999px;background:#ffd37a;color:#2a1b0e;font-weight:500;font-size:13px}#ovTag[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink);font-weight:500;background:#3a2c18;z-index:5;text-align:center}
 /* the failure card (no WebGL 2, or a browser too old for the game's code). Written without variables, inset or min(), so that it
@@ -116,12 +127,12 @@ noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;col
 /* the start card uses the 400 weight: ask for it while the loading screen is up, so the card does not appear in a fallback font first */
 #load::after{content:"\00a0";position:absolute;font-weight:400;opacity:0;pointer-events:none}
 #load i{display:block;width:220px;height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin:14px auto 0;overflow:hidden}#load b{display:block;height:100%;width:0;background:#f6ead8;transition:width .2s}
-body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointer-events:none}
+body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banner{opacity:0;pointer-events:none}
 @media (max-width:600px){.pl{padding:6px 10px;font-size:14px}.pl b{font-size:18px}#pop b{font-size:52px}}
 @media (max-height:520px){.card{padding:16px 18px 14px}.card p{margin-bottom:10px}#how ol{gap:5px;font-size:13px}}
 /* a phone held sideways: the cards go wide instead of tall, so every button is on screen without scrolling */
 @media (max-height:480px) and (min-width:600px){#pop{top:60%}#pop b{font-size:44px}.card h2{font-size:22px}#how .card{width:min(680px,100%)}#how ol{grid-template-columns:1fr 1fr;gap:6px 26px}#menu .card{width:min(760px,100%)}#menu .col{grid-template-columns:1fr 1fr}.card .set{margin-top:10px}#menu .sets{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#menu .set.note{grid-column:1/-1}#how ol,.card p{margin-bottom:10px}}
-@media (prefers-reduced-motion:reduce){.pl,#toast,#pow,#gauge,#coach,#hud,#bar{transition:none}.pl b.pop,.tray i,.card{animation:none}#ghost i{animation:none}#ghost{display:none!important}#pop.go{animation:calm 1.5s linear both}}
+@media (prefers-reduced-motion:reduce){.pl,#toast,#banner,#pow,#gauge,#coach,#hud,#bar{transition:none}.pl b.pop,.tray i,.card{animation:none}#ghost i{animation:none}#ghost{display:none!important}#pop.go{animation:calm 1.5s linear both}}
 @keyframes calm{0%,80%{opacity:1}100%{opacity:0}}
 </style></head><body class="veil">
 <noscript>JavaScript is switched off in this browser. Marbles needs it to run: switch it on and reload the page.</noscript>
@@ -134,6 +145,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
   <div class="pl" id="p1"><span class="dot"></span><span class="nm">Player 2</span><b>0</b><small></small><span class="tray"></span></div>
 </div>
 <div id="toast" role="status" aria-live="polite"><span class="dot"></span><span id="toastT"></span></div>
+<div id="banner" role="status" aria-live="polite"></div>
 <div id="pop" aria-hidden="true"><b></b><span></span></div>
 <div id="gauge" aria-hidden="true"><div class="ga"></div><div class="gt"><div class="gf"></div></div><div class="gk"></div><div class="gl"></div></div>
 <div id="pow"><i></i></div>
@@ -147,12 +159,34 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 <div class="sheet" id="start" hidden role="dialog" aria-labelledby="stH"><div class="card">
   <h2 id="stH">Marbles</h2><p>Flick your shooter at the chalk ring and knock the marbles out. Every one you knock out is yours.</p>
   <div class="row"><button class="pri" id="startTwo">Two players</button><button class="pri" id="startSolo">Solo</button></div>
+  <div class="row"><button id="startOnline">Play online</button></div>
   <div class="row"><button class="lnk" id="startHow">How to play</button></div>
+</div></div>
+
+<div class="sheet" id="online" hidden role="dialog" aria-labelledby="onH"><div class="card">
+  <h2 id="onH">Play online</h2><p id="onP">Play a friend on another device. One of you creates a room and shares the link.</p>
+  <div id="onGo" hidden><button class="pri" id="onCreate" style="width:100%">Create a room</button>
+    <label for="onCode">Room code</label><div class="row join"><input id="onCode" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="onMsg"><button id="onJoin">Join</button></div>
+    <p class="msg" id="onMsg" hidden role="alert"></p></div>
+  <div class="row"><button class="lnk" id="onBack">Back</button></div>
+</div></div>
+
+<div class="sheet" id="room" hidden role="dialog" aria-labelledby="rmH"><div class="card">
+  <h2 id="rmH">Room</h2><p id="rmP">Share this link. The game starts when your friend opens it.</p>
+  <div class="link" id="rmL"></div>
+  <button class="pri" id="rmCopy" style="width:100%">Copy link</button>
+  <p class="wait" id="rmW" role="status" aria-live="polite">Waiting for your friend…</p>
+  <div class="row"><button class="lnk" id="rmLeave">Leave</button></div>
+</div></div>
+
+<div class="sheet" id="net" hidden role="dialog" aria-labelledby="ntH"><div class="card">
+  <h2 id="ntH">Your friend left</h2><p id="ntP"></p>
+  <div class="col"><button class="pri" id="ntA">Keep waiting</button><button id="ntB">Leave</button></div>
 </div></div>
 
 <div class="sheet" id="menu" hidden role="dialog" aria-labelledby="mnH"><div class="card">
   <h2 id="mnH">Paused</h2><p id="mnP">Two players</p>
-  <div class="col"><button class="pri" id="resume">Resume</button><button id="newBtn">New game</button><button id="swapBtn">Switch to solo</button><button id="howBtn">How to play</button></div>
+  <div class="col"><button class="pri" id="resume">Resume</button><button id="newBtn">New game</button><button id="swapBtn">Switch to solo</button><button id="howBtn">How to play</button><button id="leaveBtn" hidden>Leave game</button></div>
   <div class="sets">
   <div class="set"><span>Sound</span><div class="seg" id="sndSeg"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="set"><span>Aim speed</span><div class="seg" id="sensSeg"><button data-v="0">Fine</button><button data-v="1">Normal</button><button data-v="2">Fast</button></div></div>
@@ -176,6 +210,6 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast{opacity:0;pointe
 
 <div class="sheet" id="over" hidden role="dialog" aria-labelledby="ovT"><div class="card">
   <h2 id="ovT">Player 1 wins</h2><p id="ovP">7 marbles to 6</p><span id="ovTag" hidden>New best</span>
-  <div class="stats" id="ovS"></div>
+  <div class="stats" id="ovS"></div><p class="wait" id="ovNote" hidden role="status"></p>
   <div class="col"><button class="pri" id="again">Rematch</button><button id="overSwap">Switch to solo</button></div>
 </div></div>

@@ -6,6 +6,10 @@
 # Anything else is an error, so a new address cannot slip into a release unnoticed.
 import re
 INERT={
+ # the next three are in the online-play chunk with @supabase/realtime-js 2.120.0 (net_supabase.<hash>.js, fetched only when online.json says "supabase")
+ 'http://':'@supabase/realtime-js RealtimeClient: protocol prefix in a string replace (ws:// to http://) that turns the socket address into its HTTP fallback address; a fragment, never fetched on its own',
+ 'https://':'@supabase/realtime-js RealtimeClient: the same replace for wss:// to https://',
+ 'https://github.com/supabase/supabase-js/blob/master/packages/core/realtime-js/migrations/httpsend-server-version.md':'@supabase/realtime-js RealtimeChannel: part of an error message text about old self-hosted servers; never fetched',
  'http://www.w3.org/1999/xhtml':'XML namespace name passed to document.createElementNS by three.js; a name, not a request',
  'https://discourse.threejs.org/t/updates-to-lighting-in-three-js-r155/53733.':'part of a three.js console warning text (useLegacyLights)',
  'https://www.iquilezles.org/www/articles/intersectors/intersectors.htm':'reference inside a GLSL comment of the GroundProjectedSkybox shader source',

@@ -590,23 +590,45 @@ let drag=null,kb=null,queued=false,paused=false,openSheet=null,howBack=null;
 let gen=0;const timers=[];
 const later=(fn,ms)=>{timers.push({t:ms/1000,fn,g:gen})};   // timers run on game time: they pause with the game and the tab, and die with an abandoned game
 function runTimers(dt){for(let i=timers.length-1;i>=0;i--){const t=timers[i];if(t.g!==gen){timers.splice(i,1);continue}if((t.t-=dt)<=0){timers.splice(i,1);t.fn()}}}
+// Online play (two devices, one room). `online` is true while a room's game is on the table; the game is then a two-player game whose
+// player slots are the room's two seats. Everything else about a room lives in `net` (see ONLINE below). src/net.js is fetched when the
+// player opens the Online card or arrives by a room link, so a local game never loads it.
+let online=false;
+const net={mod:null,cfg:null,room:null,off:null,code:'',link:'',created:false,busy:false,seat:0,last:null,aimT:null,remote:false,sim:false,restK:-1,fixed:0,card:'',under:null,offer:false,
+  ok(){const r=this.room&&this.room.state;return!!r&&r.status==='playing'&&r.myTurn}};
+const mine=()=>!online||(cur===net.seat&&net.ok());   // may the person at this device aim and shoot now?
 let aimO={x:0,y:0},snapT=0,snapC=0,handA=0,mode=2,players=[],cur=0,state='load',yaw=Math.PI,cock=0,flickT=-1,shotT=0,shots=0,captured=[],shotPose=null,idleT=0,lastQ=0,flying=0,ghostOn=false,idleTip=false;
 const tut={shot:false,aimed:false,pulled:false,touched:false};   // what the player has already done once
 const SENS=[.55,1,1.7];let sensI=store.d.sens===0||store.d.sens===2?store.d.sens:1;
-function setup(intro){
+// the rack: N marbles scattered inside the ring, none touching; [x,y,-1] each (-1 = in play), in the order that decides each marble's look
+function rack(){
+  const a=[];let s=0;
+  while(a.length<N&&s++<5000){
+    const an=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*RING.r*.6,x=RING.x+Math.cos(an)*d,y=RING.y+Math.sin(an)*d;
+    if(a.every(m=>Math.hypot(m[0]-x,m[1]-y)>MR*3.4))a.push([x,y,-1])
+  }
+  return a;
+}
+// A new table. With a room's snapshot (online play) the table is built from it instead: positions, who holds which marble, scores, whose turn.
+function setup(intro,snap){
+  const G=snap?snap.game:null;
   gen++;timers.length=0;cancelPull(true);
   for(const m of marbles)dropBody(m);if(striker)dropBody(striker);
-  fx.clear();marbles=[];let s=0;
-  while(marbles.length<N&&s++<5000){
-    const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*RING.r*.6,x=RING.x+Math.cos(a)*d,y=RING.y+Math.sin(a)*d;
-    if(marbles.every(m=>Math.hypot(m.x-x,m.y-y)>MR*3.4)){const b=body(x,y,MR,'m');b.style=STYLES[marbles.length%STYLES.length];b.mesh=makeMarble(MR,b.style);b.wasIn=true;syncMesh(b);marbles.push(b)}
-  }
+  fx.clear();marbles=[];
+  for(const p of G?G.m:rack()){const b=body(p[0],p[1],MR,'m');b.style=STYLES[marbles.length%STYLES.length];b.mesh=makeMarble(MR,b.style);b.wasIn=true;syncMesh(b);marbles.push(b)}
   players=[{name:'Player 1',col:PCOL[0]},{name:'Player 2',col:PCOL[1]}].slice(0,mode).map(p=>Object.assign(p,{score:0,shown:0,pos:null,st:{shots:0,hits:0,best:0}}));
-  cur=0;captured=[];shots=0;striker=null;flying=0;shotPose=null;flickT=-1;
+  if(online)players.forEach((p,i)=>{p.name=i===net.seat?'You':'Friend'});
+  cur=snap?snap.cur:0;captured=[];shots=0;striker=null;flying=0;shotPose=null;flickT=-1;
   for(const i of[0,1])$('p'+i).querySelector('.tray').textContent='';
-  $('p1').style.display=mode===2?'':'none';$('p0').querySelector('.nm').textContent=mode===2?'Player 1':'Shots';$('p0').style.maxWidth=mode===1?'80vw':'';
+  $('p1').style.display=mode===2?'':'none';$('p0').querySelector('.nm').textContent=mode===2?players[0].name:'Shots';$('p0').style.maxWidth=mode===1?'80vw':'';
+  $('p1').querySelector('.nm').textContent=mode===2?players[1].name:'Player 2';
+  if(G){
+    marbles.forEach((b,i)=>{const o=G.m[i][2];if(o>=0){b.out=true;b.owner=o;b.shrink=0;b.mesh.visible=false;captured.push(b);syncMesh(b);trayDot(b)}});
+    players.forEach((p,i)=>{p.score=p.shown=G.score[i];p.st={...G.st[i]};p.pos=G.pos[i]?{x:G.pos[i][0],y:G.pos[i][1]}:null});
+  }
   $('pop').classList.remove('go');coach();ghost(false);
   if(intro){state='intro';updHud();return}
+  if(snap&&snap.phase==='over'){state='over';updHud();over();return}
   startTurn(true);
 }
 function placeStriker(p){
@@ -616,6 +638,7 @@ function placeStriker(p){
 }
 function startTurn(first){
   const p=players[cur];placeStriker(p);state='aim';cock=0;flickT=-1;queued=false;idleT=0;idleTip=false;updHud();
+  if(online){net.aimT=null;toast(cur===net.seat?'Your turn':"Friend's turn",p.col.hex);if(!first)sfx.turn();netCoach();return}
   if(mode===2){toast(`${p.name}'s turn`,p.col.hex);if(!first)sfx.turn()}else if(first)toast('Knock every marble out of the ring');
   if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);
 }
@@ -632,12 +655,19 @@ const WORDS=['','','Two in one shot','Three in one shot','Four in one shot','Fiv
 function callout(n){const el=$('pop');el.firstElementChild.textContent='+'+n;el.lastElementChild.textContent=WORDS[n]||`${n} in one shot`;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');buzz([12,50,12])}
 function shoot(){snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
 function launch(){                                   // …and the marble leaves it at the neutral point
+  if(online){   // the room hears of this player's own shot here, with the very numbers the physics gets; a shot it refuses is not taken
+    const remote=net.remote;net.remote=false;
+    if(!remote&&!(cur===net.seat&&net.room&&net.room.shot({x:aimO.x,y:aimO.y,yaw,c:snapC}))){state='aim';cock=0;return}
+    for(const m of marbles)if(m.gl)glideEnd(m);
+    net.sim=true;
+  }
   launchShot(striker,aimO.x,aimO.y,yaw,snapC);
   shotPose={x:aimO.x,y:aimO.y,yaw,c:snapC};pushK=0;pushOK=Math.abs(Math.sin(yaw)*(RING.y-aimO.y)-Math.cos(yaw)*(RING.x-aimO.x))<RING.r*1.6&&Math.sin(yaw)*(RING.x-aimO.x)+Math.cos(yaw)*(RING.y-aimO.y)>0;flickT=0;state='moving';shotT=0;shots++;players[cur].st.shots++;updHud();sfx.flick(snapC);buzz(10);
-  if(!tut.shot){tut.shot=true;store.set('seen',1)}coach();ghost(false);
+  if(!tut.shot&&(!online||cur===net.seat)){tut.shot=true;store.set('seen',1)}coach();ghost(false);
   for(const m of marbles)m.wasIn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;
 }
 function settle(){
+  if(online)return netRest();
   const p=players[cur],won=[];
   for(const m of marbles)if(!m.out&&Math.hypot(m.x-RING.x,m.y-RING.y)>RING.r){m.out=true;captured.push(m);won.push(m)}
   const got=won.length,flyMs=got?300+got*130:0;p.score+=got;if(got){p.st.hits++;p.st.best=Math.max(p.st.best,got);collect(won,cur);if(got>1)callout(got)}
@@ -667,14 +697,15 @@ function flyStep(m,dt){
 function arrive(m,i){
   const p=players[m.owner];if(!p)return;p.shown++;updHud();const el=$('p'+m.owner),b=el.querySelector('b');
   if(mode===2){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
-  const d=document.createElement('i'),pal=m.style.pal;d.style.background=`radial-gradient(circle at 35% 30%,#fff 0 10%,${pal[0]} 45%,${pal[1]} 130%)`;el.querySelector('.tray').appendChild(d);
+  trayDot(m);
   sfx.collect(i);buzz(6);
 }
+function trayDot(m){const d=document.createElement('i'),pal=m.style.pal;d.style.background=`radial-gradient(circle at 35% 30%,#fff 0 10%,${pal[0]} 45%,${pal[1]} 130%)`;$('p'+m.owner).querySelector('.tray').appendChild(d)}
 function over(){
   state='over';$('pop').classList.remove('go');for(const p of players)p.shown=p.score;updHud();
   const pct=s=>s.shots?Math.round(s.hits/s.shots*100)+'%':'0%',S_=$('ovS');let h='';
-  $('overSwap').textContent=mode===2?'Switch to solo':'Switch to two players';$('ovTag').hidden=true;
-  if(mode===2){const[a,b]=players;$('ovT').textContent=a.score===b.score?'It’s a draw':(a.score>b.score?a:b).name+' wins';$('ovP').textContent=`${Math.max(a.score,b.score)} marbles to ${Math.min(a.score,b.score)}`;
+  $('overSwap').textContent=online?'Leave':mode===2?'Switch to solo':'Switch to two players';$('ovTag').hidden=true;$('again').disabled=false;net.offer=false;netNote();
+  if(mode===2){const[a,b]=players,w=a.score>b.score?a:b;$('ovT').textContent=a.score===b.score?'It’s a draw':online?(w===players[net.seat]?'You win':'Friend wins'):w.name+' wins';$('ovP').textContent=`${Math.max(a.score,b.score)} marbles to ${Math.min(a.score,b.score)}`;
     S_.className='stats';S_.style.gridTemplateColumns='1fr auto auto auto auto';h='<span></span><span class="h">Marbles</span><span class="h">Shots</span><span class="h">Accuracy</span><span class="h">Best</span>';
     for(const p of players)h+=`<span class="who"><span class="dot" style="background:${p.col.hex}"></span>${p.name}</span><span class="n">${p.score}</span><span class="n">${p.st.shots}</span><span class="n">${pct(p.st)}</span><span class="n">${p.st.best}</span>`;
     $('again').textContent='Rematch'}
@@ -684,24 +715,183 @@ function over(){
   S_.innerHTML=h;sfx.win();sheet('over');
 }
 
-// ================= SHEETS: start, pause menu, how to play, game over =================
-const SHEETS=['start','menu','how','over'];
+// ================= ONLINE: a room on two devices (src/net.js; briefs/r2-interfaces.md) =================
+// The room decides whose turn it is and which snapshot both sides hold; the game shows it. After every shot both sides compute the
+// next state by the rules below (netRest), the room picks the shooter's, and both apply exactly that one (netAdopt), so every shot
+// starts from identical numbers. Nothing here runs in a solo or two-player game.
+async function netLoad(){   // net.js and online.json are fetched only now, when the player wants online play
+  if(!net.mod)net.mod=await import('./net.js');
+  if(!net.cfg)net.cfg=await net.mod.loadConfig('online.json');
+  return net.cfg;
+}
+function netGame(){   // the `game` part of a snapshot, from the table as it stands
+  const q=net.mod.q3;
+  return{m:marbles.map(b=>[q(b.x),q(b.y),b.out?b.owner:-1]),pos:[0,1].map(i=>players[i].pos?[q(players[i].pos.x),q(players[i].pos.y)]:null),
+    score:[0,1].map(i=>players[i].score),st:[0,1].map(i=>({shots:players[i].st.shots,hits:players[i].st.hits,best:players[i].st.best}))};
+}
+function netNewGame(){return{m:rack(),pos:[null,null],score:[0,0],st:[{shots:0,hits:0,best:0},{shots:0,hits:0,best:0}]}}
+let bannerT='';function banner(t){if(t===bannerT)return;bannerT=t;const el=$('banner');if(t)el.textContent=t;el.classList.toggle('show',!!t)}
+function netCoach(){if(!online)return;if(cur!==net.seat)coach('Friend is aiming…');else if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);else coach()}
+function netNote(t){const el=$('ovNote');el.hidden=!t;el.textContent=t||''}
+// the shot has come to rest here: the next state by the game's rules, without showing any of it yet
+function netRest(){
+  if(!net.sim)return;net.sim=false;state='wait';
+  const G=netGame(),p=cur;let got=0;
+  marbles.forEach((m,i)=>{if(!m.out&&Math.hypot(m.x-RING.x,m.y-RING.y)>RING.r){G.m[i][2]=p;got++}});
+  G.score[p]+=got;if(got){G.st[p].hits++;G.st[p].best=Math.max(G.st[p].best,got)}
+  let next=p,phase='aim';
+  if(!G.m.some(a=>a[2]<0))phase='over';
+  else if(Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r){G.pos[p]=null;next=1-p}
+  else{G.pos[p]=[net.mod.q3(striker.x),net.mod.q3(striker.y)];if(!got)next=1-p}
+  if(net.room)net.room.rested({cur:next,phase,game:G});
+}
+function glideEnd(m){const g=m.gl;m.gl=null;m.x=g.x;m.y=g.y;m.px=m.x;m.py=m.y}
+// the turn is over with this snapshot: captures fly to the tray, toasts, the next turn
+function netAdopt(e){
+  const S=e.S,G=S.game,sh=S.sh;if(e.corrected)net.fixed++;
+  if(net.sim||state==='moving'||state==='snap'||G.m.length!==marbles.length||marbles.some((b,i)=>b.out&&G.m[i][2]!==b.owner)){net.sim=false;setup(false,S);return}   // nothing to animate from: build the table as it is
+  const won=[];
+  marbles.forEach((b,i)=>{const a=G.m[i];
+    if(a[2]>=0){if(!b.out){b.out=true;b.owner=a[2];captured.push(b);won.push(b)}return}
+    if(b.gl)glideEnd(b);
+    if(e.corrected&&!CALM&&Math.hypot(a[0]-b.x,a[1]-b.y)>.01)b.gl={x0:b.x,y0:b.y,x:a[0],y:a[1],t:0};else{b.x=a[0];b.y=a[1]}});
+  players.forEach((p,i)=>{p.score=G.score[i];p.st={...G.st[i]};p.pos=G.pos[i]?{x:G.pos[i][0],y:G.pos[i][1]}:null});
+  const got=won.length,flyMs=got?300+got*130:0,me=sh===net.seat;
+  if(got){collect(won,sh);if(got>1)callout(got)}
+  if(S.phase==='over'){state='over';later(over,750+flyMs);return}
+  const pass=ms=>{state='wait';later(()=>{cur=S.cur;startTurn()},ms)};
+  if(!G.pos[sh]){toast(got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();pass(900+flyMs)}
+  else if(S.cur===sh){toast(got>1?`+${got} · ${me?'shoot':'Friend shoots'} again`:`+1 · ${me?'shoot again from here':'Friend shoots again'}`);
+    state='wait';later(()=>{const q=players[sh].pos;striker.x=q.x;striker.y=q.y;aimO={x:q.x,y:q.y};yaw=Math.atan2(RING.x-q.x,RING.y-q.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false;net.aimT=null;netCoach()},700+got*110)}
+  else{toast('Nothing out · turn passes');sfx.miss();pass(900)}
+}
+// a shot to play out here: the friend's, or one that was in flight when this page came back
+function netShot(f){
+  if(!online)return;
+  if(state!=='aim'&&state!=='snap'){gen++;timers.length=0;cur=net.room.state.S.cur;startTurn(true)}
+  else if(state==='snap')return;
+  coach();aimO={x:f.x,y:f.y};yaw=f.yaw;cock=f.c;net.aimT=null;net.remote=true;shoot();
+  if(document.hidden)netRush();
+}
+// a hidden page gets no frames: play the shot in flight to rest at once (bounded by the game's own net) so the room hears of it
+function netRush(){
+  if(!online)return;
+  if(state==='snap')launch();
+  if(state!=='moving')return;
+  const bodies=live();
+  while(shotT<=PHYS.T_MAX+3&&moving(bodies)){stepFrame(bodies,1/60);shotT+=1/60}
+  if(moving(bodies))forceRest(bodies);
+  for(const m of marbles)if(!m.out)syncMesh(m);
+  netRest();
+}
+// a room's game is on the table (a new game, a rematch, a reload, a catch-up)
+function netBegin(S,fly){
+  online=true;mode=2;net.seat=S.seats.indexOf(net.room.pid);net.sim=false;net.aimT=null;net.remote=false;
+  if(openSheet&&openSheet!=='menu'&&openSheet!=='how')sheet(null);
+  setup(false,S);
+  if(fly&&S.phase==='aim'){coach('Catching up…');netShot(fly)}
+}
+function netEvent(e){
+  switch(e.type){
+    case'status':netStatus(e.status,e.awayS);break;
+    case'start':netBegin(e.S,null);break;
+    case'sync':netBegin(e.S,e.flying);break;
+    case'aim':net.aimT={yaw:e.yaw,cock:e.cock};break;
+    case'shot':netShot(e);break;
+    case'adopt':netAdopt(e);break;
+    case'rematch-offer':if(!net.offer){net.offer=true;toast('Friend wants a rematch')}break;
+  }
+}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function netCard(kind){   // the card for a room's bad news; kind: left, lost, full
+  if(net.card===kind&&openSheet==='net')return;
+  if(openSheet!=='net')net.under=openSheet;net.card=kind;
+  const T={left:['Your friend left','The room stays open. They can come back with the same link.','Keep waiting','Leave'],
+    lost:['Connection lost','Check your connection, then try again.','Try again','Leave'],full:['Room '+net.code,'This room already has two players.','Back','']}[kind];
+  $('ntH').textContent=T[0];$('ntP').textContent=T[1];$('ntA').textContent=T[2];$('ntB').textContent=T[3];$('ntB').hidden=!T[3];sheet('net');
+}
+function netStatus(s,away){
+  if(!net.room)return;
+  const lobby=openSheet==='room';
+  if(s==='peer-away')banner('Friend disconnected · waiting '+mmss(away||0));
+  else if(s==='peer-left')banner(net.card==='left-ok'?'Waiting for your friend…':'');
+  else if(s==='reconnecting')banner(online?'Reconnecting…':'');
+  else banner('');
+  if(s==='peer-left'&&online&&net.card!=='left-ok')netCard('left');
+  else if(s==='lost')netCard('lost');
+  else if(s==='full')netCard('full');
+  else if(openSheet==='net'&&(s==='playing'||s==='over'||s==='peer-away')){net.card='';sheet(net.under&&net.under!=='net'?net.under:null)}
+  if(s==='playing'||s==='peer-away')net.card=net.card==='left-ok'?'':net.card;
+  if(lobby){const w=$('rmW');w.textContent=s==='connecting'||s==='reconnecting'?'Connecting…':s==='starting'?'Your friend is here. Starting…':'Waiting for your friend…'}
+  if(online&&state==='aim')netCoach();
+}
+function roomCard(join){
+  $('rmH').textContent='Room '+net.code;$('rmP').textContent=join?`Joining room ${net.code}…`:'Share this link. The game starts when your friend opens it.';
+  $('rmL').textContent=net.link;$('rmL').hidden=join;$('rmCopy').hidden=join;$('rmCopy').textContent='Copy link';$('rmW').hidden=join;$('rmW').textContent='Waiting for your friend…';sheet('room');
+}
+function setRoomParam(code){try{const u=new URL(location.href);if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(_){}}
+function netDrop(){if(net.off)net.off();net.off=null;if(net.room)try{net.room.halt()}catch(_){}net.room=null;net.card='';banner('')}
+async function netOpen(){   // the Online card
+  $('onMsg').hidden=true;$('onGo').hidden=true;$('onP').textContent='Play a friend on another device. One of you creates a room and shares the link.';sheet('online');
+  const cfg=await netLoad();if(openSheet!=='online')return;
+  if(cfg.transport==='none'){$('onP').textContent="Online play isn't set up on this site yet. Local games work as usual.";$('onBack').focus({preventScroll:true});return}
+  $('onGo').hidden=false;$('onCreate').focus({preventScroll:true});
+}
+async function netJoin(text,created){
+  if(net.busy||state==='load')return;net.busy=true;
+  try{
+    const cfg=await netLoad();
+    if(cfg.transport==='none'){setRoomParam(null);await netOpen();return}
+    const code=created?net.mod.makeCode():net.mod.normCode(String(text||''));
+    if(!code){if(openSheet!=='online')await netOpen();if(!$('onGo').hidden){$('onMsg').textContent='A room code is five letters, like KQXMB.';$('onMsg').hidden=false}setRoomParam(null);return}
+    netDrop();
+    let storage;try{storage=sessionStorage;storage.getItem('x')}catch(_){const d={};storage={getItem:k=>d[k]??null,setItem:(k,v)=>{d[k]=String(v)}}}
+    const transport=await net.mod.createTransport(cfg);
+    const room=net.mod.createRoom({transport,clock:{now:()=>Date.now(),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t)},storage,cfg,newGame:netNewGame});
+    net.room=room;net.code=code;net.created=created;net.fixed=0;net.offer=false;
+    const u=new URL(location.origin+location.pathname);u.searchParams.set('room',code);net.link=u.href;
+    setRoomParam(code);net.off=room.on(netEvent);
+    if(!online)roomCard(!created);
+    await room.join(code);
+  }catch(e){console.warn('Online play could not start',e);netDrop();if(!online){await netOpen();$('onMsg').textContent='Could not reach the room. Try again in a moment.';$('onMsg').hidden=$('onGo').hidden}}
+  finally{net.busy=false}
+}
+function netLeave(){   // Leave: say bye, forget the room, back to the start card without a reload
+  if(net.room)try{net.room.leave()}catch(_){}
+  netDrop();setRoomParam(null);
+  const was=online;online=false;net.seat=0;net.sim=false;
+  if(was||state!=='intro')setup(true);sheet('start');
+}
+function netRematch(){if(net.room&&net.room.rematch()){$('again').disabled=true;netNote('Waiting for your friend…')}}
+$('startOnline').onclick=()=>netOpen();$('onBack').onclick=()=>sheet('start');
+$('onCreate').onclick=()=>netJoin('',true);$('onJoin').onclick=()=>netJoin($('onCode').value,false);
+$('onCode').addEventListener('input',e=>{const t=e.target,v=t.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(v!==t.value)t.value=v;$('onMsg').hidden=true});
+$('rmLeave').onclick=()=>netLeave();
+$('rmCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(net.link);ok=true}catch(_){}
+  if(!ok)try{const r=document.createRange();r.selectNodeContents($('rmL'));const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy')}catch(_){}
+  $('rmCopy').textContent=ok?'Link copied':'Select the link above to copy it'};
+$('ntA').onclick=()=>{const k=net.card;if(k==='left'){net.card='left-ok';sheet(net.under&&net.under!=='net'?net.under:null);banner('Waiting for your friend…')}else if(k==='lost'){const c=net.code;netJoin(c,false)}else netLeave()};
+$('ntB').onclick=()=>netLeave();
+
+// ================= SHEETS: start, pause menu, how to play, game over; online: the lobby, the room, a room's bad news =================
+const SHEETS=['start','menu','how','over','online','room','net'];
 let gameSeen=false;   // has a game been on screen since the page loaded?
 function sheet(id){
   if(openSheet&&!id){if(gameSeen)governor.reset();else{gameSeen=true;governor.reset(quality.GOV.loadWarmMs)}}   // a sheet closes: the governor starts over (the first game of the page gets the long warm-up)
-  openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=id==='menu'||id==='how';
-  document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start'));
-  if(id){cancelPull(true);const b=$(id).querySelector('button');if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=!online&&(id==='menu'||id==='how');   // an online game never pauses: its menu is an overlay
+  document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start')||(!!id&&state==='intro'));
+  if(id){cancelPull(true);const b=[...$(id).querySelectorAll('button')].find(x=>x.getClientRects().length);if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')!==sfx.isMuted());for(const b of $('sensSeg').children)b.setAttribute('aria-pressed',+b.dataset.v===sensI);syncGfx()}
 // graphics mode, the note that a different texture set needs a reload, and the readout switch
 function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
 function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
-function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnP').textContent=mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';syncSeg();sheet('menu')}
-function newGame(m){if(state==='load')return;if(m)mode=m;sheet(null);setup()}
-$('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>newGame();
-$('swapBtn').onclick=$('overSwap').onclick=()=>newGame(mode===2?1:2);
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';$('mnP').textContent=online?'Online · room '+net.code:mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';
+  $('newBtn').hidden=$('swapBtn').hidden=online;$('leaveBtn').hidden=!online;syncSeg();sheet('menu')}
+function newGame(m){if(state==='load'||online)return;if(m)mode=m;sheet(null);setup()}
+$('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>online?netRematch():newGame();
+$('swapBtn').onclick=()=>newGame(mode===2?1:2);$('overSwap').onclick=()=>online?netLeave():newGame(mode===2?1:2);$('leaveBtn').onclick=()=>netLeave();
 $('startTwo').onclick=()=>newGame(2);$('startSolo').onclick=()=>newGame(1);
 $('startHow').onclick=()=>{howBack='start';sheet('how')};$('howBtn').onclick=()=>{howBack='menu';sheet('how')};$('howOk').onclick=()=>sheet(howBack);
 $('sndBtn').onclick=()=>{setMute(!sfx.isMuted());$('sndBtn').blur()};$('sndSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMute(b.dataset.v==='0')};
@@ -730,7 +920,7 @@ function release(){   // the pointer or key was let go
 function cancelPull(quiet){if(!drag&&!kb&&!queued)return;endPull();cock=0;queued=false;if(!quiet&&state==='aim')toast('Shot cancelled')}
 cv.addEventListener('pointerdown',e=>{
   if(drag){if(e.pointerId!==drag.id)cancelPull();return}     // a second finger cancels the pull
-  if(state!=='aim'||kb||paused)return;
+  if(state!=='aim'||kb||paused||!mine())return;
   const full=Math.max(70,Math.min(innerHeight*.3,innerHeight-e.clientY-24));   // full power is a 30% pull, or less when there is no room left below the finger
   cock=0;queued=false;lastQ=0;idleT=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,full,maxC:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}
   cv.classList.add('dragging');ghost(false);tut.touched=true;gaugeOpen();
@@ -752,19 +942,21 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 const keys={l:0,r:0,fine:false};let keyT=0;
 addEventListener('keydown',e=>{
   const k=e.key;
+  if(e.target&&e.target.tagName==='INPUT'){if(k==='Enter')$('onJoin').click();else if(k==='Escape')sheet('start');return}   // the room code field takes its own letters
   if((k==='f'||k==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return setStats(!diag.isOpen);   // the performance readout
-  if(openSheet){if(k==='Escape'){if(openSheet==='menu')sheet(null);else if(openSheet==='how')sheet(howBack)}return}
+  if(openSheet){if(k==='Escape'){if(openSheet==='menu')sheet(null);else if(openSheet==='how')sheet(howBack);else if(openSheet==='online')sheet('start')}return}
   if(k==='Escape'){if(drag||kb||queued)cancelPull();else openMenu();return}
   if(e.target.closest&&e.target.closest('button'))return;   // a focused button handles Space and Enter itself
   if(k==='p'||k==='P')return openMenu();
   if(k==='m'||k==='M')return setMute(!sfx.isMuted());
   keys.fine=e.shiftKey;
   if(k==='ArrowLeft'){keys.l=1;e.preventDefault()}else if(k==='ArrowRight'){keys.r=1;e.preventDefault()}
-  else if(k===' '||k==='Enter'){e.preventDefault();if(state==='aim'&&!drag&&!kb&&!e.repeat){kb={t:0};cock=0;queued=false;lastQ=0;idleT=0;ghost(false);tut.touched=true;$('pow').classList.add('show');if(!tut.shot)coach('Hold to build power, let go to shoot',2)}}
+  else if(k===' '||k==='Enter'){e.preventDefault();if(state==='aim'&&!drag&&!kb&&!e.repeat&&mine()){kb={t:0};cock=0;queued=false;lastQ=0;idleT=0;ghost(false);tut.touched=true;$('pow').classList.add('show');if(!tut.shot)coach('Hold to build power, let go to shoot',2)}}
 });
 addEventListener('keyup',e=>{const k=e.key;keys.fine=e.shiftKey;if(k==='ArrowLeft')keys.l=0;else if(k==='ArrowRight')keys.r=0;else if((k===' '||k==='Enter')&&kb)release()});
 // --- leaving and coming back
-document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.setActive(!h);if(h){cancelPull(true);keys.l=keys.r=0}else{last=performance.now();governor.reset()}});
+document.addEventListener('visibilitychange',()=>{const h=document.hidden;sfx.setActive(!h);if(h){cancelPull(true);keys.l=keys.r=0;if(online)netRush()}else{last=performance.now();governor.reset()}});
+addEventListener('pagehide',()=>{if(net.room)try{net.room.bye()}catch(_){}});   // tell the friend at once; the room and its snapshot stay in this tab
 addEventListener('blur',()=>{cancelPull(true);keys.l=keys.r=0});
 addEventListener('resize',()=>{if(drag)cancelPull(true)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Graphics were interrupted · restoring')});
@@ -793,11 +985,15 @@ function frame(now){
   // not the start card, not what goes on under a sheet, not a paused game
   if(state!=='load'&&state!=='intro'&&!openSheet&&!paused)governor.frame(raw,now);
   runTimers(rdt);
-  if(state==='aim'&&!paused){
-    const d=keys.l-keys.r;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
+  const my=mine();
+  if(state==='aim'&&online&&cur!==net.seat){   // the friend's turn: the hands and the camera follow the aim the room relays (about 150 ms behind each message)
+    const a=net.aimT;if(a){const k=1-Math.exp(-rdt/.05);yaw+=(a.yaw-yaw)*k;cock+=(a.cock-cock)*k}}
+  else if(state==='aim'&&!paused){
+    const d=my?keys.l-keys.r:0;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
     if(kb){kb.t+=rdt;cock=Math.min(1,kb.t/1.15);$('pow').firstElementChild.style.width=cock*100+'%';detents()}
+    if(online&&my)net.room.aim({yaw,cock});   // every frame; the room sends a few a second, and only when the aim changed
     if(queued&&handA>.9)shoot();
-    else if(!drag&&!kb&&!openSheet){idleT+=rdt;   // nobody is touching: bring the teaching back
+    else if(!drag&&!kb&&!openSheet&&my){idleT+=rdt;   // nobody is touching: bring the teaching back
       if(!tut.shot){if(!ghostOn&&!store.d.seen&&handA>=1&&idleT>(tut.touched?4:.4)){ghost(true);coach('Drag sideways to aim, pull down, then let go',-1)}}
       else if(idleT>12&&!idleTip){idleTip=true;coach('Drag to aim, pull down, then let go to shoot',-1)}}
   }
@@ -811,6 +1007,7 @@ function frame(now){
     if(late||(shotT>.2&&!moving(bodies))){state='wait';later(settle,250)}}
   else{sfx.frame(0,0,0,1);snd.sp=snd.gr=snd.sk=0}
   fx.update(dt);
+  if(online)for(const m of marbles)if(m.gl){const g=m.gl;g.t+=Math.min(MAX_FRAME,raw)/.3;if(g.t>=1)glideEnd(m);else{const e=g.t*g.t*(3-2*g.t);m.x=g.x0+(g.x-g.x0)*e;m.y=g.y0+(g.y-g.y0)*e}}   // a corrected marble slides to its true place
   for(const m of marbles)if(!m.out)syncMesh(m);
 
   if(state==='aim'||state==='snap'){
@@ -875,13 +1072,15 @@ function draw(now,raw){
 let envTrimmed=false;
 function trimEnv(){envTrimmed=true;try{const env=renderer.properties.get(groundMat).envMap;if(!env)return;
   for(const t of diag.buffers())if(t.texture.mapping===THREE.CubeUVReflectionMapping&&t.texture!==env)t.dispose()}catch(_){}}
-const INTRO=!DBG||/intro/.test(location.search);   // the debug URL drops straight into a game, as test tools expect
+const ROOM=new URLSearchParams(location.search).get('room');   // arrived by a room link (or reloaded inside a room)
+const INTRO=!DBG||/intro/.test(location.search)||ROOM!==null;   // the debug URL drops straight into a game, as test tools expect
 const loadBar=$('loadB').firstElementChild;
 loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total?n/total*100:0)+'%';if(phase==='prepare')$('loadT').textContent='Preparing the scene…'}}).then(async a=>{
   A=a;buildWorld();fx.init();buildHands();if(Q.post)buildPost();
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
-    get players(){return players},get cur(){return cur},get mode(){return mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
+    get players(){return players},get cur(){return cur},get mode(){return online?'online':mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},set cock(v){cock=v},
+    get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,
     diag,q:quality,Q,applyQuality,windT,get grass(){return grass},get assets(){return A.info},get postActive(){return!!(usePost&&Q.post&&composer)},
     get sphere(){return sphere},get skin(){return skinMat},get ground(){return groundMat},shadowCheck,get shadowDirty(){return shDirty},set shadowDirty(v){shDirty=!!v},get refractScale(){return refractScale()},get hdrSamples(){return hdrSamples()},MAX_FRAME,warm,get gameSeen(){return gameSeen},ready:false,tips:null};
@@ -894,5 +1093,6 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   try{await warmUp()}catch(e){console.warn('Warm-up skipped',e)}
   $('load').remove();if(INTRO)sheet('start');else{document.body.classList.remove('veil');gameSeen=true}
   if(DBG)window.__d.ready=true;
+  if(ROOM!==null)netJoin(ROOM,false);
   governor.reset(quality.GOV.loadWarmMs);requestAnimationFrame(t=>{last=t;frame(t)});   // the first frame starts the clock: nothing of the loading time counts as game time
 }).catch(e=>{console.error(e);$('loadT').textContent='Could not load the game files. Check your connection and reload.'});

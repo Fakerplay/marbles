@@ -12,6 +12,8 @@ Marbles is built from the following work by other people. Thank you.
 
 **Arm and hand mesh** (in `assets/`). Made from the MakeHuman base mesh, released under CC0 (public domain dedication).
 
+**Supabase Realtime client** (online play only: `@supabase/realtime-js` {{SUPABASE_RT_VERSION}} with `@supabase/phoenix` {{PHOENIX_VERSION}}, bundled into `net_supabase.<hash>.js`, which the page fetches only when online play is set up with Supabase). MIT licence. {{SUPABASE_RT_COPYRIGHT}}; {{PHOENIX_COPYRIGHT}}. The full licence texts are below.
+
 {{ASSET_SOURCES}}
 
 ## Used to build the site, not part of it
@@ -22,6 +24,18 @@ Marbles is built from the following work by other people. Thank you.
 
 ```
 {{THREE_LICENSE}}
+```
+
+## Licence text: Supabase Realtime client (MIT)
+
+```
+{{SUPABASE_RT_LICENSE}}
+```
+
+## Licence text: Phoenix client (MIT)
+
+```
+{{PHOENIX_LICENSE}}
 ```
 
 ## Licence text: Inter (SIL Open Font Licence 1.1)

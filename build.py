@@ -10,7 +10,10 @@
 #   python3 build.py --release [--out DIR] [--site-url URL] [--stats FILE]
 #       Release package into DIR (default <checkout>/release), replacing what is there:
 #         DIR/www/        index.html, app.<hash>.js (three.js + game, minified by esbuild), app.<hash>.js.LEGAL.txt, assets/ (manifest.json and
-#                         exactly the files it lists), fonts/, icons, social.jpg, CREDITS.txt
+#                         exactly the files it lists), fonts/, icons, social.jpg, CREDITS.txt, online.json (online play settings, from static/),
+#                         and the chunks esbuild splits off: net.<h>.js (online play, fetched when the player opens the Online card),
+#                         net_supabase.<h>.js (the Supabase client, fetched only when online.json says "supabase"), chunk.<h>.js (a
+#                         few helpers they share with the game). <h> is esbuild's content hash.
 #         DIR/hosting/    optional server samples;  DIR/README.md, DIR/CREDITS.md;  DIR/marbles-site.zip with all of the above
 #       Runs `npm ci` first when node_modules is missing. --site-url writes absolute canonical / og:url / preview-picture addresses.
 #       --stats FILE writes the sizes and the bundle's composition as JSON. Fails if the page or the bundle names any other website
@@ -95,6 +98,7 @@ def dev(out):
         if f.endswith('.js') and f!='main.js':shutil.copy(D+'/src/'+f,os.path.join(out,f))
     link(os.path.join(out,'assets'),os.path.join(D,'shared','assets'));link(os.path.join(out,'three'),three_dir())
     link(os.path.join(out,'fonts'),os.path.join(D,'static','fonts'))
+    if not os.path.lexists(os.path.join(out,'online.json')):shutil.copy(os.path.join(D,'static','online.json'),os.path.join(out,'online.json'))   # a copy: tests point it elsewhere
     for f in ICONS:
         if os.path.isfile(os.path.join(D,'static',f)):link(os.path.join(out,f),os.path.join(D,'static',f))
     print('built',out)
@@ -115,9 +119,11 @@ def npm_ready():
     for f,src in FONT_SRC.items():
         if rd(os.path.join(D,'static',f),'rb')!=rd(os.path.join(nm,'@fontsource','inter','files',src),'rb'):die('static/'+f+' is not the file from @fontsource/inter ('+src+')')
     return nm
+CHUNK=re.compile(r'(chunk|net|net_supabase)\.[A-Z0-9]{8}\.js')
 def bundle(tmp):
-    r=subprocess.run([os.path.join(D,'node_modules','.bin','esbuild'),os.path.join(D,'src','main.js'),'--bundle','--minify','--format=esm','--target=es2022',
-        '--tree-shaking=true','--legal-comments=linked','--charset=utf8','--log-level=warning','--outfile='+os.path.join(tmp,'app.js'),'--metafile='+os.path.join(tmp,'meta.json')],cwd=D,capture_output=True,text=True)
+    """The game as app.js plus the chunks esbuild splits off at the dynamic import() of src/net.js (and, inside it, of net_supabase.js)."""
+    r=subprocess.run([os.path.join(D,'node_modules','.bin','esbuild'),os.path.join(D,'src','main.js'),'--bundle','--minify','--format=esm','--splitting','--target=es2022',
+        '--tree-shaking=true','--legal-comments=linked','--charset=utf8','--log-level=warning','--outdir='+tmp,'--entry-names=app','--chunk-names=[name].[hash]','--metafile='+os.path.join(tmp,'meta.json')],cwd=D,capture_output=True,text=True)
     if r.returncode or r.stderr.strip():die('esbuild failed or warned:\n'+r.stdout+r.stderr)
     js=rd(os.path.join(tmp,'app.js'),'rb');legal=rd(os.path.join(tmp,'app.js.LEGAL.txt'))
     name='app.%s.js'%h8(js)
@@ -125,13 +131,29 @@ def bundle(tmp):
     if js.count(tail)!=1:die('esbuild did not write the expected licence pointer at the end of the bundle')
     js=js.replace(tail,('/*! For license information please see %s.LEGAL.txt */'%name).encode())
     meta=json.loads(rd(os.path.join(tmp,'meta.json')))
-    comp={'three.js core':0,'three.js add-ons':0,'game code':0,'other':0};per={}
-    for o in meta['outputs'].values():
-        for p,i in o.get('inputs',{}).items():
+    chunks={}   # name -> (bytes, licence text or '')
+    for f in sorted(os.listdir(tmp)):
+        if not f.endswith('.js') or f=='app.js':continue
+        if not CHUNK.fullmatch(f):die('esbuild wrote an unexpected file: '+f)
+        c=rd(os.path.join(tmp,f),'rb');lp=os.path.join(tmp,f+'.LEGAL.txt');lt=rd(lp) if os.path.isfile(lp) else ''
+        ptr=('/*! For license information please see %s.LEGAL.txt */'%f).encode()
+        if not lt.strip():c=c.replace(b'\n'+ptr,b'').replace(ptr,b'');lt=''   # nothing to point at: no pointer, no empty file
+        chunks[f]=(c,lt)
+    comp={'three.js core':0,'three.js add-ons':0,'game code':0,'other':0};per={};chunk_in={}
+    for o,v in meta['outputs'].items():
+        base=os.path.basename(o)
+        if not base.endswith('.js'):continue
+        for p,i in v.get('inputs',{}).items():
+            if base!='app.js':
+                chunk_in.setdefault(base,[]).append(p)
+                if not p.startswith(('src/net','node_modules/@supabase/')):die('a split-off chunk holds code from an unexpected place: '+p)
+                continue
             k='three.js core' if p.startswith('node_modules/three/build/') else 'three.js add-ons' if p.startswith('node_modules/three/examples/') else 'game code' if p.startswith('src/') else 'other'
             comp[k]+=i['bytesInOutput'];per[p]=i['bytesInOutput']
     if comp['other']:die('the bundle contains code from an unexpected place: '+str([p for p in per if not p.startswith(('node_modules/three/','src/'))]))
-    return name,js,legal,comp,per
+    if any(p.startswith('src/net') for p in per):die('src/net*.js ended up in the main bundle; it must stay behind import()')
+    static=[os.path.basename(i['path']) for i in meta['outputs'][next(o for o in meta['outputs'] if os.path.basename(o)=='app.js')]['imports'] if i['kind']=='import-statement']
+    return name,js,legal,comp,per,chunks,static
 def credits(nm):
     t=rd(os.path.join(D,'static','CREDITS.md'))
     three_lic=rd(os.path.join(nm,'three','LICENSE')).strip();inter_lic=rd(os.path.join(nm,'@fontsource','inter','LICENSE')).strip()
@@ -141,7 +163,11 @@ def credits(nm):
     if 'SIL Open Font License, Version 1.1' not in inter_lic:die('the Inter licence file is no longer the SIL Open Font License 1.1')
     src=os.path.join(D,'assets_src','SOURCES.md')
     assets=''   # the paragraphs above name every source; assets_src/SOURCES.md is the repository's own record and is not published
-    rep={'THREE_VERSION':'r'+ver('three').split('.')[1]+' (npm '+ver('three')+')','THREE_COPYRIGHT':pick(three_lic),'THREE_LICENSE':three_lic,'INTER_COPYRIGHT':pick(inter_lic),
+    sb=lambda p,f:rd(os.path.join(nm,'@supabase',p,f)).strip()
+    rt_lic,ph_lic=sb('realtime-js','LICENSE'),sb('phoenix','LICENSE.md')
+    if not rt_lic.startswith('MIT') or 'MIT License' not in ph_lic.splitlines()[0]:die('the Supabase Realtime client or Phoenix client licence is no longer MIT')
+    rep={'SUPABASE_RT_VERSION':ver('@supabase','realtime-js'),'PHOENIX_VERSION':ver('@supabase','phoenix'),'SUPABASE_RT_COPYRIGHT':pick(rt_lic),'PHOENIX_COPYRIGHT':pick(ph_lic),
+         'SUPABASE_RT_LICENSE':rt_lic,'PHOENIX_LICENSE':ph_lic,'THREE_VERSION':'r'+ver('three').split('.')[1]+' (npm '+ver('three')+')','THREE_COPYRIGHT':pick(three_lic),'THREE_LICENSE':three_lic,'INTER_COPYRIGHT':pick(inter_lic),
          'INTER_LICENSE':inter_lic,'FONTSOURCE_VERSION':ver('@fontsource','inter'),'ESBUILD_VERSION':ver('esbuild'),'ASSET_SOURCES':assets}
     for k,v in rep.items():
         if '{{'+k+'}}' not in t:die('static/CREDITS.md lost its {{'+k+'}} marker')
@@ -159,15 +185,26 @@ def release(out,site_url,stats):
         if os.path.isdir(p):shutil.rmtree(p)
         elif os.path.exists(p):os.unlink(p)
     www=os.path.join(out,'www');tmp=os.path.join(out,'.tmp');os.makedirs(tmp,exist_ok=True)
-    try:name,js,legal,comp,per=bundle(tmp)
+    try:name,js,legal,comp,per,chunks,static=bundle(tmp)
     finally:shutil.rmtree(tmp,ignore_errors=True)
-    html=head(site_url,'<link rel="modulepreload" href="%s">'%name)+'<script type="module" src="%s"></script>\n</body></html>\n'%name
+    html=head(site_url,''.join('<link rel="modulepreload" href="%s">'%f for f in [name]+static))+'<script type="module" src="%s"></script>\n</body></html>\n'%name
     # nothing in the page or the bundle may name another website
     bad=urlscan.scan_page(html,site_url);jbad,inert=urlscan.scan_js(js.decode('utf8'))
     if bad:die('index.html references another website: '+', '.join(sorted(set(bad))))
     if jbad:die('the bundle references another website: '+', '.join(sorted(set(jbad)))+'\n  (if this is text that is never fetched, add it to INERT in tools/build/urlscan.py with the reason)')
+    for f,(c,lt) in chunks.items():
+        cb,ci=urlscan.scan_js(c.decode('utf8'));inert+=ci
+        if cb:die(f+' references another website: '+', '.join(sorted(set(cb)))+'\n  (if this is text that is never fetched, add it to INERT in tools/build/urlscan.py with the reason)')
+        if 'sourceMappingURL' in c.decode('utf8'):die(f+' has a source map reference')
+    try:oc=json.loads(rd(os.path.join(D,'static','online.json')))
+    except Exception as e:die('static/online.json is not valid JSON: %s'%e)
+    if not isinstance(oc,dict) or oc.get('transport') not in('none','supabase','relay'):die('static/online.json needs "transport": "none", "supabase" or "relay"')
     if 'importmap' in html or 'sourceMappingURL' in js.decode('utf8'):die('the release page must have no import map and the bundle no source map')
     wr(os.path.join(www,'index.html'),html);wr(os.path.join(www,name),js);wr(os.path.join(www,name+'.LEGAL.txt'),legal)
+    for f,(c,lt) in chunks.items():
+        wr(os.path.join(www,f),c)
+        if lt:wr(os.path.join(www,f+'.LEGAL.txt'),lt)
+    wr(os.path.join(www,'online.json'),rd(os.path.join(D,'static','online.json'),'rb'))
     adir=os.path.join(D,'shared','assets');files=manifest_files(adir)
     wr(os.path.join(www,'assets','manifest.json'),rd(os.path.join(adir,'manifest.json'),'rb'))
     for u,e in sorted(files.items()):
@@ -198,10 +235,11 @@ def release(out,site_url,stats):
     S={'bundle':name,'bundleBytes':len(js),'bundleGzip9Bytes':len(gzip.compress(js,9,mtime=0)),'composition':comp,'compositionShare':{k:round(v/sum(comp.values()),4) for k,v in comp.items() if v},
        'modules':dict(sorted(per.items(),key=lambda kv:-kv[1])),'indexHtmlBytes':size('index.html'),'fontBytes':sum(size(f) for f in FONTS),'socialJpgBytes':size('social.jpg'),
        'manifestBytes':size('assets','manifest.json'),'assetFiles':len(files),'assetBytes':sum(size('assets',u) for u in files),
-       'wwwBytes':sum(os.path.getsize(os.path.join(r,f)) for r,_,fs in os.walk(www) for f in fs),'zipBytes':os.path.getsize(zp),'siteUrl':site_url,'inertAddressesInBundle':sorted(set(inert))}
-    S['nonAssetFirstLoadBytes']=S['indexHtmlBytes']+S['bundleBytes']+S['fontBytes']+S['manifestBytes']
+       'wwwBytes':sum(os.path.getsize(os.path.join(r,f)) for r,_,fs in os.walk(www) for f in fs),'zipBytes':os.path.getsize(zp),'siteUrl':site_url,'chunks':{f:len(c) for f,(c,lt) in chunks.items()},'staticChunks':static,'inertAddressesInBundle':sorted(set(inert))}
+    S['nonAssetFirstLoadBytes']=S['indexHtmlBytes']+S['bundleBytes']+sum(len(chunks[f][0]) for f in static)+S['fontBytes']+S['manifestBytes']
     if stats:wr(os.path.abspath(stats),json.dumps(S,indent=1)+'\n')
     print('bundle %s: %d bytes (%d after gzip -9): three.js core %d, add-ons %d, game code %d'%(name,S['bundleBytes'],S['bundleGzip9Bytes'],comp['three.js core'],comp['three.js add-ons'],comp['game code']))
+    print('chunks: '+', '.join('%s %d'%(f,len(c)) for f,(c,lt) in chunks.items())+' (loaded with the page: %s)'%(', '.join(static) or 'none'))
     print('index.html %d, fonts %d, social.jpg %d, assets %d files %d bytes, www %d bytes, zip %d bytes'%(S['indexHtmlBytes'],S['fontBytes'],S['socialJpgBytes'],S['assetFiles'],S['assetBytes'],S['wwwBytes'],S['zipBytes']))
     print('built',out,'(upload the contents of www/; check with: python3 tools/build/check_release.py '+out+')')
 def main():

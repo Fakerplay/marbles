@@ -79,7 +79,7 @@ async def main():
             check('the server returns every file of the folder unchanged, and the bundle as JavaScript',not differ,str(differ[:4]))
         else:check('the served folder is available for comparison (--dir)',False,a.dir+' not found')
         # one solo shot with the mouse, real clock
-        await pg.click('#startSolo');t0=time.time()
+        await pg.click('#startSolo',timeout=180000);t0=time.time()   # generous: a busy machine on software rendering answers slowly
         while time.time()-t0<240 and not await pg.evaluate("document.getElementById('coach').classList.contains('show')"):await pg.wait_for_timeout(500)
         await pg.wait_for_timeout(8000)   # the hands slide in (slow under software rendering)
         await pg.mouse.move(W/2,H*.3);await pg.mouse.down();await pg.mouse.move(W/2,H*.3+H*.3*.8,steps=3);await pg.wait_for_timeout(2500)

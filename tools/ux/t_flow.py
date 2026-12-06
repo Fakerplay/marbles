@@ -40,8 +40,8 @@ async def main():
         await pg.mouse.move(W/2-12,y0+H*.3*.55,steps=4)
         check('step 3 prompt while pulled',await ev(pg,"document.getElementById('coachT').textContent")=='Let go to shoot')
         await step(pg,20)
-        pr=await ev(pg,"JSON.stringify(__d.pred)");c=await ev(pg,"__d.cock")
-        check('prediction has a rest point',json.loads(pr)['d']>20,f'cock={c:.2f} pred={pr}')
+        g=await ev(pg,"({ring:__d.rest.visible,dots:__d.dots.filter(d=>d.visible).length})");c=await ev(pg,"__d.cock")
+        check('harder game: a short aim line only (no landing ring) while pulled',not g['ring'] and 0<g['dots']<=9,f'cock={c:.2f} {g}')
         check('gauge visible with percent',await ev(pg,"document.getElementById('gauge').classList.contains('show')") and '%' in await ev(pg,"document.querySelector('#gauge .gl').textContent"),await ev(pg,"document.querySelector('#gauge .gl').textContent"))
         await pg.evaluate("__d.scene.visible=true");await step(pg,1);await shot(pg,SH+f'03_pull_{tag}.png');await fast(pg)
         # full power

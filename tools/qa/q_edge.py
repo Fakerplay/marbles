@@ -29,25 +29,28 @@ async def main():
     async with async_playwright() as p:
         W,H=1280,720
         pg=await open_page(p,W,H);await serve_physics(pg);await ev(pg,"try{localStorage.clear()}catch(e){}");await fast(pg);await ev(pg,"__d.post=false")
+        # the shaky hand (harder game) sways the aim at release; these checks are about exact determinism, so the sway is off here.
+        # The sway itself is checked by tools/qa/q_hard.py.
+        await ev(pg,"__d.steady=true")
         await pg.mouse.click(5,5);await step(pg,90)   # a gesture so audio is running for the whole session
         t.check('audio is running (so every sound path below really executes)',await ev(pg,"__d.sfx.running()"))
 
         # ---------- prediction inside the game: wiggle the aim and the pull for a second (a prediction every frame), then shoot
-        await ev(pg,RACK);await ev(pg,AIM%(0,0));y0=H*.3;n0=await ev(pg,"__d.pred.n")
+        await ev(pg,RACK);await ev(pg,AIM%(0,0));y0=H*.3;n0=await ev(pg,"__d.pred.n")   # (the harder game draws no prediction: the count must stay where it is)
         await pg.mouse.move(W/2,y0);await pg.mouse.down()
         for i in range(60):
             await pg.mouse.move(W/2+((i*37)%90-45),y0+H*.3*(.1+.85*((i*7)%10)/10));await step(pg,1)
         await ev(pg,AIM%(0,0));await pg.mouse.move(W/2+3,y0+H*.3*.9);await step(pg,2)
-        li=await launch_info(pg);pr=await ev(pg,"({x:__d.pred.ex,y:__d.pred.ey,n:__d.pred.n})");await pg.mouse.up()
+        li=await launch_info(pg);pr=await ev(pg,"({n:__d.pred.n,ring:__d.rest.visible})");await pg.mouse.up()
         n=await settled(pg);r=await replay(pg,li)
-        t.check('prediction ran on every aim frame before the shot',pr['n']-n0>=55,f"{pr['n']-n0} predictions")
+        t.check('harder game: no landing prediction is computed or drawn while aiming',pr['n']-n0==0 and not pr['ring'],f"{pr['n']-n0} predictions, ring {pr['ring']}")
         t.check('real shot after those predictions ends exactly as the same shot replayed in a fresh copy of the physics',n>0 and r['same'],str(r))
         await step(pg,60)
         # ---------- an unobstructed shot stops exactly on the landing ring
         await newgame(pg);await wait_aim(pg);await ev(pg,"__d.yaw=Math.PI+.62");await pull(pg,W,H,.8)
-        pr=await ev(pg,"({x:__d.pred.ex,y:__d.pred.ey,d:__d.pred.d,rx:__d.rest.position.x,rz:__d.rest.position.z,vis:__d.rest.visible,dots:__d.dots.filter(d=>d.visible).length})");await pg.mouse.up();n=await settled(pg)
+        pr=await ev(pg,"Object.assign((()=>{const o={},r=__d.predictRest(__d.aimO.x,__d.aimO.y,__d.yaw,__d.cock,o);return{x:r.x,y:r.y}})(),{vis:__d.rest.visible,dots:__d.dots.filter(d=>d.visible).length})");await pg.mouse.up();n=await settled(pg)
         s=await ev(pg,"({x:__d.striker.x,y:__d.striker.y})")
-        t.check('a shot that hits nothing stops exactly where the landing ring was drawn',n>0 and s['x']==pr['x'] and s['y']==pr['y'] and pr['vis'] and abs(pr['rx']-pr['x']*.1)<1e-9,f"pred {pr} actual {s}")
+        t.check('a shot that hits nothing stops exactly where predictRest says (the landing ring itself is no longer drawn; the guide is at most 9 dots)',n>0 and s['x']==pr['x'] and s['y']==pr['y'] and not pr['vis'] and 0<pr['dots']<=9,f"pred {pr} actual {s}")
         await step(pg,90)
         # ---------- pause, hidden tab and a resize in mid-flight do not change the outcome
         await newgame(pg);await wait_aim(pg);await ev(pg,RACK);await ev(pg,AIM%(1,.004));await pull(pg,W,H,1);li=await launch_info(pg);await pg.mouse.up()
@@ -138,7 +141,7 @@ async def main():
         t.check('a hard hit: physics steps per frame equal interval x 480 on every frame',hard>380 and len(fl)>30 and min(ks)>=0 and all(abs(n-1000/60/1000*480)<=1 for n in fl),f'hardest hit {hard:.0f} mm/s, {len(fl)} frames from launch to the frame before rest, steps per frame from {min(fl) if fl else None} to {max(fl) if fl else None} (8 expected), {sum(1 for k in ks if k<0)} frames off the replay')
         await step(pg,150)
         # the edge of the world
-        await ev(pg,"__ev.wall=[];__d.players[__d.cur].pos={x:200,y:-1560};__d.startTurn()");await wait_aim(pg);await ev(pg,"__d.yaw=Math.PI");await pull(pg,W,H,1);pr=await ev(pg,"({x:__d.pred.ex,y:__d.pred.ey})");pw=await ev(pg,"__ev.wall.length");await pg.mouse.up()
+        await ev(pg,"__ev.wall=[];__d.players[__d.cur].pos={x:200,y:-1560};__d.startTurn()");await wait_aim(pg);await ev(pg,"__d.yaw=Math.PI");await pull(pg,W,H,1);pr=await ev(pg,"(()=>{const o={},r=__d.predictRest(__d.aimO.x,__d.aimO.y,__d.yaw,__d.cock,o);return{x:r.x,y:r.y}})()");pw=await ev(pg,"__ev.wall.length");await pg.mouse.up()
         await run_until(pg,"__ev.wall.length>0",600,1);parts=await ev(pg,"__d.fx.parts.filter(p=>p.life>0).length");n=await settled(pg);e=await ev(pg,"__ev");s=await ev(pg,"({x:__d.striker.x,y:__d.striker.y})")
         t.check('edge of the world: the prediction fired no wall event, the real shot did, with a dust puff, and stopped where predicted',pw==0 and len(e['wall'])>=1 and e['wall'][0]>60 and parts>0 and n>0 and s['x']==pr['x'] and s['y']==pr['y'],f"wall speeds {[round(v) for v in e['wall']]} parts {parts} pred {pr} actual {s}")
         await ev(pg,"Object.assign(__d.hooks,__o);0");await step(pg,150)

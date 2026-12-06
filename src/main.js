@@ -653,7 +653,12 @@ let coachNow='';function coach(t,step=-1){const el=$('coach'),key=(t||'')+step;i
 function ghost(on){on=!!on&&!CALM;if(on===ghostOn)return;ghostOn=on;$('ghost').classList.toggle('on',on)}   // a ghost finger that performs aim, pull, release
 const WORDS=['','','Two in one shot','Three in one shot','Four in one shot','Five in one shot'];
 function callout(n){const el=$('pop');el.firstElementChild.textContent='+'+n;el.lastElementChild.textContent=WORDS[n]||`${n} in one shot`;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');buzz([12,50,12])}
-function shoot(){snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
+// A shaky hand: the harder the pull, the more the aim sways. Nothing below 40 % of a pull, then up to about 2.3 degrees at full power,
+// as two slow waves (periods of about 2 and 1.2 s), so a player can still time the release. The sway is applied to the aim only while
+// a frame is drawn (wobA) and baked into the aim at release; the room relays the swayed aim, so the friend watches the same tremor.
+let wobA=0,steady=false;   // steady: tests that check exact determinism switch the sway off (debug hook only)
+function wobble(now,c){if(steady)return 0;const k=Math.max(0,(c-.4)/.6);if(!k)return 0;const t=now/1000;return .04*k*Math.sqrt(k)*(.62*Math.sin(t*3.1)+.38*Math.sin(t*5.3+1.3))}
+function shoot(){if(!net.remote){if(wobA)wobA=0;else yaw+=wobble(performance.now(),cock)}snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
 function launch(){                                   // …and the marble leaves it at the neutral point
   if(online){   // the room hears of this player's own shot here, with the very numbers the physics gets; a shot it refuses is not taken
     const remote=net.remote;net.remote=false;
@@ -666,6 +671,28 @@ function launch(){                                   // …and the marble leaves
   if(!tut.shot&&(!online||cur===net.seat)){tut.shot=true;store.set('seen',1)}coach();ghost(false);
   for(const m of marbles)m.wasIn=Math.hypot(m.x-RING.x,m.y-RING.y)<RING.r;
 }
+// --- the penalty for a shooter that stops inside the ring: one marble its player won goes back into the ring
+// a free spot inside the ring, clear of the other marbles and of the shooter (rnd: Math.random here, a seeded stream online so both pages agree)
+function freeSpot(rnd,skip){
+  const others=marbles.filter(m=>!m.out&&m!==skip).map(m=>[m.x,m.y,MR]);if(striker)others.push([striker.x,striker.y,SR]);
+  for(let tries=0;tries<600;tries++){const gap=tries<400?MR*3.4:MR*2.4,an=rnd()*Math.PI*2,d=Math.sqrt(rnd())*RING.r*.6,x=RING.x+Math.cos(an)*d,y=RING.y+Math.sin(an)*d;
+    if(others.every(o=>Math.hypot(o[0]-x,o[1]-y)>Math.max(gap,o[2]+MR+4)))return{x,y}}
+  return{x:RING.x,y:RING.y};
+}
+function seeded(n){let a=(n|0)^0x9e3779b9;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// which marble goes back: the one this player has held longest (one still flying to the chip only if there is no other)
+function pickBack(owner){const mine=captured.filter(m=>m.owner===owner);return mine.find(m=>!m.fly)||mine[0]||null}
+// put a captured marble back on the table at (x,y); the score chips, trays and counts follow
+function returnMarble(m,x,y){
+  const o=m.owner,p=players[o];
+  if(m.fly){m.fly=null;flying--}else if(p)p.shown=Math.max(0,p.shown-1);
+  const i=captured.indexOf(m);if(i>=0)captured.splice(i,1);
+  m.out=false;m.owner=-1;m.shrink=1;m.mesh.visible=true;m.mesh.scale.setScalar(m.r*S);
+  m.x=m.px=x;m.y=m.py=y;m.z=m.r;m.vx=m.vy=m.vz=m.wx=m.wy=m.wz=0;m.wasIn=true;syncMesh(m);
+  fx.dust(x*S,y*S,.5,0,0,CHALKC,1.2);
+  if(o>=0){const t=$('p'+o).querySelector('.tray');t.textContent='';for(const c of captured)if(c.owner===o&&!c.fly)trayDot(c)}
+  updHud();
+}
 function settle(){
   if(online)return netRest();
   const p=players[cur],won=[];
@@ -673,7 +700,9 @@ function settle(){
   const got=won.length,flyMs=got?300+got*130:0;p.score+=got;if(got){p.st.hits++;p.st.best=Math.max(p.st.best,got);collect(won,cur);if(got>1)callout(got)}
   if(!marbles.some(m=>!m.out)){state='over';later(over,750+flyMs);return}
   const sIn=Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r;
-  if(sIn){p.pos=null;toast(got?`+${got}, but your shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();return next(flyMs)}
+  if(sIn){p.pos=null;const back=pickBack(cur);
+    if(back){const q=freeSpot(Math.random,back);returnMarble(back,q.x,q.y);p.score--}
+    toast(back?(got?`+${got}, but your shooter stopped in the ring · one goes back`:'Stopped in the ring · one marble goes back'):got?`+${got}, but your shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();return next(flyMs)}
   p.pos={x:striker.x,y:striker.y};
   if(got){toast(got>1?`+${got} · shoot again`:'+1 · shoot again from here');later(()=>{aimO={x:striker.x,y:striker.y};yaw=Math.atan2(RING.x-striker.x,RING.y-striker.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false},700+got*110)}
   else{toast(mode===2?'Nothing out · turn passes':'Nothing out');sfx.miss();next()}
@@ -741,7 +770,9 @@ function netRest(){
   G.score[p]+=got;if(got){G.st[p].hits++;G.st[p].best=Math.max(G.st[p].best,got)}
   let next=p,phase='aim';
   if(!G.m.some(a=>a[2]<0))phase='over';
-  else if(Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r){G.pos[p]=null;next=1-p}
+  else if(Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r){G.pos[p]=null;next=1-p;
+    const held=captured.filter(m=>m.owner===p),fresh=marbles.filter((m,i)=>!m.out&&G.m[i][2]===p),back=held[0]||fresh[0];   // the one held longest; this shot's catch only if none
+    if(back){const i=marbles.indexOf(back),k=net.room?net.room.state.k:0,q=freeSpot(seeded(k*131+p*17+i),back);G.m[i]=[net.mod.q3(q.x),net.mod.q3(q.y),-1];G.score[p]--}}
   else{G.pos[p]=[net.mod.q3(striker.x),net.mod.q3(striker.y)];if(!got)next=1-p}
   if(net.room)net.room.rested({cur:next,phase,game:G});
 }
@@ -749,7 +780,8 @@ function glideEnd(m){const g=m.gl;m.gl=null;m.x=g.x;m.y=g.y;m.px=m.x;m.py=m.y}
 // the turn is over with this snapshot: captures fly to the tray, toasts, the next turn
 function netAdopt(e){
   const S=e.S,G=S.game,sh=S.sh;if(e.corrected)net.fixed++;
-  if(net.sim||state==='moving'||state==='snap'||G.m.length!==marbles.length||marbles.some((b,i)=>b.out&&G.m[i][2]!==b.owner)){net.sim=false;setup(false,S);return}   // nothing to animate from: build the table as it is
+  if(net.sim||state==='moving'||state==='snap'||G.m.length!==marbles.length||marbles.some((b,i)=>b.out&&G.m[i][2]>=0&&G.m[i][2]!==b.owner)){net.sim=false;setup(false,S);return}   // (a marble back in the ring is no surprise: the in-ring penalty)   // nothing to animate from: build the table as it is
+  let back=0;marbles.forEach((b,i)=>{const a=G.m[i];if(b.out&&a&&a[2]<0){returnMarble(b,a[0],a[1]);back++}});   // a penalty put a marble back in the ring
   const won=[];
   marbles.forEach((b,i)=>{const a=G.m[i];
     if(a[2]>=0){if(!b.out){b.out=true;b.owner=a[2];captured.push(b);won.push(b)}return}
@@ -760,7 +792,8 @@ function netAdopt(e){
   if(got){collect(won,sh);if(got>1)callout(got)}
   if(S.phase==='over'){state='over';later(over,750+flyMs);return}
   const pass=ms=>{state='wait';later(()=>{cur=S.cur;startTurn()},ms)};
-  if(!G.pos[sh]){toast(got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();pass(900+flyMs)}
+  if(!back&&!G.pos[sh]&&marbles.some((b,i)=>!b.out&&G.m[i][2]<0&&Math.hypot(b.x-G.m[i][0],b.y-G.m[i][1])>MR*2&&Math.hypot(b.x-RING.x,b.y-RING.y)>RING.r))back=1;   // this shot's own catch went back
+  if(!G.pos[sh]){toast(back?(got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring · one goes back`:'Stopped in the ring · one marble goes back'):got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();pass(900+flyMs)}
   else if(S.cur===sh){toast(got>1?`+${got} · ${me?'shoot':'Friend shoots'} again`:`+1 · ${me?'shoot again from here':'Friend shoots again'}`);
     state='wait';later(()=>{const q=players[sh].pos;striker.x=q.x;striker.y=q.y;aimO={x:q.x,y:q.y};yaw=Math.atan2(RING.x-q.x,RING.y-q.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false;net.aimT=null;netCoach()},700+got*110)}
   else{toast('Nothing out · turn passes');sfx.miss();pass(900)}
@@ -992,6 +1025,7 @@ function frame(now){
   else if(state==='aim'&&!paused){
     const d=my?keys.l-keys.r:0;if(d){keyT+=rdt;yaw+=d*rdt*(keys.fine?.1:.22+Math.min(1,keyT)*.7);idleT=0}else keyT=0;
     if(kb){kb.t+=rdt;cock=Math.min(1,kb.t/1.15);$('pow').firstElementChild.style.width=cock*100+'%';detents()}
+    if(my&&!wobA){wobA=wobble(now,cock);yaw+=wobA}
     if(online&&my)net.room.aim({yaw,cock});   // every frame; the room sends a few a second, and only when the aim changed
     if(queued&&handA>.9)shoot();
     else if(!drag&&!kb&&!openSheet&&my){idleT+=rdt;   // nobody is touching: bring the teaching back
@@ -1026,10 +1060,10 @@ function frame(now){
   if(striker)syncMesh(striker);
 
   // aim guide: dots that end where the shooter would come to rest if it hit nothing, and a ring there (orange when that is inside the chalk ring)
-  const showDots=state==='aim'&&handA>.6&&!queued,pull=showDots&&cock>.02;
-  if(pull)predict();
-  const sx=aimO.x*S,sz=aimO.y*S,far=pull&&pred.d>1,ex=far?pred.ex*S:sx+Math.sin(yaw)*46,ez=far?pred.ey*S:sz+Math.cos(yaw)*46;
-  const nd=far?Math.max(1,Math.min(dots.length,Math.round(pred.d/3.2))):dots.length;   // a short shot gets few dots (about one every 3 cm), so a gentle pull does not smear them into a bar
+  // (harder game: only a short line that shows the direction; where the shooter will stop is for the player to judge)
+  const showDots=state==='aim'&&handA>.6&&!queued;
+  const sx=aimO.x*S,sz=aimO.y*S,far=false,ex=sx+Math.sin(yaw)*28,ez=sz+Math.cos(yaw)*28;
+  const nd=Math.min(dots.length,9);   // a short shot gets few dots (about one every 3 cm), so a gentle pull does not smear them into a bar
   for(let i=0;i<dots.length;i++){const d=dots[i];
     if(!showDots||i>=nd){d.visible=false;continue}
     const t=(i+1)/(nd+1);
@@ -1051,6 +1085,7 @@ function frame(now){
   if(first){camPos.copy(tPos);camLook.copy(tLook);first=false}
   const cdt=state==='intro'?Math.min(MAX_FRAME,raw):dt,kk=1-Math.exp(-cdt*(drag?18:5));camPos.lerp(tPos,kk);camLook.lerp(tLook,kk);
   camera.position.copy(camPos);camera.lookAt(camLook);
+  if(wobA){yaw-=wobA;wobA=0}   // the drawn frame swayed; input and the next frame start from the steady aim
   if(!CALM&&state==='aim'){const t=now/1000;camera.position.x+=(Math.sin(t*.9)+.5*Math.sin(t*2.3))*.1;camera.position.y+=(Math.sin(t*1.3+1)+.4*Math.sin(t*2.9))*.08;camera.rotateZ(Math.sin(t*.7)*.0025)}   // a hand-held camera is never perfectly still
   if(window.__cam){camera.position.copy(hand.localToWorld(window.__cam[0].clone()));camera.lookAt(hand.localToWorld(window.__cam[1].clone()))}
   if(flying){camera.updateMatrixWorld();for(const m of marbles)if(m.fly)flyStep(m,rdt)}
@@ -1080,7 +1115,7 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   A=a;buildWorld();fx.init();buildHands();if(Q.post)buildPost();
   diag.init({renderer,scene,describe:quality.describe});quality.onChange(applyQuality);
   if(DBG)window.__d={get st(){return{state,shotT}},THREE,camera,hand,scene,renderer,setupHands,poseFinger,GRIP,CAM,fx,sfx,store,tut,get marbles(){return marbles},get striker(){return striker},get post(){return usePost},set post(v){usePost=v},get bokeh(){return bokeh},V,N3,pose,rightPose,leftPose,boneLocal,HY,get L(){return LEFT},get R(){return RIGHT},get sun(){return sun},
-    get players(){return players},get cur(){return cur},get mode(){return online?'online':mode},get yaw(){return yaw},set yaw(v){yaw=v},get cock(){return cock},set cock(v){cock=v},
+    get players(){return players},get cur(){return cur},get mode(){return online?'online':mode},get yaw(){return yaw},set yaw(v){yaw=v},get steady(){return steady},set steady(v){steady=!!v},wobble,get shotPose(){return shotPose},get cock(){return cock},set cock(v){cock=v},
     get net(){const r=net.room?net.room.state:null;return r?{...r,hash:r.S?net.mod.hashOf(r.S):null,fixed:net.fixed,online,mine:mine(),card:net.card,aim:net.aimT}:{status:'off',online,cfg:net.cfg}},netShoot(c){if(state!=='aim'||!mine())return false;cock=c;handA=1;shoot();return true},netGame,rack,
     netUI:{open:netOpen,room(c,j){net.code=c;net.link=location.origin+location.pathname+'?room='+c;roomCard(j)},card(k){net.code=net.code||'KQXMB';netCard(k)},banner,toast,coach,cfg(c){net.cfg=c},close(){net.card='';sheet('start')}},get handA(){return handA},get aimO(){return aimO},get pred(){return pred},get paused(){return paused},get sheet(){return openSheet},get queued(){return queued},get flying(){return flying},get shots(){return shots},get timers(){return timers.length},get camLook(){return camLook},get focusD(){return focusD},set focusD(v){focusD=v},settle,over,startTurn,predictRest,forceRest,body,launchShot,PHYS,MAXV,hooks,snd,dots,rest,
     set cur(v){cur=v},get captured(){return captured},RING,START,get composer(){return composer},get pushK(){return pushK},get usePost(){return usePost},get qStep(){return governor.steps},grassiness,syncMesh,

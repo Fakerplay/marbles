@@ -22,7 +22,7 @@ INV=r"""(()=>{const st=__d.st.state,s=__d.striker,ms=__d.marbles,bad=[];
    if(Math.abs(b.mesh.position.y-b.z*.1)>1e-6)bad.push('mesh off body');
    const q=b.mesh.quaternion;if(Math.abs(q.x-b.quat[0])+Math.abs(q.y-b.quat[1])+Math.abs(q.z-b.quat[2])+Math.abs(q.w-b.quat[3])>1e-6)bad.push('mesh orientation')}
  if(st!=='moving'&&st!=='snap'){const L=ms.filter(m=>!m.out);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=Math.hypot(L[i].x-L[j].x,L[i].y-L[j].y);if(d<L[i].r+L[j].r-.1)bad.push('overlap '+d.toFixed(2))}}
- const sc=__d.players.reduce((a,p)=>a+p.score,0),out=ms.filter(m=>m.out).length;if(sc!==out)bad.push('score '+sc+' vs out '+out);
+ const sc=__d.players.reduce((a,p)=>a+p.score-(p.bonus|0),0),out=ms.filter(m=>m.out).length;if(sc!==out)bad.push('score '+sc+' vs out '+out);   // a score is marbles held plus bonus points
  return{st,bad,shotT:__d.st.shotT,toast:document.getElementById('toast').classList.contains('show')?document.getElementById('toastT').textContent:'',sheet:__d.sheet,out,cur:__d.cur,timers:__d.timers}})()"""
 def full_pull(H,y):return max(70,min(H*.3,H-y-24))
 async def pull(pg,W,H,power,dx=0,y0=None,frames=3):

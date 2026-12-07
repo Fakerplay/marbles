@@ -51,16 +51,25 @@ function canonGame(G){return{
   m:G.m.map(a=>[z3(a[0]),z3(a[1]),a[2]]),
   pos:[0,1].map(i=>G.pos[i]?[z3(G.pos[i][0]),z3(G.pos[i][1])]:null),
   score:[G.score[0],G.score[1]],
-  st:[0,1].map(i=>({shots:G.st[i].shots,hits:G.st[i].hits,best:z3(G.st[i].best)}))}}
+  st:[0,1].map(i=>({shots:G.st[i].shots,hits:G.st[i].hits,best:z3(G.st[i].best)})),
+  x:canonX(G.x)}}
+// the game's extras: each player's pouch of powers (ids 1..4, at most 2), the next power on the lid, the special (gold) marble,
+// the rare marble and its look, and the bonus points from trick shots. A game made before the extras existed gets an empty set.
+function canonX(x){x=x||{};return{pw:[0,1].map(i=>x.pw&&Array.isArray(x.pw[i])?x.pw[i].slice(0,2):[]),lid:x.lid|0,sp:x.sp===undefined?-1:x.sp,rr:x.rr===undefined?-1:x.rr,rs:x.rs|0,b:[0,1].map(i=>x.b?x.b[i]|0:0)}}
+function validX(x,n){
+  if(x===undefined)return true;
+  if(!x||typeof x!=='object'||!Array.isArray(x.pw)||x.pw.length!==2||!int(x.lid)||x.lid<0||x.lid>1e4||!int(x.sp)||x.sp<-1||x.sp>=n||!int(x.rr)||x.rr<-1||x.rr>=n||!int(x.rs)||x.rs<0||x.rs>15||!Array.isArray(x.b)||x.b.length!==2)return false;
+  for(let i=0;i<2;i++){const a=x.pw[i];if(!Array.isArray(a)||a.length>2||!a.every(v=>int(v)&&v>=1&&v<=4))return false;if(!int(x.b[i])||x.b[i]<0||x.b[i]>3*n)return false}
+  return true}
 function canonS(S){return{v:1,g:S.g,t:S.t,k:S.k,cur:S.cur,phase:S.phase,seats:[S.seats[0],S.seats[1]],names:[S.names[0],S.names[1]],by:S.by,sh:S.sh,game:canonGame(S.game)}}
 function validGame(G){
   if(!G||!Array.isArray(G.m)||G.m.length<1||G.m.length>32||!Array.isArray(G.pos)||G.pos.length!==2||!Array.isArray(G.score)||G.score.length!==2||!Array.isArray(G.st)||G.st.length!==2)return false;
   for(const a of G.m)if(!Array.isArray(a)||a.length!==3||!inXY(a[0])||!inXY(a[1])||!(a[2]===-1||seatN(a[2])))return false;
   for(let i=0;i<2;i++){const p=G.pos[i],s=G.st[i];
     if(p!==null&&!(Array.isArray(p)&&p.length===2&&inXY(p[0])&&inXY(p[1])))return false;
-    if(!int(G.score[i])||G.score[i]<0||G.score[i]>G.m.length)return false;
+    if(!int(G.score[i])||G.score[i]<0||G.score[i]>4*G.m.length)return false;   // (bonus points can lift a score above the marbles held)
     if(!s||!int(s.shots)||s.shots<0||!int(s.hits)||s.hits<0||!fin(s.best)||s.best<0)return false}
-  return true;
+  return validX(G.x,G.m.length);
 }
 export function validSnap(S){
   return!!S&&S.v===1&&str(S.g,24)&&S.g.length>0&&fin(S.t)&&int(S.k)&&S.k>=0&&S.k<1e6&&seatN(S.cur)&&(S.phase==='aim'||S.phase==='over')
@@ -69,7 +78,8 @@ export function validSnap(S){
     &&(S.by===-1||seatN(S.by))&&(S.sh===-1||seatN(S.sh))&&(S.k>0||(S.by===-1&&S.sh===-1))&&validGame(S.game);
 }
 const validHave=h=>h===null||(!!h&&str(h.g,24)&&fin(h.t)&&int(h.k)&&h.k>=0&&H8.test(h.h)&&(h.a===0||h.a===1));
-const validFly=f=>!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1;
+const validFly=f=>!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&(f.p===undefined||(int(f.p)&&f.p>=0&&f.p<=5));
+const fly0=(k,f)=>({k,x:f.x,y:f.y,yaw:f.yaw,c:f.c,p:f.p|0});
 // Structure, types, ranges and size of one incoming message. Returns the message, or null. (Who may send what, and for
 // which turn, depends on the state of the room and is checked there.)
 export function validate(msg){
@@ -82,7 +92,8 @@ export function validate(msg){
       case'sync':return HEX.test(m.to)&&validSnap(m.S)&&(m.flying===null||validFly(m.flying))?m:null;
       case'full':return HEX.test(m.to)?m:null;
       case'start':return validSnap(m.S)&&m.S.k===0&&(m.prev===null||str(m.prev,24))?m:null;
-      case'aim':return int(m.k)&&m.k>=0&&fin(m.yaw)&&fin(m.cock)&&m.cock>=0&&m.cock<=1?m:null;
+      case'aim':return int(m.k)&&m.k>=0&&fin(m.yaw)&&fin(m.cock)&&m.cock>=0&&m.cock<=1&&(m.sk===undefined||(int(m.sk)&&m.sk>=0&&m.sk<64))?m:null;
+      case'emote':return int(m.e)&&m.e>=0&&m.e<16?m:null;
       case'shot':return validFly(m)?m:null;
       case'result':return int(m.k)&&m.k>=0&&validSnap(m.S)&&m.S.k===m.k+1&&seatN(m.S.by)&&m.S.by===m.S.sh?m:null;
       case'rematch':return str(m.g,24)?m:null;
@@ -153,7 +164,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
   let myRe=null,peerRe=null;
   let asking=false,helloN=0,helloNext=0,helloLast=-1e9,helloNull=new Set();
   let lastPing=0,reconn=null,tickId=null;
-  let aimSent=null,aimSentAt=-1e9,aimNext=null,aimTimer=null;
+  let aimSent=null,aimSentAt=-1e9,aimNext=null,aimTimer=null,emoteAt=-1e9;
   const traffic=[];        // times of the messages of the last second, sent and received
   const tally=()=>{const t=now();traffic.push(t);while(traffic.length&&t-traffic[0]>=1000)traffic.shift()};
   let corrections=0,sent=0,received=0,lastError=null,lastStatus='off',lastAway=-1,lastPeerName=null;
@@ -213,7 +224,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
   function replace(next,fly,reason){   // take a whole snapshot from the other side: the table is replaced
     setS(canonS(next));clearTurn();tentative=false;asking=false;settled=true;
     if(S.phase!=='over'){myRe=peerRe=null}
-    if(fly&&fly.k===S.k&&S.phase==='aim'){flying={k:fly.k,x:fly.x,y:fly.y,yaw:fly.yaw,c:fly.c};sim=true}
+    if(fly&&fly.k===S.k&&S.phase==='aim'){flying=fly0(fly.k,fly);sim=true}
     emit('sync',{S,flying,reason});
   }
   function finishTurn(next,mine){      // the turn is over with this snapshot (the shooter's, or my own provisional one)
@@ -279,8 +290,8 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
         }else if(c===0){
           asking=false;settled=true;
           if(m.flying&&m.flying.k===S.k&&!flying&&S.phase==='aim'){
-            flying={k:S.k,x:m.flying.x,y:m.flying.y,yaw:m.flying.yaw,c:m.flying.c};sim=true;
-            if(S.cur===seat)emit('sync',{S,flying,reason:'resume'});else emit('shot',{x:flying.x,y:flying.y,yaw:flying.yaw,c:flying.c,k:S.k});
+            flying=fly0(S.k,m.flying);sim=true;
+            if(S.cur===seat)emit('sync',{S,flying,reason:'resume'});else emit('shot',{...flying});
           }
         }
         return true}
@@ -298,15 +309,18 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
         emit('start',{S,seat});
         return true}
       case'aim':
-        if(S&&fromPeer&&S.phase==='aim'&&S.cur===1-seat&&m.k===S.k&&!flying)emit('aim',{yaw:m.yaw,cock:m.cock});
+        if(S&&fromPeer&&S.phase==='aim'&&S.cur===1-seat&&m.k===S.k&&!flying)emit('aim',{yaw:m.yaw,cock:m.cock,sk:m.sk});
+        return true;
+      case'emote':
+        if(S&&fromPeer)emit('emote',{e:m.e});
         return true;
       case'shot':{
         if(!S||!fromPeer)return true;
         if(m.k<S.k||S.phase!=='aim'||S.cur!==1-seat)return m.k<=S.k;
         if(m.k>S.k)return false;
         if(flying)return true;
-        flying={k:m.k,x:m.x,y:m.y,yaw:m.yaw,c:m.c};sim=true;
-        emit('shot',{x:m.x,y:m.y,yaw:m.yaw,c:m.c,k:m.k});
+        flying=fly0(m.k,m);sim=true;
+        emit('shot',{...flying});
         return true}
       case'result':{
         const N=m.S;
@@ -423,13 +437,13 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     halt(){dead=true;stop();joinGen++},
     aim(a){
       if(!a||!fin(a.yaw)||!fin(a.cock)||!state().myTurn||lastStatus!=='playing')return false;
-      aimNext={yaw:Math.round(a.yaw*1e4)/1e4,cock:Math.min(1,Math.max(0,Math.round(a.cock*1e3)/1e3))};
+      aimNext={yaw:Math.round(a.yaw*1e4)/1e4,cock:Math.min(1,Math.max(0,Math.round(a.cock*1e3)/1e3)),sk:int(a.sk)&&a.sk>=0&&a.sk<64?a.sk:undefined};
       const gap=1000/cfg.aimHz,flush=()=>{
         aimTimer=null;const v=aimNext;aimNext=null;
         if(!v||!S||S.cur!==seat||flying||conn!=='open'||(aimSent&&aimSent.k===S.k&&aimSent.yaw===v.yaw&&aimSent.cock===v.cock))return;
         const t=now();while(traffic.length&&t-traffic[0]>=1000)traffic.shift();
         if(traffic.length>=T.roomRate-3){aimNext=v;aimTimer=clock.setTimeout(flush,traffic[0]+1001-t);return}   // the room is busy: this aim waits
-        aimSent={k:S.k,yaw:v.yaw,cock:v.cock};aimSentAt=now();raw('aim',{k:S.k,yaw:v.yaw,cock:v.cock});
+        aimSent={k:S.k,yaw:v.yaw,cock:v.cock};aimSentAt=now();raw('aim',v.sk===undefined?{k:S.k,yaw:v.yaw,cock:v.cock}:{k:S.k,yaw:v.yaw,cock:v.cock,sk:v.sk});
       };
       if(aimTimer!==null)return true;
       const wait=aimSentAt+gap-now();
@@ -438,9 +452,9 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     },
     // The local player launches: the exact arguments of physics.launchShot. Returns false when it is not this player's shot to take.
     shot(s){
-      if(!s||!state().myTurn||statusNow()!=='playing'||!validFly({k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c}))return false;
-      flying={k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c};sim=true;aimNext=null;
-      raw('shot',{k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c});refresh();
+      if(!s||!state().myTurn||statusNow()!=='playing'||!validFly({k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c,p:s.p|0}))return false;
+      flying=fly0(S.k,s);sim=true;aimNext=null;
+      raw('shot',{...flying});refresh();
       return true;
     },
     // The game's simulation of the shot in flight has come to rest, on either side. next = {cur,phase,game} as this side computed it.
@@ -452,6 +466,13 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
       else if(held){const R=held;finishTurn(R,N)}
       else{own=N;ownAt=now()}
       refresh();return true;
+    },
+    // An emote (0..15) for the friend: at most one every 1.2 s, dropped when the room is busy or not open.
+    emote(e){
+      if(!int(e)||e<0||e>=16||!S||seat<0||conn!=='open')return false;
+      const t=now();if(t-emoteAt<1200)return false;
+      while(traffic.length&&t-traffic[0]>=1000)traffic.shift();if(traffic.length>=T.roomRate-2)return false;
+      emoteAt=t;raw('emote',{e});return true;
     },
     rematch(){
       if(!S||seat<0||S.phase!=='over'||myRe===S.g)return false;

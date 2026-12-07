@@ -42,6 +42,30 @@ html,body{margin:0;height:100%;background:#5a4a22;color:var(--ink);font:15px/1.4
 .tray{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:3px;padding:2px 0 1px}.tray:empty{display:none}
 .tray i{width:9px;height:9px;border-radius:50%;box-shadow:inset -1px -1px 2px rgba(0,0,0,.4);animation:pop .3s ease-out}
 #p1{flex-direction:row-reverse}#p1 .tray{justify-content:flex-end}
+.pl{position:relative}.pl .pw{display:inline-flex;gap:3px}.pl .pw:empty{display:none}
+.pi{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35),0 0 0 1.5px rgba(255,236,200,.55)}
+.pi.p1{background:radial-gradient(circle at 35% 30%,#fff 0 12%,#c9ced6 40%,#4b5260 110%)}.pi.p2{background:conic-gradient(#38a6dc,#f6f1e2,#38a6dc,#f6f1e2,#38a6dc)}
+.pi.p3{background:radial-gradient(circle at 35% 30%,#e9b98a 0 15%,#9a5a2e 60%,#5b3216 120%)}.pi.p4{background:radial-gradient(circle at 35% 30%,#ffe07a 0 15%,#e0401c 55%,#7a1208 120%)}
+#pwBar .pi{width:16px;height:16px}
+.emo{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:30px;line-height:1;pointer-events:none;animation:emo 2.4s ease-out both;white-space:nowrap}
+.emo.txt{font-size:15px;font-weight:500;background:var(--chip);color:var(--ink);padding:6px 11px;border-radius:999px;backdrop-filter:blur(6px)}
+@keyframes emo{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+#pwBar{position:fixed;left:50%;bottom:calc(var(--sb) + 104px);transform:translateX(-50%);display:flex;gap:8px;z-index:3}
+#pwBar button{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;background:var(--chip);backdrop-filter:blur(6px);min-height:44px}
+#pwBar button[aria-pressed="true"]{background:var(--ink);color:#1b130c}
+#emoTray{position:fixed;right:var(--sr);bottom:calc(var(--sb) + 56px);display:grid;grid-template-columns:repeat(6,44px);gap:6px;padding:8px;border-radius:16px;background:var(--chip);backdrop-filter:blur(8px);z-index:4}
+#emoTray button{height:44px;font-size:24px;padding:0;background:transparent}
+#emoTray button.txt{grid-column:span 3;font-size:14px;font-weight:500;background:rgba(255,255,255,.12)}
+#emoTray button.hide{grid-column:span 6;font-size:13px;font-weight:400;background:transparent;color:var(--mut);height:36px}
+button.emoB{font-size:20px}
+#emoTray[hidden],#pwBar[hidden]{display:none}
+#jarG{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:46vh;overflow:auto;margin:6px 0 14px}
+#jarG button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:12px;font-size:13px;font-weight:500;min-height:44px}
+#jarG button[aria-pressed="true"]{outline:2px solid var(--ink)}
+#jarG i{width:30px;height:30px;border-radius:50%;box-shadow:inset -3px -3px 5px rgba(0,0,0,.35)}
+#jarG small{font-size:12px;font-weight:400;color:var(--mut)}
+.jarline{display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;margin:0 auto 6px}.jarline:empty{display:none}
+.jarline i{width:14px;height:14px;border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
 /* messages */
 #toast{position:fixed;left:50%;top:calc(var(--st) + 58px);transform:translateX(-50%);background:var(--chip);padding:9px 16px;border-radius:999px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;backdrop-filter:blur(6px);display:flex;align-items:center;gap:8px;max-width:92vw}
@@ -141,8 +165,8 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 <script nomodule>document.getElementById('load').style.display='none';document.body.className+=' failed';document.getElementById('fail').removeAttribute('hidden')</script>
 <canvas id="c" tabindex="-1" aria-label="Marbles playing field. Drag sideways to aim, pull down for power, let go to shoot."></canvas><div id="vig"></div>
 <div id="hud">
-  <div class="pl" id="p0"><span class="dot"></span><span class="nm">Player 1</span><b>0</b><small></small><span class="tray"></span></div>
-  <div class="pl" id="p1"><span class="dot"></span><span class="nm">Player 2</span><b>0</b><small></small><span class="tray"></span></div>
+  <div class="pl" id="p0"><span class="dot"></span><span class="nm">Player 1</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
+  <div class="pl" id="p1"><span class="dot"></span><span class="nm">Player 2</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
 </div>
 <div id="toast" role="status" aria-live="polite"><span class="dot"></span><span id="toastT"></span></div>
 <div id="banner" role="status" aria-live="polite"></div>
@@ -150,9 +174,12 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 <div id="gauge" aria-hidden="true"><div class="ga"></div><div class="gt"><div class="gf"></div></div><div class="gk"></div><div class="gl"></div></div>
 <div id="pow"><i></i></div>
 <div id="ghost" aria-hidden="true"><i></i></div>
+<div id="pwBar" hidden role="group" aria-label="Powers"></div>
+<div id="emoTray" hidden role="group" aria-label="Emotes"></div>
 <div id="coach"><span class="steps"></span><span id="coachT"></span></div>
 <div id="bar">
   <button id="sndBtn" class="ic" aria-label="Sound on" title="Sound"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.5z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.5z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <button id="emoBtn" class="ic emoB" aria-label="Emote" title="Emote" data-raw>😊</button>
   <button id="menuBtn" aria-haspopup="dialog">Menu</button>
 </div>
 
@@ -160,7 +187,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
   <h2 id="stH">Marbles</h2><p>Flick your shooter at the chalk ring and knock the marbles out. Every one you knock out is yours.</p>
   <div class="row"><button class="pri" id="startTwo">Two players</button><button class="pri" id="startSolo">Solo</button></div>
   <div class="row"><button id="startOnline">Play online</button></div>
-  <div class="row"><button class="lnk" id="startHow">How to play</button></div>
+  <div class="row"><button class="lnk" id="startHow">How to play</button><button class="lnk" id="startJar">Your marbles</button></div>
 </div></div>
 
 <div class="sheet" id="online" hidden role="dialog" aria-labelledby="onH"><div class="card">
@@ -203,13 +230,20 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
     <li>Knock a marble out of the ring and it is yours. You shoot again from where your shooter stopped.</li>
     <li>Knock nothing out and your turn ends. <span>In solo, clear the ring in as few shots as you can.</span></li>
     <li>If your shooter stops inside the ring, one marble you won goes back into the ring, and your turn ends. <span>The harder you pull, the more your hand shakes.</span></li>
+    <li>Powers sit by your score: tap one before you pull, one per turn. The gold marble wins another. <span>Three out at once, or one knocked out by another marble, is a bonus point.</span></li>
     <li><span>Keyboard: arrows aim, hold Space to charge and release to shoot, Esc cancels.</span></li>
   </ol>
   <button class="pri" id="howOk" style="width:100%">Got it</button>
 </div></div>
 
+<div class="sheet" id="jar" hidden role="dialog" aria-labelledby="jarH"><div class="card">
+  <h2 id="jarH">Your marbles</h2><p id="jarP"></p>
+  <div id="jarG"></div>
+  <button class="pri" id="jarOk" style="width:100%">Done</button>
+</div></div>
+
 <div class="sheet" id="over" hidden role="dialog" aria-labelledby="ovT"><div class="card">
-  <h2 id="ovT">Player 1 wins</h2><p id="ovP">7 marbles to 6</p><span id="ovTag" hidden>New best</span>
+  <h2 id="ovT">Player 1 wins</h2><p id="ovP">7 marbles to 6</p><button id="ovJar" class="jarline lnk" aria-label="Into your jar: open your marbles"></button><span id="ovTag" hidden>New best</span>
   <div class="stats" id="ovS"></div><p class="wait" id="ovNote" hidden role="status"></p>
   <div class="col"><button class="pri" id="again">Rematch</button><button id="overSwap">Switch to solo</button></div>
 </div></div>

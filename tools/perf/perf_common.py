@@ -15,7 +15,7 @@ HELPERS=r"""(()=>{
  window.__rack=(seed=7)=>{let s=seed;const R=()=>(s=(s*16807)%2147483647)/2147483647,ms=d.marbles,P=[],RR=220,MR=ms[0].r;
    while(P.length<ms.length){const a=R()*Math.PI*2,q=Math.sqrt(R())*RR*.6,x=Math.cos(a)*q,y=Math.sin(a)*q;if(P.every(p=>Math.hypot(p[0]-x,p[1]-y)>MR*3.4))P.push([x,y])}
    ms.forEach((m,i)=>{const u=R(),v=R()*Math.PI*2,w=R()*Math.PI*2,a=Math.sqrt(1-u),c=Math.sqrt(u),q=[a*Math.sin(v),a*Math.cos(v),c*Math.sin(w),c*Math.cos(w)];
-     Object.assign(m,{x:P[i][0],y:P[i][1],px:P[i][0],py:P[i][1],_x:P[i][0],_y:P[i][1],_ox:P[i][0],_oy:P[i][1],_rx:P[i][0],_ry:P[i][1]});for(let k=0;k<4;k++)m.quat[k]=m._q[k]=m._oq[k]=q[k]});return P.length};
+     Object.assign(m,{x:P[i][0],y:P[i][1],px:P[i][0],py:P[i][1],_x:P[i][0],_y:P[i][1],_ox:P[i][0],_oy:P[i][1],_rx:P[i][0],_ry:P[i][1]});for(let k=0;k<4;k++)m.quat[k]=m._q[k]=m._oq[k]=q[k]});if(d.reX)d.reX();return P.length};   // (reX: the gold and rare marbles and the starting powers follow the rack)
  // jump the virtual clock to exactly t (two hops: the second difference is exact in floating point)
  window.__at=t=>{let n=performance.now();if(n>=t)throw new Error('virtual time is already past '+t);if(n<t*.9)__step(1,t*.9-n);__step(1,t-performance.now());return performance.now()};
  // the wind that moves the grass: the uniform object is shared with the game's own counter

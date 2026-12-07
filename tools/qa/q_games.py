@@ -24,11 +24,11 @@ async def play(pg,t,W,H,name,powers,rnd,maxturns=140):
             if r['toast']:seen.add(r['toast'])
         outs.append(await ev(pg,"__d.marbles.filter(m=>m.out).length")-out0)
     over=await ev(pg,"__d.sheet")=='over'
-    info=await ev(pg,"({t:document.getElementById('ovT').textContent,p:document.getElementById('ovP').textContent,s:document.getElementById('ovS').innerText.replace(/\\s+/g,' '),sc:__d.players.map(p=>p.score),sh:__d.players.map(p=>p.shown),shots:__d.players.map(p=>p.st.shots),tray:[0,1].map(i=>document.querySelectorAll('#p'+i+' .tray i').length),flying:__d.flying,timers:__d.timers,hud:document.getElementById('hud').innerText.replace(/\\s+/g,' ')})")
+    info=await ev(pg,"({t:document.getElementById('ovT').textContent,p:document.getElementById('ovP').textContent,s:document.getElementById('ovS').innerText.replace(/\\s+/g,' '),sc:__d.players.map(p=>p.score),bonus:__d.players.map(p=>p.bonus|0),sh:__d.players.map(p=>p.shown),shots:__d.players.map(p=>p.st.shots),tray:[0,1].map(i=>document.querySelectorAll('#p'+i+' .tray i').length),flying:__d.flying,timers:__d.timers,hud:document.getElementById('hud').innerText.replace(/\\s+/g,' ')})")
     t.check(f'{name}: game played to the end card in {turns} shots',over,f"{info['t']} | {info['p']} | {info['s']}")
     t.check(f'{name}: no shot hung (longest {longest:.2f} s of game time)',stuck_shots==0 and longest<10)
     t.check(f'{name}: invariants held on every sampled frame (no NaN, nothing sunk, hovering or overlapping, meshes follow bodies, score = marbles out)',not bad,str(bad[:5]))
-    t.check(f'{name}: all 13 marbles counted, trays and shown scores match',sum(info['sc'])==13 and info['sh']==info['sc'] and sum(info['tray'])==13 and info['flying']==0,str(info))
+    t.check(f'{name}: all 13 marbles counted, trays and shown scores match (scores include bonus points)',sum(info['sc'])-sum(info.get('bonus',[0]))==13 and info['sh']==info['sc'] and sum(info['tray'])==13 and info['flying']==0,str(info))
     print('   toasts seen:',sorted(seen));print('   marbles out per shot:',outs)
     return seen,turns,info
 async def main():
@@ -40,7 +40,7 @@ async def main():
         seen,turns,info=await play(pg,t,W,H,'two players',[.75,.9,.55,1,.8,.3,.72,.95],rnd)
         t.check('two players: saw shoot-again, stuck-in-ring and miss outcomes',any('shoot again' in s for s in seen) and any('in the ring' in s for s in seen) and any('Nothing out' in s for s in seen),'')
         t.check('two players: turn changes announced',any("turn" in s and "Player" in s for s in seen))
-        t.check('two players: end card names a result',('wins' in info['t'] or 'draw' in info['t']) and 'marbles to' in info['p'])
+        t.check('two players: end card names a result',('wins' in info['t'] or 'draw' in info['t']) and (' marbles to ' in info['p'] or ' points to ' in info['p']))
         # rematch
         await pg.click('#again');await step(pg,5)
         r=await ev(pg,INV);t.check('rematch: fresh two-player game',r['st']=='aim' and r['out']==0 and await ev(pg,"__d.marbles.length")==13 and await ev(pg,"__d.mode")==2 and r['sheet'] is None and await ev(pg,"document.querySelectorAll('.tray i').length")==0)

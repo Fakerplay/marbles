@@ -14,7 +14,7 @@ UNITS=('MB',)   # unit symbols are written the way the unit is written
 def bad_case(s):
     words=[w for w in re.findall(r"[A-Za-z’']+",s)]
     if any(len(w)>1 and w.isupper() and w not in UNITS for w in words):return 'caps'
-    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL','Chrome','Safari','Firefox','Edge')+UNITS]   # the last four: the failure card names browsers
+    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL','Chrome','Safari','Firefox','Edge','Chharra','Lattu','Mitti','Phataka','Sona','Neelam','Moti','Aag')+UNITS]   # browsers named by the failure card; the powers' and rare marbles' names
     # a capital after the first word is fine after a sentence break or a separator
     for w in caps:
         i=s.find(w)
@@ -26,7 +26,7 @@ def problems(rows):
     vis=[r for r in rows if r['vis']]
     return dict(vis=vis,fam=[r for r in vis if not r['fam'].lstrip('"\'').startswith('Inter') or 'serif' in r['fam'].replace('sans-serif','')],
         wt=[r for r in vis if r['w'] not in('400','500')],small=[r for r in vis if r['size']<12],clip=[r for r in vis if r['clip']],
-        em=[r for r in rows if EMOJI.search(r['s'])],
+        em=[r for r in rows if EMOJI.search(r['s']) and not r.get('raw')],   # (the emotes players send are their own content, marked data-raw like room codes)
         case=[(r['s'],bad_case(r['s'])) for r in rows if (not r.get('raw') and bad_case(r['s'])) or r['tt']!='none' or r['fs']!='normal'])
 async def wait_js(pg,js,secs=30):   # polled from here: the page's own timers and frames run on the virtual clock
     for _ in range(int(secs*10)):

@@ -202,8 +202,8 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 
 <div class="sheet" id="online" hidden role="dialog" aria-labelledby="onH"><div class="card">
   <h2 id="onH">Play online</h2><p id="onP">Play a friend on another device. One of you creates a room and shares the link.</p>
-  <div id="onGo" hidden><button class="pri" id="onCreate" style="width:100%">Create a room</button>
-    <label for="onCode">Room code</label><div class="row join"><input id="onCode" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="onMsg"><button id="onJoin">Join</button></div>
+  <div id="onGo" hidden><label>Online players <select id="onlineSeats"><option>2</option><option>3</option><option>4</option></select></label><button class="pri" id="onCreate" style="width:100%">Create a room</button>
+    <label for="onCode">Room code</label><div class="row join"><input id="onCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="onMsg"><button id="onJoin">Join</button></div>
     <p class="msg" id="onMsg" hidden role="alert"></p></div>
   <div class="row"><button class="lnk" id="onBack">Back</button></div>
 </div></div>
@@ -238,7 +238,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
   <ol>
     <li>Drag sideways to aim. Pull down to bend the finger back, then let go to shoot. <span>Pull back up and let go to cancel.</span></li>
     <li>In a match, tap up to three target marbles, then flick. Only called marbles score. Others knocked out return to the ring.</li>
-    <li>Every flick passes the turn. Your next shot starts where your shooter stopped. <span>In solo, clear the ring in as few shots as you can.</span></li>
+    <li>Every flick passes the turn. In Ring, shoot from where your shooter stops outside the circle. If it rests inside or touches the chalk, shoot from the starting line next turn. <span>In solo, clear the ring in as few shots as you can.</span></li>
     <li>Call the rival shooter alone and hit it directly to send it back to the line and steal one available point. <span>The harder you pull, the more your hand shakes.</span></li>
     <li>Powers sit by your score: tap one before you pull, one per turn. The gold marble wins another. <span>Each called marble is worth one point.</span></li>
     <li><span>Keyboard: arrows aim, hold Space to charge and release to shoot, Esc cancels.</span></li>

@@ -48,7 +48,7 @@ function prepareCalls(){
   clearParked();
   if(mode===1) return;
   for(const [seat,rival] of players.entries()){
-    if(seat===cur || !rival.pos) continue;
+    if(seat===cur || !rival.pos || (!pit&&!ringPosition(rival.pos))) continue;
     const ball=body(rival.pos.x,rival.pos.y,SR,'s');
     ball.seat=seat;
     ball.mesh=makeMarble(SR,rival.col);
@@ -60,7 +60,7 @@ function prepareCalls(){
 }
 function targetOptions(){
   const options=marbles.flatMap((m,i)=>m.out?[]:[{id:i,body:m}]);
-  for(const body of parked) options.push({id:online?rivalCall:-1-body.seat,body});
+  for(const body of parked) options.push({id:online&&mode===2?rivalCall:-1-body.seat,body});
   return options;
 }
 function pickTarget(x,y){
@@ -88,7 +88,7 @@ function drawCalls(){
   while(el.children.length<calls.size) el.append(document.createElement('i'));
   let index=0;
   for(const id of calls){
-    const b=id<0?parked.find(b=>online || b.seat===-1-id):marbles[id];
+    const b=id<0?parked.find(b=>(online&&mode===2) || b.seat===-1-id):marbles[id];
     if(!b) continue;
     const point=b.mesh.position.clone().project(camera);
     const mark=el.children[index++];
@@ -745,9 +745,9 @@ function setup(intro,snap){
     st:{shots:0,hits:0,best:0},pw:X.pw[i]?.slice()||[lidAt(X.lid+i)],bonus:X.b[i]||0
   }));
   if(!pit) players[meI].col=myCol;
-  if(online&&net.skFriend!==undefined)players[1-net.seat].col=styleOf(net.skFriend);
+  if(online&&mode===2&&net.skFriend!==undefined)players[1-net.seat].col=styleOf(net.skFriend);
   armed=0;pwr=null;turnPw=false;setSteel(false);
-  if(online)players.forEach((p,i)=>{p.name=i===net.seat?'You':'Friend'});
+  if(online)players.forEach((p,i)=>{p.name=i===net.seat?'You':mode===2?'Friend':'Player '+(i+1)});
   cur=snap?snap.cur:0;captured=[];shots=0;striker=null;flying=0;shotPose=null;flickT=-1;
   for(let i=0;i<4;i++){
     let chip=$('p'+i);
@@ -768,9 +768,14 @@ function setup(intro,snap){
   if(snap&&snap.phase==='over'){state='over';updHud();over();return}
   startTurn(true);
 }
+// The entire shooter must clear the chalk before this spot can be used again.
+function ringPosition(ball){
+  if(!ball || Math.hypot(ball.x-RING.x,ball.y-RING.y)<=RING.r+SR) return null;
+  return {x:ball.x,y:ball.y};
+}
 function placeStriker(p){
   if(striker)dropBody(striker);
-  const pos=p.pos||START;striker=body(pos.x,pos.y,SR,'s');aimO={x:pos.x,y:pos.y};handA=0;striker.mesh=makeMarble(SR,p.col);syncMesh(striker);
+  const pos=(pit?p.pos:ringPosition(p.pos))||START;striker=body(pos.x,pos.y,SR,'s');aimO={x:pos.x,y:pos.y};handA=0;striker.mesh=makeMarble(SR,p.col);syncMesh(striker);
   yaw=Math.atan2(RING.x-striker.x,RING.y-striker.y);
 }
 function startTurn(first){
@@ -962,7 +967,7 @@ function settle(){
   const tr=tricks(won,p.pw,id=>later(()=>toast(`Gold marble! ${POWERS[id].name} for your pouch`),got>1?900:0));
   p.score+=tr.pts;p.bonus+=tr.pts;p.shown+=tr.pts;trickCall(got,tr);endPower();pouchDots();
   if(!marbles.some(m=>!m.out)){state='over';later(over,750+flyMs);return}
-  const sIn=Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r;
+  const sIn=!ringPosition(striker);
   if(sIn){p.pos=null;const back=pickBack(cur);
     if(back){const q=freeSpot(Math.random,back);returnMarble(back,q.x,q.y);p.score--}
     toast(back?(got?`+${got}, but your shooter stopped in the ring · one goes back`:'Stopped in the ring · one marble goes back'):got?`+${got}, but your shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();return next(flyMs)}
@@ -1025,11 +1030,16 @@ async function netLoad(){   // net.js and online.json are fetched only now, when
 }
 function netGame(){   // the `game` part of a snapshot, from the table as it stands
   const q=net.mod.q3;
-  return{m:marbles.map(b=>[q(b.x),q(b.y),b.out?b.owner:-1]),pos:[0,1].map(i=>players[i].pos?[q(players[i].pos.x),q(players[i].pos.y)]:null),
-    score:[0,1].map(i=>players[i].score),st:[0,1].map(i=>({shots:players[i].st.shots,hits:players[i].st.hits,best:players[i].st.best})),
-    x:{pw:[0,1].map(i=>players[i].pw.slice()),lid:X.lid,sp:X.sp,rr:X.rr,rs:X.rs,b:[0,1].map(i=>players[i].bonus)}};
+  return{m:marbles.map(b=>[q(b.x),q(b.y),b.out?b.owner:-1]),pos:players.map((_,i)=>players[i].pos?[q(players[i].pos.x),q(players[i].pos.y)]:null),
+    score:players.map((_,i)=>players[i].score),st:players.map((_,i)=>({shots:players[i].st.shots,hits:players[i].st.hits,best:players[i].st.best})),
+    x:{pw:players.map((_,i)=>players[i].pw.slice()),lid:X.lid,sp:X.sp,rr:X.rr,rs:X.rs,b:players.map((_,i)=>players[i].bonus)}};
 }
-function netNewGame(){const m=rack();return{m,pos:[null,null],score:[0,0],st:[{shots:0,hits:0,best:0},{shots:0,hits:0,best:0}],x:newX(m)}}
+function netNewGame(n){
+  n=n===3||n===4?n:2;
+  const m=rack(),x=newX(m);
+  while(x.pw.length<n){x.pw.push([lidAt(x.lid++)]);x.b.push(0)}
+  return {m,pos:Array(n).fill(null),score:Array(n).fill(0),st:Array.from({length:n},()=>({shots:0,hits:0,best:0})),x};
+}
 let bannerT='';function banner(t){if(t===bannerT)return;bannerT=t;const el=$('banner');if(t)el.textContent=t;el.classList.toggle('show',!!t)}
 function netCoach(){if(!online)return;if(cur!==net.seat)coach('Friend is aiming…');else if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);else coach()}
 function netNote(t){const el=$('ovNote');el.hidden=!t;el.textContent=t||''}
@@ -1039,7 +1049,7 @@ function settleCompetitive(){
   net.sim=false;
   state='wait';
   const shooter=players[cur];
-  const steal=parked.find(ball=>calls.has(online?rivalCall:-1-ball.seat)&&shotTouch.has(ball));
+  const steal=parked.find(ball=>calls.has(online&&mode===2?rivalCall:-1-ball.seat)&&shotTouch.has(ball));
   const capturedNow=[];
   const random=seeded(shooter.st.shots*131+cur);
   for(const [id,m] of marbles.entries()){
@@ -1051,8 +1061,8 @@ function settleCompetitive(){
       m.x=m.px=pos.x;m.y=m.py=pos.y;m.wasIn=true;syncMesh(m);
     }
   }
-  shooter.pos={x:striker.x,y:striker.y};
-  for(const ball of parked) players[ball.seat].pos=ball===steal?null:{x:ball.x,y:ball.y};
+  shooter.pos=ringPosition(striker);
+  for(const ball of parked) players[ball.seat].pos=ball===steal?null:ringPosition(ball);
   const rival=steal&&players[steal.seat];
   const stolen=rival&&rival.score>0?1:0;
   if(stolen){rival.score--;rival.shown--}
@@ -1062,7 +1072,7 @@ function settleCompetitive(){
   if(capturedNow.some(m=>m===marbles[X.sp])&&shooter.pw.length<2) shooter.pw.push(lidAt(X.lid++));
   endPower();
   if(online){
-    net.room.rested({cur:1-cur,phase:left()?'aim':'over',game:netGame()});
+    net.room.rested({cur:(cur+1)%mode,phase:left()?'aim':'over',game:netGame()});
     return;
   }
   collect(capturedNow,cur);updHud();
@@ -1099,19 +1109,20 @@ function netRush(){
 }
 // a room's game is on the table (a new game, a rematch, a reload, a catch-up)
 function netBegin(S,fly){
-  pit=false;online=true;mode=2;net.seat=S.seats.indexOf(net.room.pid);net.sim=false;net.aimT=null;net.remote=false;
+  pit=false;online=true;mode=S.seats.length;net.seat=S.seats.indexOf(net.room.pid);net.sim=false;net.aimT=null;net.remote=false;
   if(openSheet&&openSheet!=='menu'&&openSheet!=='how')sheet(null);
   setup(false,S);
   if(fly&&S.phase==='aim'){coach('Catching up…');netShot(fly)}
 }
 function netEvent(e){
   switch(e.type){
+    case'lobby':$('rmW').hidden=false;$('rmW').textContent=e.count+' of '+e.capacity+' players joined';break;
     case'status':netStatus(e.status,e.awayS);break;
     case'start':netBegin(e.S,null);break;
     case'sync':netBegin(e.S,e.flying);break;
     case'aim':net.aimT={yaw:e.yaw,cock:e.cock,at:Date.now()};
-      if(e.sk!==undefined&&e.sk!==net.skFriend){net.skFriend=e.sk;const f=players[1-net.seat];if(f){f.col=styleOf(e.sk);if(cur===1-net.seat&&striker&&!steelOn){dropBody(striker);striker.mesh=makeMarble(SR,f.col);syncMesh(striker)}updHud()}}break;
-    case'emote':if(store.d.emo!==0)showEmote(1-net.seat,e.e);break;
+      if(mode===2&&e.sk!==undefined&&e.sk!==net.skFriend){net.skFriend=e.sk;const f=players[1-net.seat];if(f){f.col=styleOf(e.sk);if(cur===1-net.seat&&striker&&!steelOn){dropBody(striker);striker.mesh=makeMarble(SR,f.col);syncMesh(striker)}updHud()}}break;
+    case'emote':if(store.d.emo!==0)showEmote(e.seat??(1-net.seat),e.e);break;
     case'shot':netShot(e);break;
     case'adopt':netAdopt(e);break;
     case'rematch-offer':if(!net.offer){net.offer=true;toast('Friend wants a rematch')}break;
@@ -1123,7 +1134,7 @@ function netCard(kind){   // the card for a room's bad news; kind: left, lost, f
   if(net.card===kind&&openSheet==='net')return;
   if(openSheet!=='net')net.under=openSheet;net.card=kind;
   const T={left:['Your friend left','The room stays open. They can come back with the same link.','Keep waiting','Leave'],
-    lost:['Connection lost','Check your connection, then try again.','Try again','Leave'],full:['','This room already has two players.','Back','']}[kind];
+    lost:['Connection lost','Check your connection, then try again.','Try again','Leave'],full:['','All seats in this room are taken.','Back','']}[kind];
   if(kind==='full')withCode($('ntH'),'Room ');else $('ntH').textContent=T[0];$('ntP').textContent=T[1];$('ntA').textContent=T[2];$('ntB').textContent=T[3];$('ntB').hidden=!T[3];sheet('net');
 }
 function netStatus(s,away){
@@ -1142,13 +1153,13 @@ function netStatus(s,away){
   if(online&&state==='aim')netCoach();
 }
 function roomCard(join){
-  withCode($('rmH'),'Room ');if(join)withCode($('rmP'),'Joining room ','…');else $('rmP').textContent='Share this link. The game starts when your friend opens it.';
+  withCode($('rmH'),'Room ');if(join)withCode($('rmP'),'Joining room ','…');else $('rmP').textContent='Share this link. The game starts when every seat is filled.';
   $('rmL').textContent=net.link;$('rmL').hidden=join;$('rmCopy').hidden=join;$('rmCopy').textContent='Copy link';$('rmW').hidden=join;$('rmW').textContent='Waiting for your friend…';sheet('room');
 }
 function setRoomParam(code){try{const u=new URL(location.href);if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(_){}}
 function netDrop(){if(net.off)net.off();net.off=null;if(net.room)try{net.room.halt()}catch(_){}net.room=null;net.card='';banner('')}
 async function netOpen(){   // the Online card
-  $('onMsg').hidden=true;$('onGo').hidden=true;$('onP').textContent='Play a friend on another device. One of you creates a room and shares the link.';sheet('online');
+  $('onMsg').hidden=true;$('onGo').hidden=true;$('onP').textContent='Choose how many people are playing, then share the room link.';sheet('online');
   const cfg=await netLoad();if(openSheet!=='online')return;
   if(cfg.transport==='none'){$('onP').textContent="Online play isn't set up on this site yet. Local games work as usual.";$('onBack').focus({preventScroll:true});return}
   $('onGo').hidden=false;$('onCreate').focus({preventScroll:true});
@@ -1158,12 +1169,16 @@ async function netJoin(text,created){
   try{
     const cfg=await netLoad();
     if(cfg.transport==='none'){setRoomParam(null);await netOpen();return}
-    const code=created?net.mod.makeCode():net.mod.normCode(String(text||''));
-    if(!code){if(openSheet!=='online')await netOpen();if(!$('onGo').hidden){$('onMsg').textContent='A room code is five letters.';$('onMsg').hidden=false}setRoomParam(null);return}
+    const input=String(text||'').trim().toUpperCase();
+    const capacity=created?Number($('onlineSeats').value):/^[34]/.test(input)?Number(input[0]):2;
+    const suffix=created?net.mod.makeCode():net.mod.normCode(capacity>2?input.slice(1):input);
+    const code=suffix&&(capacity>2?capacity+suffix:suffix);
+    if(!code){if(openSheet!=='online')await netOpen();if(!$('onGo').hidden){$('onMsg').textContent='Enter the full room code.';$('onMsg').hidden=false}setRoomParam(null);return}
     netDrop();
     let storage;try{storage=sessionStorage;storage.getItem('x')}catch(_){const d={};storage={getItem:k=>d[k]??null,setItem:(k,v)=>{d[k]=String(v)}}}
     const transport=await net.mod.createTransport(cfg);
-    const room=net.mod.createRoom({transport,clock:{now:()=>Date.now(),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t)},storage,cfg,newGame:netNewGame});
+    const factory=capacity>2?net.mod.createGroupRoom:net.mod.createRoom;
+    const room=factory({capacity,created,transport,clock:{now:()=>Date.now(),setTimeout:(f,ms)=>setTimeout(f,ms),clearTimeout:t=>clearTimeout(t)},storage,cfg,newGame:netNewGame});
     net.room=room;net.code=code;net.created=created;net.skFriend=undefined;net.fixed=0;net.offer=false;
     const u=new URL(location.origin+location.pathname);u.searchParams.set('room',code);net.link=u.href;
     setRoomParam(code);net.off=room.on(netEvent);
@@ -1181,7 +1196,7 @@ function netLeave(){   // Leave: say bye, forget the room, back to the start car
 function netRematch(){if(net.room&&net.room.rematch()){$('again').disabled=true;netNote('Waiting for your friend…')}}
 $('startOnline').onclick=()=>netOpen();$('onBack').onclick=()=>sheet('start');
 $('onCreate').onclick=()=>netJoin('',true);$('onJoin').onclick=()=>netJoin($('onCode').value,false);
-$('onCode').addEventListener('input',e=>{const t=e.target,v=t.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(v!==t.value)t.value=v;$('onMsg').hidden=true});
+$('onCode').addEventListener('input',e=>{const t=e.target,v=t.value.toUpperCase().replace(/[^A-Z34]/g,'').slice(0,6);if(v!==t.value)t.value=v;$('onMsg').hidden=true});
 $('rmLeave').onclick=()=>netLeave();
 $('rmCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(net.link);ok=true}catch(_){}
   if(!ok)try{const r=document.createRange();r.selectNodeContents($('rmL'));const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy')}catch(_){}

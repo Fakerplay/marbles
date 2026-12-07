@@ -551,3 +551,113 @@ export function relayTransport(url,WS=globalThis.WebSocket){
     onMessage(f){onM=f},onPresence(f){onP=f},onStatus(f){onS=f},
   };
 }
+
+// Group rooms have a fixed roster. The host publishes the board after accepting
+// the active seat's result. Repeating the latest board also repairs missed broadcasts.
+export function createGroupRoom({transport,storage,newGame,capacity,created}){
+  const listeners=new Set();
+  const emit=(type,data={})=>listeners.forEach(fn=>fn({type,...data}));
+  let members=[],board=null,host=null,flight=null,pending=null,timer=null,code;
+  let pid,sequence=0,lastAim=0,status='connecting',closed=false;
+  const votes=new Set();
+  const send=(type,data={})=>transport.send({group:1,type,from:pid,...data});
+  function refresh(){
+    const present=new Set(members.map(m=>m.pid));
+    status=!board?'waiting':!board.seats.includes(pid)?'full':
+      board.seats.some(id=>!present.has(id))?'peer-left':board.phase==='over'?'over':'playing';
+    emit('status',{status,awayS:0});
+    if(!board)emit('lobby',{count:Math.min(capacity,present.size),capacity});
+  }
+  function publish(){if(board&&pid===host)send('board',{board,flight})}
+  function adopt(next){
+    if(!next.seats.includes(pid)){status='full';emit('status',{status});return}
+    const fresh=!board||next.g!==board.g;
+    if(!fresh&&next.k<=board.k)return;
+    board=next;flight=pending=null;votes.clear();
+    if(created)storage.setItem(code+".board",JSON.stringify(board));
+    refresh();emit(fresh?'start':'adopt',{S:board});
+  }
+  function start(seats){
+    sequence++;
+    adopt({v:1,g:Date.now()+'-'+sequence,k:0,cur:(sequence-1)%capacity,
+      phase:'aim',sh:-1,seats,game:newGame(capacity)});
+    publish();
+  }
+  function finish(from,k,result){
+    if(pid!==host||!board||k!==board.k||from!==board.seats[board.cur]||
+       result?.cur!==(board.cur+1)%capacity||!['aim','over'].includes(result.phase)||
+       !validGroupGame(result.game,capacity))return;
+    adopt({...board,...result,k:k+1,sh:board.cur});publish();
+  }
+  function receiveShot(data){
+    if(!data||!board||flight||data.k!==board.k||!validGroupShot(data,capacity))return;
+    flight=data;emit('shot',data);
+  }
+  transport.onPresence(list=>{
+    members=list;
+    if(!board&&created&&list.some(m=>m.pid===pid)&&list.length>=capacity){
+      const rest=list.filter(m=>m.pid!==pid).sort((a,b)=>a.t0-b.t0||a.pid.localeCompare(b.pid));
+      start([pid,...rest.slice(0,capacity-1).map(m=>m.pid)]);
+    }else refresh();
+  });
+  transport.onMessage(m=>{
+    if(!m||m.group!==1||closed)return;
+    if(m.type==='board'){
+      const b=m.board;
+      if(created||!b||!Array.isArray(b.seats)||b.seats.length!==capacity||
+        new Set(b.seats).size!==capacity||b.seats[0]!==m.from||(host&&host!==m.from)||
+        !Number.isInteger(b.cur)||b.cur<0||b.cur>=capacity||!Number.isInteger(b.k)||
+        !validGroupGame(b.game,capacity))return;
+      if(board&&b.g!==board.g&&b.k!==0)return;
+      host=m.from;adopt(b);
+      if(board?.g===b.g&&board.k===b.k&&m.flight&&board.seats[board.cur]!==pid)receiveShot(m.flight);
+      return;
+    }
+    if(!board||m.g!==board.g||!board.seats.includes(m.from))return;
+    const seat=board.seats.indexOf(m.from);
+    if(m.type==='result')finish(m.from,m.k,m.result);
+    if(m.type==='shot'&&seat===board.cur)receiveShot(m.shot);
+    if(m.type==='aim'&&seat===board.cur&&m.k===board.k&&fin(m.yaw)&&fin(m.cock))emit('aim',m);
+    if(m.type==='emote'&&int(m.e)&&m.e>=0&&m.e<10)emit('emote',{seat,e:m.e});
+    if(m.type==='rematch'&&pid===host&&board.phase==='over'){votes.add(m.from);if(votes.size===capacity)start(board.seats)}
+  });
+  transport.onStatus(s=>{if(s==='closed'&&!closed){status='lost';emit('status',{status})}});
+  const halt=()=>{closed=true;clearInterval(timer);transport.leave()};
+  return {
+    get pid(){return pid},get state(){return {S:board,status,myTurn:status==='playing'&&board.seats[board.cur]===pid}},
+    on(fn){listeners.add(fn);return()=>listeners.delete(fn)},
+    async join(room){
+      code='party-'+room;
+      pid=storage.getItem(code)||crypto.randomUUID();storage.setItem(code,pid);
+      created=created||storage.getItem(code+'.host')===pid;
+      if(created){
+        host=pid;storage.setItem(code+'.host',pid);
+        const saved=storage.getItem(code+'.board');
+        if(saved){try{const b=JSON.parse(saved);if(b.seats[0]===pid&&validGroupGame(b.game,capacity))adopt(b)}catch{}}
+      }
+      await transport.join(code,{pid,t0:Date.now(),name:'Player'});
+      timer=setInterval(()=>{publish();if(pending)send('result',pending);if(votes.has(pid)&&pid!==host)send('rematch',{g:board.g})},1200);
+    },
+    shot(s){if(!this.state.myTurn||flight)return false;flight={...s,k:board.k};
+      send('shot',{g:board.g,shot:flight});return true},
+    rested(result){if(board.seats[board.cur]!==pid)return;
+      if(pid===host)finish(pid,board.k,result);
+      else{pending={g:board.g,k:board.k,result};send('result',pending)}},
+    aim(a){if(!this.state.myTurn||Date.now()-lastAim<200)return;lastAim=Date.now();send('aim',{g:board.g,k:board.k,yaw:a.yaw,cock:a.cock})},
+    emote(e){if(board)send('emote',{g:board.g,e})},
+    rematch(){if(board?.phase!=='over')return false;votes.add(pid);send('rematch',{g:board.g});if(pid===host&&votes.size===capacity)start(board.seats);return true},
+    halt,leave:halt,bye(){}
+  };
+}
+function validGroupShot(f,n){
+  return inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&
+    Array.isArray(f.calls)&&f.calls.length>=1&&f.calls.length<=3&&
+    f.calls.every(i=>int(i)&&i>=-n&&i<32);
+}
+function validGroupGame(g,n){
+  if(!g||!Array.isArray(g.m)||g.m.length!==13||!g.x)return false;
+  return [g.pos,g.score,g.st,g.x.pw,g.x.b].every(a=>Array.isArray(a)&&a.length===n)&&
+    g.m.every(m=>Array.isArray(m)&&inXY(m[0])&&inXY(m[1])&&int(m[2])&&m[2]>=-1&&m[2]<n)&&
+    g.score.every(s=>int(s)&&s>=0)&&g.pos.every(p=>p===null||Array.isArray(p)&&p.every(inXY))&&
+    g.st.every(s=>s&&[s.shots,s.hits,s.best].every(int))&&g.x.pw.every(a=>Array.isArray(a)&&a.every(i=>[1,2,3,4].includes(i)));
+}

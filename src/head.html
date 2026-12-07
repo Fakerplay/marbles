@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;background:#5a4a22;color:var(--ink);font:15px/1.4
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 #c.dragging{cursor:grabbing}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 58%,rgba(20,12,4,.38) 100%)}
+#callMarks{position:fixed;inset:0;pointer-events:none}#callMarks i{position:absolute;width:26px;height:26px;border:2px dashed ivory;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 3px #321}
 /* score chips */
 #hud{position:fixed;left:var(--sl);right:var(--sr);top:var(--st);display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none;transition:opacity .3s}
 .pl{background:var(--chip);padding:7px 12px;border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-weight:500;border:1.5px solid transparent;opacity:.62;transition:opacity .2s,border-color .2s;backdrop-filter:blur(6px);max-width:46vw}
@@ -47,7 +48,7 @@ html,body{margin:0;height:100%;background:#5a4a22;color:var(--ink);font:15px/1.4
 .pi.p1{background:radial-gradient(circle at 35% 30%,#fff 0 12%,#c9ced6 40%,#4b5260 110%)}.pi.p2{background:conic-gradient(#38a6dc,#f6f1e2,#38a6dc,#f6f1e2,#38a6dc)}
 .pi.p3{background:radial-gradient(circle at 35% 30%,#e9b98a 0 15%,#9a5a2e 60%,#5b3216 120%)}.pi.p4{background:radial-gradient(circle at 35% 30%,#ffe07a 0 15%,#e0401c 55%,#7a1208 120%)}
 #pwBar .pi{width:16px;height:16px}
-.emo{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:30px;line-height:1;pointer-events:none;animation:emo 2.4s ease-out both;white-space:nowrap}
+.emo{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:135px;line-height:1;pointer-events:none;animation:emo 2.4s ease-out both;white-space:nowrap}
 .emo.txt{font-size:15px;font-weight:500;background:var(--chip);color:var(--ink);padding:6px 11px;border-radius:999px;backdrop-filter:blur(6px)}
 @keyframes emo{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 #pwBar{position:fixed;left:50%;bottom:calc(var(--sb) + 104px);transform:translateX(-50%);display:flex;gap:8px;z-index:3}
@@ -67,6 +68,13 @@ button.emoB{font-size:20px}
 .jarline{display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;margin:0 auto 6px}.jarline:empty{display:none}
 .jarline i{width:14px;height:14px;border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
+#hud.party{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#hud.party .pl{padding:4px;gap:2px}
+#seatCount{font:inherit;padding:6px;border-radius:8px}
+#powerFlash{position:fixed;top:23%;width:100%;text-align:center;font-size:clamp(24px,5vw,48px);font-weight:500;pointer-events:none;opacity:0;text-shadow:0 2px 8px #241a10}
+#powerFlash.on{animation:calm 1.4s both}.power1{color:white}.power2{color:#97e9ff}.power4{color:#ffce70}
+.emo:not(.txt){left:clamp(70px,50%,100%)}#p1 .emo:not(.txt){left:auto;right:0;translate:45% 0}
+@media(max-width:600px){#hud.party{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* messages */
 #toast{position:fixed;left:50%;top:calc(var(--st) + 58px);transform:translateX(-50%);background:var(--chip);padding:9px 16px;border-radius:999px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;backdrop-filter:blur(6px);display:flex;align-items:center;gap:8px;max-width:92vw}
 #toast.show{opacity:1}#toast .dot:not([style]){display:none}
@@ -164,6 +172,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 <div id="fail" hidden role="alert"><div class="card"><h2>This browser can't run Marbles</h2><p>Marbles needs WebGL 2, which this browser or device doesn't provide. Try the current version of Chrome, Safari, Firefox or Edge, or switch on hardware acceleration in your browser settings.</p></div></div>
 <script nomodule>document.getElementById('load').style.display='none';document.body.className+=' failed';document.getElementById('fail').removeAttribute('hidden')</script>
 <canvas id="c" tabindex="-1" aria-label="Marbles playing field. Drag sideways to aim, pull down for power, let go to shoot."></canvas><div id="vig"></div>
+<div id="powerFlash" role="status"></div><div id="callMarks" aria-hidden="true" hidden></div>
 <div id="hud">
   <div class="pl" id="p0"><span class="dot"></span><span class="nm">Player 1</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
   <div class="pl" id="p1"><span class="dot"></span><span class="nm">Player 2</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
@@ -185,7 +194,8 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 
 <div class="sheet" id="start" hidden role="dialog" aria-labelledby="stH"><div class="card">
   <h2 id="stH">Marbles</h2><p>Flick your shooter at the chalk ring and knock the marbles out. Every one you knock out is yours.</p>
-  <div class="row"><button class="pri" id="startTwo">Two players</button><button class="pri" id="startSolo">Solo</button></div>
+  <label>Players on this device <select id="seatCount"><option>2</option><option>3</option><option>4</option></select></label>
+  <div class="row"><button class="pri" id="startTwo">Ring</button><button class="pri" id="startPit">Pit</button><button class="pri" id="startSolo">Solo</button></div>
   <div class="row"><button id="startOnline">Play online</button></div>
   <div class="row"><button class="lnk" id="startHow">How to play</button><button class="lnk" id="startJar">Your marbles</button></div>
 </div></div>
@@ -224,13 +234,13 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 </div></div>
 
 <div class="sheet" id="how" hidden role="dialog" aria-labelledby="hwH"><div class="card">
-  <h2 id="hwH">How to play</h2><p>Thirteen marbles sit in the chalk ring.</p>
+  <h2 id="hwH">How to play</h2><p>Ring: call your targets and knock them out. Pit: sink rival colours into the hole. First to three wins.</p>
   <ol>
     <li>Drag sideways to aim. Pull down to bend the finger back, then let go to shoot. <span>Pull back up and let go to cancel.</span></li>
-    <li>Knock a marble out of the ring and it is yours. You shoot again from where your shooter stopped.</li>
-    <li>Knock nothing out and your turn ends. <span>In solo, clear the ring in as few shots as you can.</span></li>
-    <li>If your shooter stops inside the ring, one marble you won goes back into the ring, and your turn ends. <span>The harder you pull, the more your hand shakes.</span></li>
-    <li>Powers sit by your score: tap one before you pull, one per turn. The gold marble wins another. <span>Three out at once, or one knocked out by another marble, is a bonus point.</span></li>
+    <li>In a match, tap up to three target marbles, then flick. Only called marbles score. Others knocked out return to the ring.</li>
+    <li>Every flick passes the turn. Your next shot starts where your shooter stopped. <span>In solo, clear the ring in as few shots as you can.</span></li>
+    <li>Call the rival shooter alone and hit it directly to send it back to the line and steal one available point. <span>The harder you pull, the more your hand shakes.</span></li>
+    <li>Powers sit by your score: tap one before you pull, one per turn. The gold marble wins another. <span>Each called marble is worth one point.</span></li>
     <li><span>Keyboard: arrows aim, hold Space to charge and release to shoot, Esc cancels.</span></li>
   </ol>
   <button class="pri" id="howOk" style="width:100%">Got it</button>

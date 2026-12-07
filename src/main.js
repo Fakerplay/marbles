@@ -35,8 +35,69 @@ const PATH_X=80,PATH_FAR=-80,PATH_NEAR=165;
 const edgeN=mkNoise(4,.03),edgeN2=mkNoise(3,.11);
 const grassiness=(x,z)=>{const e=edgeN(x,0,z)*16+edgeN2(x,0,z)*5;return Math.max(0,Math.min(1,Math.max((Math.abs(x)-PATH_X+e)/22,(PATH_FAR-z+e)/22,(z-PATH_NEAR+e)/22)))};
 
-let marbles=[],striker=null;
-function live(){const a=marbles.filter(m=>!m.out);if(striker)a.push(striker);return a}
+let marbles=[],striker=null, parked=[];
+const calls = new Set();
+let pit=false;
+const rivalCall = -1;
+function clearParked(){
+  for(const b of parked) dropBody(b);
+  parked=[];
+  calls.clear();
+}
+function prepareCalls(){
+  clearParked();
+  if(mode===1) return;
+  for(const [seat,rival] of players.entries()){
+    if(seat===cur || !rival.pos) continue;
+    const ball=body(rival.pos.x,rival.pos.y,SR,'s');
+    ball.seat=seat;
+    ball.mesh=makeMarble(SR,rival.col);
+    syncMesh(ball);
+    parked.push(ball);
+  }
+  if(pit){toast('Sink an opponent’s colour · first to 3');return}
+  toast('Tap up to three targets or the rival shooter');
+}
+function targetOptions(){
+  const options=marbles.flatMap((m,i)=>m.out?[]:[{id:i,body:m}]);
+  for(const body of parked) options.push({id:online?rivalCall:-1-body.seat,body});
+  return options;
+}
+function pickTarget(x,y){
+  let nearest=null, distance=26;
+  for(const option of targetOptions()){
+    const point=option.body.mesh.position.clone().project(camera);
+    if(Math.abs(point.z)>1) continue;
+    const gap=Math.hypot((point.x+1)*innerWidth/2-x,(1-point.y)*innerHeight/2-y);
+    if(gap<distance){nearest=option;distance=gap}
+  }
+  if(!nearest) return;
+  const id=nearest.id;
+  if(calls.has(id)) calls.delete(id);
+  else {
+    if(id<0 || [...calls].some(k=>k<0)) calls.clear();
+    if(calls.size===3){toast('Three targets already called');return}
+    calls.add(id);
+  }
+  toast([...calls].some(k=>k<0)?'Rival shooter called':calls.size+' of 3 targets called');
+}
+function drawCalls(){
+  const el=$('callMarks');
+  el.hidden=state!=='aim'||paused||!calls.size;
+  if(el.hidden) return;
+  while(el.children.length<calls.size) el.append(document.createElement('i'));
+  let index=0;
+  for(const id of calls){
+    const b=id<0?parked.find(b=>online || b.seat===-1-id):marbles[id];
+    if(!b) continue;
+    const point=b.mesh.position.clone().project(camera);
+    const mark=el.children[index++];
+    mark.style.left=(point.x+1)*50+'%';
+    mark.style.top=(1-point.y)*50+'%';
+  }
+  while(el.children.length>index) el.lastChild.remove();
+}
+function live(){const a=marbles.filter(m=>!m.out&&!m.inPit);a.push(...parked);if(striker)a.push(striker);return a}
 
 // ================= SOUND lives in audio.js. Here: optional storage and haptics (both may be missing or blocked) =================
 const store={d:{},set(k,v){this.d[k]=v;try{localStorage.setItem('marbles.v1',JSON.stringify(this.d))}catch(_){}}};
@@ -611,6 +672,45 @@ const mine=()=>!online||(cur===net.seat&&net.ok());   // may the person at this 
 let aimO={x:0,y:0},snapT=0,snapC=0,handA=0,mode=2,players=[],cur=0,state='load',yaw=Math.PI,cock=0,flickT=-1,shotT=0,shots=0,captured=[],shotPose=null,idleT=0,lastQ=0,flying=0,ghostOn=false,idleTip=false;
 const tut={shot:false,aimed:false,pulled:false,touched:false};   // what the player has already done once
 const SENS=[.55,1,1.7];let sensI=store.d.sens===0||store.d.sens===2?store.d.sens:1;
+const seatStyle=i=>[PCOL[0],PCOL[1],STYLES[9],STYLES[2]][i];
+const pitRadius=34;
+const pitMarker=new THREE.Group();
+for(let i=0;i<6;i++){
+  const disc=new THREE.Mesh(new THREE.CircleGeometry((pitRadius-i*3)*S,48),
+    new THREE.MeshBasicMaterial({color:[0x947451,0x795837,0x62442c,0x503622,0x39281a,0x251910][i]}));
+  disc.rotation.x=-Math.PI/2;disc.position.y=.14+i*.012;pitMarker.add(disc);
+}
+scene.add(pitMarker);pitMarker.visible=false;
+function pitLayout(){
+  return Array.from({length:mode*3},(_,i)=>{
+    const angle=2*Math.PI*i/(mode*3),radius=105+35*Math.floor(i/mode);
+    return [Math.cos(angle)*radius,Math.sin(angle)*radius,-1];
+  });
+}
+function settlePit(){
+  const p=players[cur], won=[];
+  for(const [i,m] of marbles.entries()){
+    if(!m.inPit)continue;
+    m.inPit=false;
+    if(i%mode!==cur && won.length<3){
+      m.out=true;m.owner=cur;captured.push(m);won.push(m);
+    }else{
+      const a=i*2*Math.PI/(mode*3);
+      m.x=m.px=160*Math.cos(a);m.y=m.py=160*Math.sin(a);
+    }
+    m.mesh.visible=true;syncMesh(m);
+  }
+  p.score+=won.length;
+  if(won.length)p.st.hits++;
+  p.st.best=Math.max(p.st.best,won.length);
+  collect(won,cur);
+  p.pos=Math.hypot(striker.x,striker.y)<pitRadius?null:{x:striker.x,y:striker.y};
+  for(const ball of parked)players[ball.seat].pos={x:ball.x,y:ball.y};
+  endPower();updHud();
+  toast(won.length?'Sunk! +'+won.length:'Turn passes');
+  if(p.score>=3||!left()){state='over';later(over,1200)}
+  else next(300);
+}
 // the rack: N marbles scattered inside the ring, none touching; [x,y,-1] each (-1 = in play), in the order that decides each marble's look
 function rack(){
   const a=[];let s=0;
@@ -622,7 +722,7 @@ function rack(){
 }
 // The extras of a new game: which marble is the gold one (nearest the centre), sometimes one rare marble, where the lid of powers
 // starts (powers are dealt in the order 1,2,3,4,1,…), and one power for each player to start with.
-const lidAt=n=>n%4+1;
+const lidAt=n=>[1,2,4][n%3];
 function newX(m,r=seeded(m.reduce((h,a)=>(h*31+Math.round(a[0]*7)*17+Math.round(a[1]*7))|0,7))){   // drawn from the rack itself, so the same rack always has the same extras
   let sp=0;m.forEach((a,i)=>{if(Math.hypot(a[0]-RING.x,a[1]-RING.y)<Math.hypot(m[sp][0]-RING.x,m[sp][1]-RING.y))sp=i});
   let rr=-1,rs=0;if(r()<.35){rr=(sp+1+Math.floor(r()*(m.length-1)))%m.length;rs=1+Math.floor(r()*3)}
@@ -631,22 +731,33 @@ function newX(m,r=seeded(m.reduce((h,a)=>(h*31+Math.round(a[0]*7)*17+Math.round(
 }
 // A new table. With a room's snapshot (online play) the table is built from it instead: positions, who holds which marble, scores, whose turn.
 function setup(intro,snap){
+  clearParked();endPower();
   const G=snap?snap.game:null;
   gen++;timers.length=0;cancelPull(true);
   for(const m of marbles)dropBody(m);if(striker)dropBody(striker);
   fx.clear();marbles=[];
-  const M=G?G.m:rack();X=G&&G.x?JSON.parse(JSON.stringify(G.x)):newX(M);
-  for(const p of M){const i=marbles.length,b=body(p[0],p[1],MR,'m');b.style=i===X.sp?RARE[0]:i===X.rr?RARE[X.rs]:STYLES[i%STYLES.length];b.mesh=makeMarble(MR,b.style);b.wasIn=true;syncMesh(b);marbles.push(b)}
+  pitMarker.visible=pit;
+  const M=G?G.m:pit?pitLayout():rack();X=G&&G.x?JSON.parse(JSON.stringify(G.x)):newX(M);
+  for(const p of M){const i=marbles.length,b=body(p[0],p[1],MR,'m');b.style=pit?seatStyle(i%mode):i===X.sp?RARE[0]:i===X.rr?RARE[X.rs]:STYLES[i%STYLES.length];b.mesh=makeMarble(MR,b.style);b.wasIn=true;syncMesh(b);marbles.push(b)}
   const myCol=styleOf(store.d.shooter===undefined?40:store.d.shooter),meI=online?net.seat:0;
-  players=[{name:'Player 1',col:PCOL[0]},{name:'Player 2',col:PCOL[1]}].slice(0,mode).map((p,i)=>Object.assign(p,{score:0,shown:0,pos:null,st:{shots:0,hits:0,best:0},pw:X.pw[i].slice(),bonus:X.b[i]}));
-  if(players[meI])players[meI].col=myCol;else players[0].col=myCol;
+  players=Array.from({length:mode},(_,i)=>({
+    name:'Player '+(i+1),col:seatStyle(i),score:0,shown:0,pos:null,
+    st:{shots:0,hits:0,best:0},pw:X.pw[i]?.slice()||[lidAt(X.lid+i)],bonus:X.b[i]||0
+  }));
+  if(!pit) players[meI].col=myCol;
   if(online&&net.skFriend!==undefined)players[1-net.seat].col=styleOf(net.skFriend);
   armed=0;pwr=null;turnPw=false;setSteel(false);
   if(online)players.forEach((p,i)=>{p.name=i===net.seat?'You':'Friend'});
   cur=snap?snap.cur:0;captured=[];shots=0;striker=null;flying=0;shotPose=null;flickT=-1;
-  for(const i of[0,1])$('p'+i).querySelector('.tray').textContent='';
-  $('p1').style.display=mode===2?'':'none';$('p0').querySelector('.nm').textContent=mode===2?players[0].name:'Shots';$('p0').style.maxWidth=mode===1?'80vw':'';
-  $('p1').querySelector('.nm').textContent=mode===2?players[1].name:'Player 2';
+  for(let i=0;i<4;i++){
+    let chip=$('p'+i);
+    if(!chip){chip=$('p0').cloneNode(true);chip.id='p'+i;$('hud').append(chip)}
+    chip.style.display=i<mode?'':'none';
+    chip.querySelector('.tray').replaceChildren();
+    chip.querySelector('small').textContent='';
+    chip.querySelector('.nm').textContent=mode===1?'Shots':players[i]?.name||'';
+  }
+  $('hud').classList.toggle('party',mode>2);
   if(G){
     marbles.forEach((b,i)=>{const o=G.m[i][2];if(o>=0){b.out=true;b.owner=o;b.shrink=0;b.mesh.visible=false;captured.push(b);syncMesh(b);trayDot(b)}});
     players.forEach((p,i)=>{p.score=p.shown=G.score[i];p.st={...G.st[i]};p.pos=G.pos[i]?{x:G.pos[i][0],y:G.pos[i][1]}:null});
@@ -664,8 +775,9 @@ function placeStriker(p){
 }
 function startTurn(first){
   const p=players[cur];armed=0;turnPw=false;endPower();placeStriker(p);state='aim';cock=0;flickT=-1;queued=false;idleT=0;idleTip=false;updHud();
+  prepareCalls();
   if(online){net.aimT=null;toast(cur===net.seat?'Your turn':"Friend's turn",p.col.hex);if(!first)sfx.turn();netCoach();return}
-  if(mode===2){toast(`${p.name}'s turn`,p.col.hex);if(!first)sfx.turn()}else if(first)toast('Knock every marble out of the ring');
+  if(mode>1){toast(`${p.name}'s turn`,p.col.hex);if(!first)sfx.turn()}else if(first)toast('Knock every marble out of the ring');
   if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);
 }
 function updHud(){
@@ -684,12 +796,12 @@ function callout(n){const el=$('pop');el.firstElementChild.textContent='+'+n;el.
 // a frame is drawn (wobA) and baked into the aim at release; the room relays the swayed aim, so the friend watches the same tremor.
 let wobA=0,steady=false;   // steady: tests that check exact determinism switch the sway off (debug hook only)
 function wobble(now,c){if(steady)return 0;const k=Math.max(0,(c-.4)/.6);if(!k)return 0;const t=now/1000;return .04*k*Math.sqrt(k)*(.62*Math.sin(t*3.1)+.38*Math.sin(t*5.3+1.3))}
-function shoot(){if(!net.remote){if(wobA)wobA=0;else yaw+=wobble(performance.now(),cock)}snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
+function shoot(){if(mode>1&&!pit&&!calls.size){queued=false;cock=0;toast("Tap a target before shooting");return}if(!net.remote){if(wobA)wobA=0;else yaw+=wobble(performance.now(),cock)}snapC=cock;snapT=0;state='snap';queued=false}   // the bent finger springs back first…
 function launch(){                                   // …and the marble leaves it at the neutral point
   const code=online&&net.remote?net.rp|0:armed;armed=0;$('pwBar').hidden=true;
   if(online){   // the room hears of this player's own shot here, with the very numbers the physics gets; a shot it refuses is not taken
     const remote=net.remote;net.remote=false;
-    if(!remote&&!(cur===net.seat&&net.room&&net.room.shot({x:aimO.x,y:aimO.y,yaw,c:snapC,p:code}))){state='aim';cock=0;armed=code;return}
+    if(!remote&&!(cur===net.seat&&net.room&&net.room.shot({x:aimO.x,y:aimO.y,yaw,c:snapC,p:code,calls:[...calls]}))){state='aim';cock=0;armed=code;return}
     for(const m of marbles)if(m.gl)glideEnd(m);
     net.sim=true;
   }
@@ -707,13 +819,13 @@ function launch(){                                   // …and the marble leaves
 //   2 Lattu · curve      after it lands it bends on an arc of radius 900 mm for 450 mm, or until its first hit (side chosen: left or right)
 //   3 Mitti · clay       after its first hit, once it is outside the ring, it digs in (it rolls as if on grass) so it stops close
 //   4 Phataka · cracker  at its first hit, every marble within 150 mm is pushed away from it, up to 1000 mm/s
-const POWERS={1:{name:'Chharra',tip:'Chharra: steel, three times as heavy. It ploughs through a crowd'},2:{name:'Lattu',tip:'Lattu: spins and bends after it lands. Tap again to switch sides'},
-  3:{name:'Mitti',tip:'Mitti: clay. After its first hit it digs in outside the ring'},4:{name:'Phataka',tip:'Phataka: bursts at the first hit and scatters what is near'}};
+const POWERS={1:{name:'Steel breaker',tip:'Chharra: steel, three times as heavy. It ploughs through a crowd'},2:{name:'Curve shot',tip:'Lattu: spins and bends after it lands. Tap again to switch sides'},
+  3:{name:'Mitti',tip:'Mitti: clay. After its first hit it digs in outside the ring'},4:{name:'Burst shot',tip:'Phataka: bursts at the first hit and scatters what is near'}};
 let X=null,armed=0,pwr=null,turnPw=false,shotTouch=new Set(),steelMesh=null,steelOn=false;
 const pwId=c=>c===5?2:c;
 const left=()=>marbles.filter(m=>!m.out).length;
 // may the player at this device arm a power now?
-const canArm=()=>state==='aim'&&!paused&&mine()&&!turnPw&&players[cur]&&players[cur].pw.length>0&&left()>3&&handA>.6&&!queued;
+const canArm=()=>state==='aim'&&!paused&&mine()&&!turnPw&&players[cur]&&players[cur].pw.length>0&&left()>0&&handA>.6&&!queued;
 function arm(id){
   if(!canArm())return;
   if(id===2)armed=armed===2?5:armed===5?0:2;else armed=armed===id?0:id;
@@ -742,15 +854,15 @@ function pouchDots(){players.forEach((p,i)=>{const el=$('p'+i).querySelector('.p
 // so both pages of an online game compute the very same numbers.
 function powerStep(g){
   const s=striker;
-  if(pwr.id===2&&pwr.landed&&!pwr.hit&&pwr.dist<450){const v=Math.hypot(s.vx,s.vy);
-    if(v>0){const a=pwr.side*v*(1/480)/900,c=1-a*a/2,n=1/Math.sqrt(c*c+a*a);let x=s.vx,y=s.vy;s.vx=(x*c-y*a)*n;s.vy=(x*a+y*c)*n;x=s.wx;y=s.wy;s.wx=(x*c-y*a)*n;s.wy=(x*a+y*c)*n;pwr.dist+=v/480}}
+  if(pwr.id===2&&pwr.landed&&!pwr.hit&&pwr.dist<550){const v=Math.hypot(s.vx,s.vy);
+    if(v>0){const a=pwr.side*v*(1/480)/560,c=1-a*a/2,n=1/Math.sqrt(c*c+a*a);let x=s.vx,y=s.vy;s.vx=(x*c-y*a)*n;s.vy=(x*a+y*c)*n;x=s.wx;y=s.wy;s.wx=(x*c-y*a)*n;s.wy=(x*a+y*c)*n;pwr.dist+=v/480}}
   if(pwr.id===3&&pwr.hit&&Math.hypot(s.x-RING.x,s.y-RING.y)>RING.r+SR){if(!pwr.dug){pwr.dug=true;fx.dust(s.x*S,s.y*S,.7,s.vx,s.vy,DUSTC,1.3)}return true}
   return g;
 }
 // the cracker: marbles near the first hit fly apart
 function crack(cx,cy){
-  for(const m of marbles){if(m.out)continue;const d=Math.hypot(m.x-cx,m.y-cy);if(d<=0||d>=150)continue;
-    const k=1300*(1-d/150)/d;m.vx+=(m.x-cx)*k;m.vy+=(m.y-cy)*k;m.vz+=220*(1-d/150);m.wx=-m.vy/m.r;m.wy=m.vx/m.r;m.asleep=false}   // a small hop, and rolling spin so no speed is lost to skidding
+  for(const m of marbles){if(m.out)continue;const d=Math.hypot(m.x-cx,m.y-cy);if(d<=0||d>=190)continue;
+    const k=1700*(1-d/190)/d;m.vx+=(m.x-cx)*k;m.vy+=(m.y-cy)*k;m.vz+=300*(1-d/190);m.wx=-m.vy/m.r;m.wy=m.vx/m.r;m.asleep=false}   // a small hop, and rolling spin so no speed is lost to skidding
   for(let i=0;i<8;i++){const a=i*Math.PI/4;fx.dust((cx+Math.cos(a)*40)*S,(cy+Math.sin(a)*40)*S,.8,Math.cos(a)*900,Math.sin(a)*900,DUSTC,1.4)}
   sfx.click(2600,true,0);buzz(40);pwr.boom=true;
 }
@@ -769,9 +881,11 @@ function startPower(code){
   const id=pwId(code),p=players[cur],i=p.pw.indexOf(id);if(i<0)return 1;
   p.pw.splice(i,1);turnPw=true;pouchDots();
   pwr={id,side:code===5?1:code===2?-1:0,landed:false,hit:false,dist:0,dug:false};
-  if(id===1){setSteel(true);striker.m=SR*SR*SR*3.1}
-  toast(POWERS[id].name+'!');
-  return id===1?.825:1;
+  if(id===1){setSteel(true);striker.m=SR*SR*SR*4}
+  const effect=$('powerFlash');effect.textContent=POWERS[id].name;
+  effect.className='';void effect.offsetWidth;effect.className='on power'+id;
+  sfx.turn();buzz([25,30,25]);
+  return 1;
 }
 // trick shots, judged when the table rests: three or more out in one shot (+1), and a carom: a marble that went out without the
 // shooter touching it (+1). The gold marble wins the next power on the lid (unless the pouch is full).
@@ -797,7 +911,7 @@ function showEmote(i,e){
 }
 function sendEmote(e){
   const t=performance.now();if(t-emoteAt<1200)return;emoteAt=t;
-  const i=online?net.seat:mode===2?cur:0;showEmote(i,e);$('emoTray').hidden=true;
+  const i=online?net.seat:mode>1?cur:0;showEmote(i,e);$('emoTray').hidden=true;
   if(online&&net.room)net.room.emote(e);buzz(4);
 }
 // ---- the marble jar: after each game you keep up to three of the marbles you won (rare ones first). Choose any as your shooter.
@@ -840,7 +954,8 @@ function returnMarble(m,x,y){
   updHud();
 }
 function settle(){
-  if(online)return netRest();
+  if(pit)return settlePit();
+  if(mode>1)return settleCompetitive();
   const p=players[cur],won=[];
   for(const m of marbles)if(!m.out&&Math.hypot(m.x-RING.x,m.y-RING.y)>RING.r){m.out=true;captured.push(m);won.push(m)}
   const got=won.length,flyMs=got?300+got*130:0;p.score+=got;if(got){p.st.hits++;p.st.best=Math.max(p.st.best,got);collect(won,cur)}
@@ -853,9 +968,9 @@ function settle(){
     toast(back?(got?`+${got}, but your shooter stopped in the ring · one goes back`:'Stopped in the ring · one marble goes back'):got?`+${got}, but your shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();return next(flyMs)}
   p.pos={x:striker.x,y:striker.y};
   if(got){toast(got>1?`+${got} · shoot again`:'+1 · shoot again from here');later(()=>{aimO={x:striker.x,y:striker.y};yaw=Math.atan2(RING.x-striker.x,RING.y-striker.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false},700+got*110)}
-  else{toast(mode===2?'Nothing out · turn passes':'Nothing out');sfx.miss();next()}
+  else{toast(mode>1?'Nothing out · turn passes':'Nothing out');sfx.miss();next()}
 }
-function next(extra=0){state='wait';later(()=>{if(mode===2)cur=1-cur;startTurn()},900+extra)}
+function next(extra=0){state='wait';later(()=>{if(mode>1)cur=(cur+1)%mode;startTurn()},900+extra)}
 // --- captured marbles fly up to their owner's score chip; the number counts up as each one lands
 const FLY=.62,flyV=V(0,0,0);
 function collect(won,owner){
@@ -873,7 +988,7 @@ function flyStep(m,dt){
 }
 function arrive(m,i){
   const p=players[m.owner];if(!p)return;p.shown++;updHud();const el=$('p'+m.owner),b=el.querySelector('b');
-  if(mode===2){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  if(mode>1){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
   trayDot(m);
   sfx.collect(i);buzz(6);
 }
@@ -881,8 +996,11 @@ function trayDot(m){const d=document.createElement('i'),pal=m.style.pal;d.style.
 function over(){
   state='over';$('pop').classList.remove('go');for(const p of players)p.shown=p.score;updHud();
   const pct=s=>s.shots?Math.round(s.hits/s.shots*100)+'%':'0%',S_=$('ovS');let h='';
-  $('overSwap').textContent=online?'Leave':mode===2?'Switch to solo':'Switch to two players';$('ovTag').hidden=true;$('again').disabled=false;net.offer=false;netNote();
-  if(mode===2){const[a,b]=players,w=a.score>b.score?a:b;$('ovT').textContent=a.score===b.score?'It’s a draw':online?(w===players[net.seat]?'You win':'Friend wins'):w.name+' wins';$('ovP').textContent=`${Math.max(a.score,b.score)} ${a.bonus||b.bonus?'points':'marbles'} to ${Math.min(a.score,b.score)}`;
+  $('overSwap').textContent=online?'Leave':mode>1?'Switch to solo':'Switch to two players';$('ovTag').hidden=true;$('again').disabled=false;net.offer=false;netNote();
+  if(mode>1){
+    const best=Math.max(...players.map(p=>p.score)),winners=players.filter(p=>p.score===best);
+    $('ovT').textContent=winners.length===1?(online&&winners[0]===players[net.seat]?'You win':winners[0].name+' wins'):'It’s a draw';
+    $('ovP').textContent=players.map(p=>p.score).join(' · ')+' points';
     S_.className='stats';S_.style.gridTemplateColumns='1fr auto auto auto auto';h='<span></span><span class="h">Points</span><span class="h">Shots</span><span class="h">Accuracy</span><span class="h">Best</span>';
     for(const p of players)h+=`<span class="who"><span class="dot" style="background:${p.col.hex}"></span>${p.name}</span><span class="n">${p.score}</span><span class="n">${p.st.shots}</span><span class="n">${pct(p.st)}</span><span class="n">${p.st.best}</span>`;
     $('again').textContent='Rematch'}
@@ -916,51 +1034,55 @@ let bannerT='';function banner(t){if(t===bannerT)return;bannerT=t;const el=$('ba
 function netCoach(){if(!online)return;if(cur!==net.seat)coach('Friend is aiming…');else if(!tut.shot)coach('Drag sideways to aim, pull down, then let go',-1);else coach()}
 function netNote(t){const el=$('ovNote');el.hidden=!t;el.textContent=t||''}
 // the shot has come to rest here: the next state by the game's rules, without showing any of it yet
-function netRest(){
-  if(!net.sim)return;net.sim=false;state='wait';
-  const G=netGame(),p=cur;let got=0;
-  marbles.forEach((m,i)=>{if(!m.out&&Math.hypot(m.x-RING.x,m.y-RING.y)>RING.r){G.m[i][2]=p;got++}});
-  G.score[p]+=got;if(got){G.st[p].hits++;G.st[p].best=Math.max(G.st[p].best,got)}
-  {const won=marbles.filter((m,i)=>!m.out&&G.m[i][2]===p),pw=G.x.pw[p],lid=X.lid,t=tricks(won,pw,()=>{});G.x.lid=X.lid;X.lid=lid;G.score[p]+=t.pts;G.x.b[p]+=t.pts}
-  let next=p,phase='aim';
-  if(!G.m.some(a=>a[2]<0))phase='over';
-  else if(Math.hypot(striker.x-RING.x,striker.y-RING.y)<RING.r){G.pos[p]=null;next=1-p;
-    const held=captured.filter(m=>m.owner===p),fresh=marbles.filter((m,i)=>!m.out&&G.m[i][2]===p),back=held[0]||fresh[0];   // the one held longest; this shot's catch only if none
-    if(back){const i=marbles.indexOf(back),k=net.room?net.room.state.k:0,q=freeSpot(seeded(k*131+p*17+i),back);G.m[i]=[net.mod.q3(q.x),net.mod.q3(q.y),-1];G.score[p]--}}
-  else{G.pos[p]=[net.mod.q3(striker.x),net.mod.q3(striker.y)];if(!got)next=1-p}
-  if(net.room)net.room.rested({cur:next,phase,game:G});
+function settleCompetitive(){
+  if(online&&!net.sim) return;
+  net.sim=false;
+  state='wait';
+  const shooter=players[cur];
+  const steal=parked.find(ball=>calls.has(online?rivalCall:-1-ball.seat)&&shotTouch.has(ball));
+  const capturedNow=[];
+  const random=seeded(shooter.st.shots*131+cur);
+  for(const [id,m] of marbles.entries()){
+    if(m.out || Math.hypot(m.x-RING.x,m.y-RING.y)<=RING.r) continue;
+    if(calls.has(id)){
+      m.out=true;m.owner=cur;captured.push(m);capturedNow.push(m);
+    }else{
+      const pos=freeSpot(random,m);
+      m.x=m.px=pos.x;m.y=m.py=pos.y;m.wasIn=true;syncMesh(m);
+    }
+  }
+  shooter.pos={x:striker.x,y:striker.y};
+  for(const ball of parked) players[ball.seat].pos=ball===steal?null:{x:ball.x,y:ball.y};
+  const rival=steal&&players[steal.seat];
+  const stolen=rival&&rival.score>0?1:0;
+  if(stolen){rival.score--;rival.shown--}
+  shooter.score+=capturedNow.length+stolen;shooter.shown+=stolen;
+  if(capturedNow.length||steal) shooter.st.hits++;
+  shooter.st.best=Math.max(shooter.st.best,capturedNow.length);
+  if(capturedNow.some(m=>m===marbles[X.sp])&&shooter.pw.length<2) shooter.pw.push(lidAt(X.lid++));
+  endPower();
+  if(online){
+    net.room.rested({cur:1-cur,phase:left()?'aim':'over',game:netGame()});
+    return;
+  }
+  collect(capturedNow,cur);updHud();
+  toast(steal?(stolen?'Point stolen · rival back to line':'Rival back to line'):capturedNow.length?'+'+capturedNow.length+' · turn passes':'Turn passes');
+  if(left()) next(300+130*capturedNow.length);
+  else later(over,1050+130*capturedNow.length);
 }
 function glideEnd(m){const g=m.gl;m.gl=null;m.x=g.x;m.y=g.y;m.px=m.x;m.py=m.y}
 // the turn is over with this snapshot: captures fly to the tray, toasts, the next turn
 function netAdopt(e){
-  const S=e.S,G=S.game,sh=S.sh;if(e.corrected)net.fixed++;
-  if(net.sim||state==='moving'||state==='snap'||G.m.length!==marbles.length||marbles.some((b,i)=>b.out&&G.m[i][2]>=0&&G.m[i][2]!==b.owner)){net.sim=false;setup(false,S);return}   // (a marble back in the ring is no surprise: the in-ring penalty)   // nothing to animate from: build the table as it is
-  let back=0;marbles.forEach((b,i)=>{const a=G.m[i];if(b.out&&a&&a[2]<0){returnMarble(b,a[0],a[1]);back++}});   // a penalty put a marble back in the ring
-  const won=[];
-  marbles.forEach((b,i)=>{const a=G.m[i];
-    if(a[2]>=0){if(!b.out){b.out=true;b.owner=a[2];captured.push(b);won.push(b)}return}
-    if(b.gl)glideEnd(b);
-    if(e.corrected&&!CALM&&Math.hypot(a[0]-b.x,a[1]-b.y)>.01)b.gl={x0:b.x,y0:b.y,x:a[0],y:a[1],t:0};else{b.x=a[0];b.y=a[1]}});
-  const gx=G.x||{pw:[[],[]],b:[0,0],lid:X.lid},db=gx.b[sh]-(players[sh].bonus|0),gotPw=gx.pw[sh].length>players[sh].pw.length?gx.pw[sh][gx.pw[sh].length-1]:0;
-  players.forEach((p,i)=>{p.score=G.score[i];p.st={...G.st[i]};p.pos=G.pos[i]?{x:G.pos[i][0],y:G.pos[i][1]}:null;p.pw=gx.pw[i].slice();p.bonus=gx.b[i]});X.lid=gx.lid;
-  const got=won.length,flyMs=got?300+got*130:0,me=sh===net.seat;
-  if(got)collect(won,sh);if(db>0)players[sh].shown+=db;
-  {const words=[];if(db>0){if(got>=3)words.push('bonus +1');if(db>(got>=3?1:0))words.push('Carom +1')}trickCall(got,{pts:Math.max(0,db),words})}
-  endPower();pouchDots();
-  if(gotPw)later(()=>toast(`Gold marble! ${POWERS[gotPw].name} for ${me?'your':"your friend's"} pouch`),got>1?900:0);
-  if(S.phase==='over'){state='over';later(over,750+flyMs);return}
-  const pass=ms=>{state='wait';later(()=>{cur=S.cur;startTurn()},ms)};
-  if(!back&&!G.pos[sh]&&marbles.some((b,i)=>!b.out&&G.m[i][2]<0&&Math.hypot(b.x-G.m[i][0],b.y-G.m[i][1])>MR*2&&Math.hypot(b.x-RING.x,b.y-RING.y)>RING.r))back=1;   // this shot's own catch went back
-  if(!G.pos[sh]){toast(back?(got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring · one goes back`:'Stopped in the ring · one marble goes back'):got?`+${got}, but ${me?'your':'the'} shooter stopped in the ring`:'Stopped in the ring · back to the line');sfx.stuck();pass(900+flyMs)}
-  else if(S.cur===sh){toast(got>1?`+${got} · ${me?'shoot':'Friend shoots'} again`:`+1 · ${me?'shoot again from here':'Friend shoots again'}`);
-    state='wait';later(()=>{const q=players[sh].pos;striker.x=q.x;striker.y=q.y;aimO={x:q.x,y:q.y};yaw=Math.atan2(RING.x-q.x,RING.y-q.y);state='aim';cock=0;flickT=-1;handA=0;idleT=0;idleTip=false;queued=false;net.aimT=null;netCoach()},700+got*110)}
-  else{toast('Nothing out · turn passes');sfx.miss();pass(900)}
+  if(e.corrected) net.fixed++;
+  net.sim=false;
+  setup(false,e.S);
 }
 // a shot to play out here: the friend's, or one that was in flight when this page came back
 function netShot(f){
   if(!online)return;
   if(state!=='aim'&&state!=='snap'){gen++;timers.length=0;cur=net.room.state.S.cur;startTurn(true)}
   else if(state==='snap')return;
+  calls.clear();for(const id of f.calls||[]) calls.add(id);
   coach();aimO={x:f.x,y:f.y};yaw=f.yaw;cock=f.c;net.aimT=null;net.remote=true;net.rp=f.p|0;shoot();
   if(document.hidden)netRush();
 }
@@ -973,11 +1095,11 @@ function netRush(){
   while(shotT<=PHYS.T_MAX+3&&moving(bodies)){stepFrame(bodies,1/60);shotT+=1/60}
   if(moving(bodies))forceRest(bodies);
   for(const m of marbles)if(!m.out)syncMesh(m);
-  netRest();
+  settleCompetitive();
 }
 // a room's game is on the table (a new game, a rematch, a reload, a catch-up)
 function netBegin(S,fly){
-  online=true;mode=2;net.seat=S.seats.indexOf(net.room.pid);net.sim=false;net.aimT=null;net.remote=false;
+  pit=false;online=true;mode=2;net.seat=S.seats.indexOf(net.room.pid);net.sim=false;net.aimT=null;net.remote=false;
   if(openSheet&&openSheet!=='menu'&&openSheet!=='how')sheet(null);
   setup(false,S);
   if(fly&&S.phase==='aim'){coach('Catching up…');netShot(fly)}
@@ -1081,12 +1203,12 @@ function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pres
 function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
 function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
-function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('swapBtn').textContent=mode===2?'Switch to solo':'Switch to two players';
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode>1?(pit?'Pit':'Ring')+' · '+mode+' players':'Solo';$('swapBtn').textContent=mode>1?'Switch to solo':'Switch to two players';
   $('newBtn').hidden=$('swapBtn').hidden=online;$('leaveBtn').hidden=!online;syncSeg();sheet('menu')}
-function newGame(m){if(state==='load'||online)return;if(m)mode=m;sheet(null);setup()}
+function newGame(m,hole=m?false:pit){if(state==='load'||online)return;pit=hole;if(m)mode=m;sheet(null);setup()}
 $('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>online?netRematch():newGame();
-$('swapBtn').onclick=()=>newGame(mode===2?1:2);$('overSwap').onclick=()=>online?netLeave():newGame(mode===2?1:2);$('leaveBtn').onclick=()=>netLeave();
-$('startTwo').onclick=()=>newGame(2);$('startSolo').onclick=()=>newGame(1);
+$('swapBtn').onclick=()=>newGame(mode>1?1:2);$('overSwap').onclick=()=>online?netLeave():newGame(mode>1?1:2);$('leaveBtn').onclick=()=>netLeave();
+$('startTwo').onclick=()=>newGame(Number($('seatCount').value));$('startPit').onclick=()=>newGame(Number($('seatCount').value),true);$('startSolo').onclick=()=>newGame(1);
 let jarBack='start';$('startJar').onclick=()=>{jarBack='start';showJar();sheet('jar')};$('ovJar').onclick=()=>{jarBack='over';showJar();sheet('jar')};$('jarOk').onclick=()=>sheet(jarBack);
 $('jarG').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('shooter',+b.dataset.k);showJar();
   const me=online?net.seat:0;if(players[me]&&state!=='moving'&&state!=='snap'){players[me].col=styleOf(+b.dataset.k);if(cur===me&&striker&&!steelOn){dropBody(striker);striker.mesh=makeMarble(SR,players[me].col);syncMesh(striker)}updHud()}};
@@ -1136,7 +1258,10 @@ cv.addEventListener('pointermove',e=>{
   if(!tut.shot){if(Math.abs(dx)>36)tut.aimed=true;if(cock>.2)tut.pulled=true;
     if(cock>.2)coach('Let go to shoot',2);else if(tut.pulled&&cock<=.06)coach('Let go to cancel, or pull down again',1);else if(tut.aimed)coach('Pull down to bend the finger back',1);else coach('Drag sideways to aim',0)}
 });
-cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)release()});
+cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id){
+  if(mode>1 && !pit && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8){endPull();cock=0;pickTarget(e.clientX,e.clientY)}
+  else release();
+}});
 cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
 cv.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.id)cancelPull(true)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1200,7 +1325,13 @@ function frame(now){
       if(!tut.shot){if(!ghostOn&&!store.d.seen&&handA>=1&&idleT>(tut.touched?4:.4)){ghost(true);coach('Drag sideways to aim, pull down, then let go',-1)}}
       else if(idleT>12&&!idleTip){idleTip=true;coach('Drag to aim, pull down, then let go to shoot',-1)}}
   }
-  if(state==='moving'){const bodies=live();stepFrame(bodies,dt);shotT+=rdt;let sp=0,gr=0,sk=0;
+  if(state==='moving'){const bodies=live();stepFrame(bodies,dt);
+    if(pit)for(const m of marbles){
+      if(!m.out&&!m.inPit&&Math.hypot(m.x,m.y)<pitRadius-MR*.35&&m.z<MR*2){
+        m.inPit=true;m.mesh.visible=false;
+      }
+    }
+    shotT+=rdt;let sp=0,gr=0,sk=0;
     // rolling and skidding sound, trails and skid dust come from what the physics says each marble is doing: on the ground or in the air, its speed, how fast its underside is slipping, dirt or grass
     for(const b of bodies){if(b.asleep)continue;fx.track(b,dt);if(!b.air){const s=Math.hypot(b.vx,b.vy);sp+=s;if(b.grass)gr+=s;else sk+=b.slip}}
     sfx.frame(sp,sp?gr/sp:0,sk,1);snd.sp=sp;snd.gr=gr;snd.sk=sk;
@@ -1209,6 +1340,8 @@ function frame(now){
     const late=shotT>PHYS.T_MAX+3;if(late)forceRest(bodies);
     if(late||(shotT>.2&&!moving(bodies))){state='wait';later(settle,250)}}
   else{sfx.frame(0,0,0,1);snd.sp=snd.gr=snd.sk=0}
+  for(const ball of parked) syncMesh(ball);
+  drawCalls();
   fx.update(dt);
   if(online)for(const m of marbles)if(m.gl){const g=m.gl;g.t+=Math.min(MAX_FRAME,raw)/.3;if(g.t>=1)glideEnd(m);else{const e=g.t*g.t*(3-2*g.t);m.x=g.x0+(g.x-g.x0)*e;m.y=g.y0+(g.y-g.y0)*e}}   // a corrected marble slides to its true place
   for(const m of marbles)if(!m.out)syncMesh(m);

@@ -24,11 +24,12 @@ async def play(pg,t,W,H,name,powers,rnd,maxturns=140):
             if r['toast']:seen.add(r['toast'])
         outs.append(await ev(pg,"__d.marbles.filter(m=>m.out).length")-out0)
     over=await ev(pg,"__d.sheet")=='over'
-    info=await ev(pg,"({t:document.getElementById('ovT').textContent,p:document.getElementById('ovP').textContent,s:document.getElementById('ovS').innerText.replace(/\\s+/g,' '),sc:__d.players.map(p=>p.score),bonus:__d.players.map(p=>p.bonus|0),sh:__d.players.map(p=>p.shown),shots:__d.players.map(p=>p.st.shots),tray:[0,1].map(i=>document.querySelectorAll('#p'+i+' .tray i').length),flying:__d.flying,timers:__d.timers,hud:document.getElementById('hud').innerText.replace(/\\s+/g,' ')})")
+    info=await ev(pg,"({t:document.getElementById('ovT').textContent,p:document.getElementById('ovP').textContent,s:document.getElementById('ovS').innerText.replace(/\\s+/g,' '),sc:__d.players.map(p=>p.score),bonus:__d.players.map(p=>p.bonus|0),out:__d.marbles.filter(m=>m.out).length,cleared:[0,1].some(t=>!__d.marbles.some((m,i)=>!m.out&&__d.teamOf(i)===t)),sh:__d.players.map(p=>p.shown),shots:__d.players.map(p=>p.st.shots),tray:[0,1].map(i=>document.querySelectorAll('#p'+i+' .tray i').length),flying:__d.flying,timers:__d.timers,hud:document.getElementById('hud').innerText.replace(/\\s+/g,' ')})")
     t.check(f'{name}: game played to the end card in {turns} shots',over,f"{info['t']} | {info['p']} | {info['s']}")
     t.check(f'{name}: no shot hung (longest {longest:.2f} s of game time)',stuck_shots==0 and longest<10)
     t.check(f'{name}: invariants held on every sampled frame (no NaN, nothing sunk, hovering or overlapping, meshes follow bodies, score = marbles out)',not bad,str(bad[:5]))
-    t.check(f'{name}: all 13 marbles counted, trays and shown scores match (scores include bonus points)',sum(info['sc'])-sum(info.get('bonus',[0]))==13 and info['sh']==info['sc'] and sum(info['tray'])==13 and info['flying']==0,str(info))
+    t.check(f'{name}: every won marble counted (all 13 solo; a two-colour game ends when one colour is cleared), trays and shown scores match (scores include bonus points)',
+            sum(info['sc'])-sum(info.get('bonus',[0]))==info['out'] and (info['out']==13 if len(info['sc'])==1 else info['cleared']) and info['sh']==info['sc'] and sum(info['tray'])==info['out'] and info['flying']==0,str(info))
     print('   toasts seen:',sorted(seen));print('   marbles out per shot:',outs)
     return seen,turns,info
 async def main():

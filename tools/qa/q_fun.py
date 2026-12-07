@@ -28,6 +28,16 @@ async def main():
         t.check('each player starts with one power, shown by the score',all(len(a)==1 for a in x['X']['pw']) and x['chips']==[1,1],str(x))
         t.check('the gold marble (Sona) is the one nearest the centre',x['gold']=='Sona' and x['nearest'],str(x))
 
+        # ---- the ring rule for two players (Dec 2026): a cross of 13, six of each colour, the gold one in the middle
+        r=await ev(pg,"(()=>{const t=__d.marbles.map((m,i)=>__d.teamOf(i));return{t,gold:__d.X.sp,min:Math.min(...__d.marbles.flatMap((a,i)=>__d.marbles.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),far:Math.max(...__d.marbles.map(m=>Math.hypot(m.x,m.y)))}})()")
+        t.check('two players: six marbles of each colour and the gold one at the centre, spread as a cross (at least 45 mm apart, all inside the ring)',
+                r['t'].count(0)==6 and r['t'].count(1)==6 and r['t'][r['gold']]==-1 and r['gold']==0 and r['min']>45 and r['far']<200,str(r))
+        await fresh(pg);own=await ev(pg,"__d.marbles.findIndex((m,i)=>__d.teamOf(i)===__d.cur)");c0=await ev(pg,"__d.cur")
+        await ev(pg,ASIDE%f'[{own}]');await ev(pg,PUT%(own,0,-190));await shoot(pg,W,H,1,'Math.PI');await rest(pg);await run_until(pg,"__d.st.state==='aim'&&__d.handA>=1",3000,10)
+        r=await ev(pg,f"({{out:__d.marbles[{own}].out,inRing:Math.hypot(__d.marbles[{own}].x,__d.marbles[{own}].y)<220,score:__d.players[{c0}].score,cur:__d.cur}})")
+        t.check('your own colour knocked out goes straight back into the ring, scores nothing, and the turn passes',not r['out'] and r['inRing'] and r['score']==0 and r['cur']!=c0,str(r))
+        await fresh(pg)
+
         # ---- the power bar arms and disarms
         await ev(pg,GIVE%2);await step(pg,2)
         b=await ev(pg,"(()=>{const b=document.querySelector('#pwBar');return{hidden:b.hidden,txt:b.innerText}})()")
@@ -55,9 +65,9 @@ async def main():
         t.check('Chharra: the same pull travels less far than an ordinary shot',s1['y']>s0['y']+60,f'steel {s1} plain {s0}')
 
         # ---- cracker: a marble near the first hit flies off
-        await fresh(pg);await ev(pg,ASIDE%'[0,1]');await ev(pg,PUT%(0,0,60));await ev(pg,PUT%(1,90,60))
+        await fresh(pg);await ev(pg,ASIDE%'[2,4]');await ev(pg,PUT%(2,0,60));await ev(pg,PUT%(4,90,60))
         await ev(pg,GIVE%4);await step(pg,2);await ev(pg,"__d.arm(4)");await shoot(pg,W,H,.7,'Math.PI');await rest(pg)
-        c=await ev(pg,"({boom:!!((__d.pwr||__d.lastPwr)&&(__d.pwr||__d.lastPwr).boom),m1:Math.hypot(__d.marbles[1].x-90,__d.marbles[1].y-60)})")
+        c=await ev(pg,"({boom:!!((__d.pwr||__d.lastPwr)&&(__d.pwr||__d.lastPwr).boom),m1:Math.hypot(__d.marbles[4].x-90,__d.marbles[4].y-60)})")
         t.check('Phataka: at the first hit it bursts and throws a marble 90 mm away well clear',c['boom'] and c['m1']>40,str(c))
 
         # ---- clay: after a hit it digs in outside the ring, so it stops nearer than the same shot without clay
@@ -70,10 +80,10 @@ async def main():
         t.check('Mitti: it digs in after its hit and stops much nearer the ring',d1 and r1<r0-150,f'plain {r0:.0f} mm, clay {r1:.0f} mm, dug {d1}')
 
         # ---- trick shot: a carom (a marble knocked out by another marble) scores a bonus point
-        await fresh(pg);await ev(pg,ASIDE%'[0,1]');await ev(pg,PUT%(0,0,-150));await ev(pg,PUT%(1,0,-185))
-        sc0=await ev(pg,"__d.players[__d.cur].score");await shoot(pg,W,H,1,'Math.PI');await rest(pg);await run_until(pg,"__d.marbles[1].out||__d.st.state==='aim'&&__d.handA>=1",600,5)
-        r=await ev(pg,"({out:[__d.marbles[0].out,__d.marbles[1].out],touched:__d.marbles.map((m,i)=>__d.shotTouch.has(m)?i:-1).filter(i=>i>=0),score:__d.players[0].score,bonus:__d.players[0].bonus,pop:document.querySelector('#pop').innerText})")
-        t.check('carom: a marble knocked out by another marble (never touched by the shooter) scores one bonus point',r['out'][1] and 1 not in r['touched'] and r['bonus']>=1 and 'Carom' in r['pop'],str(r))
+        await fresh(pg);await ev(pg,ASIDE%'[2,4]');await ev(pg,PUT%(2,0,-150));await ev(pg,PUT%(4,0,-185))   # (2 and 4 are player 2's colour)
+        sc0=await ev(pg,"__d.players[__d.cur].score");await shoot(pg,W,H,1,'Math.PI');await rest(pg);await run_until(pg,"__d.marbles[4].out||__d.st.state==='aim'&&__d.handA>=1",600,5)
+        r=await ev(pg,"({out:[__d.marbles[2].out,__d.marbles[4].out],touched:__d.marbles.map((m,i)=>__d.shotTouch.has(m)?i:-1).filter(i=>i>=0),score:__d.players[0].score,bonus:__d.players[0].bonus,pop:document.querySelector('#pop').innerText})")
+        t.check('carom: a marble knocked out by another marble (never touched by the shooter) scores one bonus point',r['out'][1] and 4 not in r['touched'] and r['bonus']>=1 and 'Carom' in r['pop'],str(r))
 
         # ---- the gold marble wins a power
         await fresh(pg);g=await ev(pg,"__d.X.sp");await ev(pg,ASIDE%f'[{g}]');await ev(pg,PUT%(g,0,180));await ev(pg,"__d.players[__d.cur].pw=[]")

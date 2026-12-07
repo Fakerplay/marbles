@@ -78,7 +78,7 @@ async def main():
         n=await run_until(pg,"__d.st.state==='aim'&&__d.handA>=1",2400,20);check('shot resolves after resume',n>0)
         # --- capture: push three marbles out of the ring and settle
         who=await ev(pg,"__d.cur")
-        await ev(pg,"(()=>{const m=__d.marbles.filter(m=>!m.out);m[0].x=300;m[0].y=40;m[1].x=-290;m[1].y=-60;m[2].x=40;m[2].y=-320;for(const b of m.slice(0,3))b.px=b.x,b.py=b.y;__d.striker.x=0;__d.striker.y=600;__d.settle()})()")
+        await ev(pg,"(()=>{const m=__d.marbles.filter((m,i)=>!m.out&&__d.teamOf(i)!==__d.cur);m[0].x=300;m[0].y=40;m[1].x=-290;m[1].y=-60;m[2].x=40;m[2].y=-320;for(const b of m.slice(0,3))b.px=b.x,b.py=b.y;__d.striker.x=0;__d.striker.y=600;__d.settle()})()")
         check('three captured, flights start',await ev(pg,"__d.flying")==3 and await ev(pg,"__d.players[__d.cur].score")>=3)
         pb=await ev(pg,"document.querySelector('#pop b').textContent")   # +3, plus any bonus points (three in one shot, a carom)
         check('call-out shows',await ev(pg,"document.getElementById('pop').classList.contains('go')") and pb.startswith('+') and int(pb[1:])>=3,pb)

@@ -1,5 +1,5 @@
 # The harder game (owner's request, Dec 2026): a short aim line instead of the landing prediction, a shaky hand at high power,
-# and the in-ring penalty (a shooter that stops inside the ring returns one of its player's marbles to the ring and the turn passes).
+# and the called-shot turn (one shot a turn; a shooter that stops inside the ring goes back to the line).
 # Virtual clock, local two-player game. Usage: MARBLES_URL=... python3 tools/qa/q_hard.py
 from qa_common import *
 
@@ -34,16 +34,9 @@ async def main():
         c=await ev(pg,CAPTURE);n=await ev(pg,GRID);pw=await ev(pg,FIND)
         t.check('penalty setup: 12 marbles moved aside and a pull that stops in the ring found',n==12 and pw is not None,f'{n} {pw}')
         await ev(pg,"__d.yaw=Math.PI");await pull(pg,W,H,pw or .5);await ev(pg,f"__d.cock={pw or .5};__d.yaw=Math.PI");await pg.mouse.up()
-        await run_until(pg,"document.getElementById('toastT').textContent.includes('in the ring')",2000,5)
-        r=await ev(pg,"""(()=>{const m=__d.marbles[12],s=__d.striker;return{toast:document.getElementById('toastT').textContent,out:m.out,owner:m.owner,
-          inRing:Math.hypot(m.x,m.y)<220,vis:m.mesh.visible,gap:Math.hypot(m.x-s.x,m.y-s.y),score:__d.players[%d].score,held:__d.captured.length,
-          others:Math.min(...__d.marbles.filter(o=>o!==m&&!o.out).map(o=>Math.hypot(o.x-m.x,o.y-m.y)))}})()"""%c)
-        t.check('penalty: the toast says one marble goes back',r['toast']=='Stopped in the ring · one marble goes back',r['toast'])
-        t.check('penalty: the marble is back on the table inside the ring, visible, owned by nobody',not r['out'] and r['owner']==-1 and r['inRing'] and r['vis'],str(r))
-        t.check('penalty: it is clear of the shooter and of the other marbles',r['gap']>27+4 and r['others']>24,str(r))
-        t.check("penalty: the player's score and held marbles drop by one",r['score']==0 and r['held']==0,str(r))
         await run_until(pg,"__d.st.state==='aim'&&__d.handA>=1",3000,10)
-        nc=await ev(pg,"__d.cur");t.check('penalty: the turn passes',nc!=c,f'{c} -> {nc}')
+        nc=await ev(pg,"__d.cur");t.check('one shot a turn: the turn passes after a shot that stops in the ring',nc!=c,f'{c} -> {nc}')
+        r=await ev(pg,"__d.players[%d].pos"%c);t.check('a shooter that stopped inside the ring starts its next turn from the line',r is None,str(r))
         t.check('no page errors',not pg.errors if hasattr(pg,'errors') else True)
         await pg.close()
     print('q_hard: ALL PASS' if t.ok else f'q_hard: {t.f} FAILED of {t.n}')

@@ -83,13 +83,13 @@ async def main():
         await fresh(pg);await ev(pg,ASIDE%'[2,4]');await ev(pg,PUT%(2,0,-150));await ev(pg,PUT%(4,0,-185))   # (2 and 4 are player 2's colour)
         sc0=await ev(pg,"__d.players[__d.cur].score");await shoot(pg,W,H,1,'Math.PI');await rest(pg);await run_until(pg,"__d.marbles[4].out||__d.st.state==='aim'&&__d.handA>=1",600,5)
         r=await ev(pg,"({out:[__d.marbles[2].out,__d.marbles[4].out],touched:__d.marbles.map((m,i)=>__d.shotTouch.has(m)?i:-1).filter(i=>i>=0),score:__d.players[0].score,bonus:__d.players[0].bonus,pop:document.querySelector('#pop').innerText})")
-        t.check('carom: a marble knocked out by another marble (never touched by the shooter) scores one bonus point',r['out'][1] and 4 not in r['touched'] and r['bonus']>=1 and 'Carom' in r['pop'],str(r))
+        t.check('carom: a called marble knocked out by another marble (never touched by the shooter) still counts',r['out'][1] and 4 not in r['touched'] and r['score']>=2,str(r))
 
         # ---- the gold marble wins a power
         await fresh(pg);g=await ev(pg,"__d.X.sp");await ev(pg,ASIDE%f'[{g}]');await ev(pg,PUT%(g,0,180));await ev(pg,"__d.players[__d.cur].pw=[]")
         await shoot(pg,W,H,.95,'Math.PI');await rest(pg);await step(pg,90)
         r=await ev(pg,f"({{out:__d.marbles[{g}].out,pw:__d.players[0].pw,toast:document.getElementById('toastT').textContent}})")
-        t.check('the gold marble: knock it out and a power goes into your pouch',len(r['pw'])==1 and 'Gold marble' in r['toast'],str(r))
+        t.check('the gold marble: knock it out and a power goes into your pouch',len(r['pw'])==1 and r['out'],str(r))
 
         # ---- emotes
         await pg.click('#emoBtn');await step(pg,2);n=await ev(pg,"document.querySelectorAll('#emoTray button').length")

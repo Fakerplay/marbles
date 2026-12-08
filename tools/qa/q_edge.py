@@ -23,7 +23,10 @@ async def replay(pg,li):
 async def settled(pg,maxf=1500):
     return await run_until(pg,"__d.st.state!=='snap'&&__d.st.state!=='moving'",maxf,4)
 async def newgame(pg,mode=None):
-    await pg.keyboard.press('p');await pg.click('#newBtn' if mode is None else '#swapBtn');await step(pg,3)
+    await pg.keyboard.press('p')
+    if mode is None:await pg.click('#newBtn')
+    else:await pg.click('#gameModes');await step(pg,3);await pg.click('#startSolo' if mode==1 else '#startTwo')   # modes are chosen on the start card now
+    await step(pg,3)
 async def main():
     t=T()
     async with async_playwright() as p:
@@ -78,14 +81,14 @@ async def main():
         # between the shot ending and the result (state wait), and during capture flights
         await newgame(pg);await wait_aim(pg);await ev(pg,AIM%(0,0));await pull(pg,W,H,1);await pg.mouse.up();await run_until(pg,"__d.st.state==='wait'",1500,1)
         await newgame(pg);await step(pg,120);r=await ev(pg,INV);t.check('new game in the pause before the result: no stale result',r['st']=='aim' and r['out']==0 and r['cur']==0 and r['timers']==0,str(r))
-        await ev(pg,"(()=>{const m=__d.marbles;m[0].x=300;m[1].x=-300;m[2].y=-320;__d.striker.x=0;__d.striker.y=600;__d.settle()})()");await step(pg,25)
+        await ev(pg,"(()=>{const m=__d.marbles,r=m.map((b,i)=>i).filter(i=>__d.teamOf(i)!==__d.cur).slice(0,3);m[r[0]].x=300;m[r[1]].x=-300;m[r[2]].y=-320;r.forEach(i=>__d.calls.add(i));__d.striker.x=0;__d.striker.y=600;__d.settle()})()")   # three called rival marbles knocked out;await step(pg,25)
         fl=await ev(pg,"__d.flying");await newgame(pg);await step(pg,120);r=await ev(pg,INV)
         t.check('new game while captured marbles are flying to the chip',fl>0 and await ev(pg,"__d.flying")==0 and r['st']=='aim' and r['out']==0 and not r['bad'] and await ev(pg,"document.querySelectorAll('.tray i').length")==0,f'flying {fl} {r}')
         # mid-aim, with a pull in progress
         await wait_aim(pg);await pull(pg,W,H,.7);c=await ev(pg,"__d.cock");await pg.keyboard.press('p')
         g=await ev(pg,"({c:__d.cock,g:document.getElementById('gauge').classList.contains('show'),sheet:__d.sheet})");await pg.keyboard.press('Escape');await pg.mouse.up();await step(pg,30)
         t.check('menu opened mid-pull: pull dropped, gauge hidden, releasing afterwards does not shoot',c>.6 and g=={'c':0,'g':False,'sheet':'menu'} and await ev(pg,"__d.st.state")=='aim' and await ev(pg,"__d.shots")==0,str(g))
-        await pull(pg,W,H,.7);await pg.keyboard.press('p');await pg.mouse.up();await pg.click('#swapBtn');await step(pg,60)
+        await pull(pg,W,H,.7);await pg.keyboard.press('p');await pg.mouse.up();await pg.click('#gameModes');await step(pg,3);await pg.click('#startSolo');await step(pg,60)
         t.check('switch mode mid-pull: solo game, no shot fired',await ev(pg,"__d.mode")==1 and await ev(pg,"__d.st.state")=='aim' and await ev(pg,"__d.shots")==0 and await ev(pg,"__d.cock")==0)
         await newgame(pg,2);await wait_aim(pg)
 

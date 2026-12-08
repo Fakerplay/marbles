@@ -14,7 +14,7 @@ UNITS=('MB',)   # unit symbols are written the way the unit is written
 def bad_case(s):
     words=[w for w in re.findall(r"[A-Za-z’']+",s)]
     if any(len(w)>1 and w.isupper() and w not in UNITS for w in words):return 'caps'
-    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL','Chrome','Safari','Firefox','Edge','Chharra','Lattu','Mitti','Phataka','Sona','Neelam','Moti','Aag')+UNITS]   # browsers named by the failure card; the powers' and rare marbles' names
+    caps=[w for w in words[1:] if w[0].isupper() and w not in('Player','Space','Esc','Enter','Shift','Marbles','I','WebGL','Chrome','Safari','Firefox','Edge','Chharra','Lattu','Mitti','Phataka','Sona','Neelam','Moti','Aag','Ring','Gabbi','Dhoos','Maar','Lag')+UNITS]   # browsers named by the failure card; the powers' and rare marbles' names
     # a capital after the first word is fine after a sentence break or a separator
     for w in caps:
         i=s.find(w)
@@ -67,8 +67,8 @@ async def main():
             await ev(pg,"Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});document.querySelector('#diag button').click()");await step(pg,2);await grab('report box')
             box=await ev(pg,"(()=>{const e=document.getElementById('diagCopy');return!!e&&!e.hidden})()");await ev(pg,"document.querySelector('#diagCopy button').click()")
             await pg.keyboard.press('f');await step(pg,2);gone=await ev(pg,"document.getElementById('diag').hidden")
-            await ev(pg,"(()=>{const m=__d.marbles;m[0].x=300;m[1].x=-300;m[2].y=-320;__d.striker.x=0;__d.striker.y=600;__d.settle()})()");await step(pg,10);await grab('callout');await step(pg,200)
-            await ev(pg,"(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over two')
+            await ev(pg,"(()=>{const m=__d.marbles,r=m.map((b,i)=>i).filter(i=>__d.teamOf(i)!==__d.cur).slice(0,3);m[r[0]].x=300;m[r[1]].x=-300;m[r[2]].y=-320;r.forEach(i=>__d.calls.add(i));__d.striker.x=0;__d.striker.y=600;__d.settle()})()");await step(pg,10);await grab('callout');await step(pg,200)
+            await ev(pg,"(()=>{for(const m of __d.marbles)if(!m.out){m.out=true;m.owner=0}__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over two')
             await pg.click('#overSwap');await step(pg,60);await grab('solo aim')
             await ev(pg,"__d.store.set('best',20);(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.players[0].st.shots=7;__d.settle()})()");await run_until(pg,"__d.sheet==='over'",900,10);await grab('over solo')
             P=problems(rows);vis,fam,wt,small,clip,em,case=P['vis'],P['fam'],P['wt'],P['small'],P['clip'],P['em'],P['case']

@@ -913,6 +913,45 @@ const MODES={
   dhoos:{name:'Dhoos',p:'Both pay three marbles into the pot. Your friend picks the one you must hit: hit it and the pot is yours.',unit:'marbles'},
   maar:{name:'Maar',p:'Two shooters, open ground. Hit your friend’s shooter for a point. First to five.',unit:'hits'},
   lag:{name:'Lag',p:'Both flick toward the pit. Nearest wins the round. First to four.',unit:'rounds'}};
+// How to play, per game: the goal in one line, then what happens on a turn. Written from the rules as coded below.
+const RULES={
+  ring:{goal:'Knock marbles out of the chalk ring.',two:[
+    ['Each of you has a colour in the ring. Win the most marbles; the game ends when one colour is cleared.'],
+    ['Before you shoot, tap up to three of your friend’s marbles, or the gold one, to call them.','Only called marbles that leave the ring are yours. Anything else goes back in.'],
+    ['One flick a turn, then it is your friend’s go.','Your shooter stays where it stops. If it stops inside the ring, you start again from the line.'],
+    ['Call your friend’s shooter on its own and hit it to steal a point and send it back to the line.'],
+    ['Knock out the gold marble to win a power. Tap a power by your score before you pull.']],
+   solo:[
+    ['Knock all thirteen marbles out in as few shots as you can.'],
+    ['Knock one out and you shoot again from where your shooter stopped.','Knock nothing out and that shot still counts.'],
+    ['If your shooter stops inside the ring, one marble you won goes back in and you start from the line.'],
+    ['Knock out the gold marble to win a power. Three out at once, or a carom, is a bonus.']]},
+  gabbi:{goal:'Knock your friend’s marbles into the pit.',two:[
+    ['Ten marbles are scattered around the pit: five are yours, five are your friend’s. The swatch by each score shows your colour.'],
+    ['Sink one of your friend’s marbles and you shoot again.','Sink all five to win.'],
+    ['Sink one of your own and it comes back out, and the turn passes.'],
+    ['If your shooter falls in, one you sank comes back out and the turn passes. Knock your friend’s shooter in and one of theirs comes out.'],
+    ['Roll gently near the pit: a fast marble hops over it, a slow one drops in.']]},
+  dhoos:{goal:'Hit the marble your friend picks and take the whole pot.',two:[
+    ['You both start with nine marbles. Each round you both put up to three into the pot.'],
+    ['One of you throws the pot near the pit. Any that drop straight in belong to the thrower.'],
+    ['Your friend taps the marble you must hit. Hit it first and the pot is yours.','Miss, or hit another marble first, and your friend takes the shot instead.'],
+    ['The thrower changes each round. After five rounds, or when one of you runs out, the most marbles wins.']]},
+  maar:{goal:'Hit your friend’s shooter.',two:[
+    ['Two shooters on open ground, no ring.'],
+    ['Hit your friend’s shooter for a point and shoot again.'],
+    ['Miss and the turn passes. Roll off the ground and you start again from the line.'],
+    ['First to five wins.']]},
+  lag:{goal:'Get your shooter nearest the pit.',two:[
+    ['Each round you both flick once toward the pit.'],
+    ['Nearest to the pit wins the round. In the pit beats everything.','Dead level and nobody scores.'],
+    ['Who goes first changes each round.'],
+    ['First to four rounds wins.']]}};
+let howV='ring';
+function showHow(v){howV=MODES[v]?v:'ring';const R=RULES[howV],L=(howV==='ring'&&mode===1&&!online)?R.solo:R.two;
+  for(const b of $('howSeg').children){const on=b.dataset.m===howV;b.setAttribute('aria-pressed',on);b.setAttribute('aria-selected',on)}
+  $('howGoal').textContent=MODES[howV].name+': '+R.goal;
+  const ol=$('howList');ol.textContent='';for(const [t,n] of L){const li=document.createElement('li');li.textContent=t;if(n){const sp=document.createElement('span');sp.textContent=' '+n;li.appendChild(sp)}ol.appendChild(li)}}
 const usesPit=()=>VAR==='gabbi'||VAR==='dhoos'||VAR==='lag';
 const twoShooters=()=>VAR==='gabbi'||VAR==='maar'||VAR==='lag';
 const inPit=b=>{const d=Math.hypot(b.x-PIT.x,b.y-PIT.y);return d<PIT.r*.8||!!(b.pitS&&b.pitS.in&&d<PIT.r)};
@@ -1422,6 +1461,7 @@ let gameSeen=false;   // has a game been on screen since the page loaded?
 function sheet(id){
   if(openSheet&&!id){if(gameSeen)governor.reset();else{gameSeen=true;governor.reset(quality.GOV.loadWarmMs)}}   // a sheet closes: the governor starts over (the first game of the page gets the long warm-up)
   openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=!online&&(id==='menu'||id==='how');   // an online game never pauses: its menu is an overlay
+  document.body.classList.toggle('sh',!!id);   // a sheet is up: the game's banners and tips step back
   document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start')||(!!id&&state==='intro'));
   if(id){cancelPull(true);const b=[...$(id).querySelectorAll('button')].find(x=>x.getClientRects().length);if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
@@ -1430,10 +1470,10 @@ function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pres
 function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
 function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
-function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('gameModes').textContent=online?'Leave room and choose game mode':'Game modes';
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('gameModes').textContent=online?'Leave room and choose game mode':'Solo, two players or online';$('mnGame').hidden=online;for(const b of $('mnSeg').children)b.setAttribute('aria-pressed',b.dataset.m===VAR);if(!online)$('mnP').textContent=MODES[VAR].name+' · '+(mode===2?'Two players':'Solo');
   $('newBtn').hidden=online;syncSeg();sheet('menu')}
 function newGame(m){if(state==='load'||online)return;if(m)mode=m;if(VAR!=='ring')mode=2;sheet(null);setup()}
-function setVariant(v){VAR=MODES[v]?v:'ring';store.set('variant',VAR);$('stP').textContent=MODES[VAR].p;
+function setVariant(v){VAR=MODES[v]?v:'ring';store.set('variant',VAR);$('stP').textContent=MODES[VAR].p;$('modeNm').textContent=MODES[VAR].name;$('startHow').textContent='How '+MODES[VAR].name+' works';
   for(const b of $('modeSeg').children)b.setAttribute('aria-pressed',b.dataset.m===VAR);
   $('startSolo').hidden=VAR!=='ring';$('startOnline').parentElement.hidden=false;$('startTwo').textContent=VAR==='ring'?'Two players':'Play';
   if(state==='intro'){if(VAR!=='ring')mode=2;setup(true)}}
@@ -1449,7 +1489,11 @@ $('emoBtn').onclick=()=>{const t=$('emoTray');if(t.hidden)emoTrayFill();t.hidden
 $('emoTray').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hide!==undefined){store.set('emo',store.d.emo===0?1:0);emoTrayFill();return}sendEmote(+b.dataset.e)};
 function emoTrayFill(){$('emoTray').innerHTML=EMOTES.map((t,i)=>`<button data-e="${i}" data-raw class="${i>5?'txt':''}" aria-label="${t}">${t}</button>`).join('')+(online?`<button class="hide" data-hide>${store.d.emo===0?'Show your friend’s emotes':'Hide your friend’s emotes'}</button>`:'')}
 emoTrayFill();
-$('startHow').onclick=()=>{howBack='start';sheet('how')};$('howBtn').onclick=()=>{howBack='menu';sheet('how')};$('howOk').onclick=()=>sheet(howBack);
+$('startHow').onclick=()=>{howBack='start';showHow(VAR);sheet('how')};$('howBtn').onclick=()=>{howBack='menu';showHow(VAR);sheet('how')};
+$('howOk').onclick=()=>sheet(howBack);
+$('modeBtn').onclick=()=>{if(state==='load'||state==='intro'||openSheet)return;howBack=null;showHow(VAR);sheet('how')};
+$('howSeg').onclick=e=>{const b=e.target.closest('button');if(b)showHow(b.dataset.m)};
+$('mnSeg').onclick=e=>{const b=e.target.closest('button');if(!b||online)return;const v=b.dataset.m;if(v===VAR){newGame();return}VAR=v;store.set('variant',VAR);setVariant(v);newGame(v==='ring'?mode:2)};   // another game, straight away$('howOk').onclick=()=>sheet(howBack);
 $('sndBtn').onclick=()=>{setMute(!sfx.isMuted());$('sndBtn').blur()};$('sndSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMute(b.dataset.v==='0')};
 $('sensSeg').onclick=e=>{const b=e.target.closest('button');if(b){sensI=+b.dataset.v;store.set('sens',sensI);syncSeg()}};
 $('gfxSeg').onclick=e=>{const b=e.target.closest('button');if(b)quality.setMode(b.dataset.v)};   // applies at once through applyQuality; a paused shot is not touched

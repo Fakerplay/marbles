@@ -59,6 +59,7 @@ async def open_page(p,W=1280,H=720,dbg=True,patched=False,touch=False,virt=True,
     else:
         await pg.wait_for_function("!document.getElementById('load')",timeout=120000)
     if virt:await pg.evaluate("__virt(true)")
+    if dbg:await pg.evaluate("__d.autoCall=true")   # two-player Ring needs called targets; scripted shots call the nearest three
     pg.b=b
     return pg
 async def step(pg,n=1,ms=1000/60):

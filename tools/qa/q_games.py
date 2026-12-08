@@ -39,7 +39,7 @@ async def main():
         pg=await open_page(p,W,H,query='?intro');await ev(pg,"try{localStorage.clear()}catch(e){}");await fast(pg);await ev(pg,"__d.post=false")
         await pg.click('#startTwo');await step(pg,5)
         seen,turns,info=await play(pg,t,W,H,'two players',[.75,.9,.55,1,.8,.3,.72,.95],rnd)
-        t.check('two players: saw shoot-again, stuck-in-ring and miss outcomes',any('shoot again' in s for s in seen) and any('in the ring' in s for s in seen) and any('Nothing out' in s for s in seen),'')
+        t.check('two players (called shots, one shot a turn): saw a win and an empty turn, each passing the turn',any(s.startswith('+') and 'turn passes' in s for s in seen) and 'Turn passes' in seen,str(sorted(seen)))
         t.check('two players: turn changes announced',any("turn" in s and "Player" in s for s in seen))
         t.check('two players: end card names a result',('wins' in info['t'] or 'draw' in info['t']) and (' marbles to ' in info['p'] or ' points to ' in info['p']))
         # rematch
@@ -49,7 +49,7 @@ async def main():
         for i in range(3):
             await wait_aim(pg);await ev(pg,AIM%(0,0));await pull(pg,W,H,.85);await pg.mouse.up();await run_until(pg,"__d.st.state!=='snap'&&__d.st.state!=='moving'",1500,10)
         await wait_aim(pg)
-        await ev(pg,"(()=>{let i=0;for(const m of __d.marbles)if(!m.out){m.x=400+i*30;m.y=300;i++}__d.settle()})()")
+        await ev(pg,"(()=>{for(const m of __d.marbles)if(!m.out){m.out=true;m.owner=0}__d.settle()})()")   # every marble gone: the game is over
         n=await run_until(pg,"__d.sheet==='over'",900,10);t.check('second game ends',n>0)
         await pg.click('#overSwap');await step(pg,5)
         t.check('switch mode from the end card: solo game',await ev(pg,"__d.mode")==1 and await ev(pg,"__d.st.state")=='aim' and await ev(pg,"getComputedStyle(document.getElementById('p1')).display")=='none')

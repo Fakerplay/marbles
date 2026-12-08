@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;background:#5a4a22;color:var(--ink);font:15px/1.4
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 #c.dragging{cursor:grabbing}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 58%,rgba(20,12,4,.38) 100%)}
+#callMarks{position:fixed;inset:0;pointer-events:none}#callMarks i{position:absolute;width:26px;height:26px;border:2px dashed ivory;border-radius:50%;transform:translate(-50%,-50%)}
 /* score chips */
 #hud{position:fixed;left:var(--sl);right:var(--sr);top:var(--st);display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none;transition:opacity .3s}
 .pl{background:var(--chip);padding:7px 12px;border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-weight:500;border:1.5px solid transparent;opacity:.62;transition:opacity .2s,border-color .2s;backdrop-filter:blur(6px);max-width:46vw}
@@ -170,7 +171,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 <div id="fail" hidden role="alert"><div class="card"><h2>This browser can't run Marbles</h2><p>Marbles needs WebGL 2, which this browser or device doesn't provide. Try the current version of Chrome, Safari, Firefox or Edge, or switch on hardware acceleration in your browser settings.</p></div></div>
 <script nomodule>document.getElementById('load').style.display='none';document.body.className+=' failed';document.getElementById('fail').removeAttribute('hidden')</script>
 <canvas id="c" tabindex="-1" aria-label="Marbles playing field. Drag sideways to aim, pull down for power, let go to shoot."></canvas><div id="vig"></div>
-<div id="hud">
+<div id="callMarks" aria-hidden="true" hidden></div><div id="hud">
   <div class="pl" id="p0"><span class="dot"></span><span class="team" aria-hidden="true"></span><span class="nm">Player 1</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
   <div class="pl" id="p1"><span class="dot"></span><span class="team" aria-hidden="true"></span><span class="nm">Player 2</span><b>0</b><span class="pw" aria-label="Powers"></span><small></small><span class="tray"></span></div>
 </div>
@@ -222,7 +223,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
 
 <div class="sheet" id="menu" hidden role="dialog" aria-labelledby="mnH"><div class="card">
   <h2 id="mnH">Paused</h2><p id="mnP">Two players</p>
-  <div class="col"><button class="pri" id="resume">Resume</button><button id="newBtn">New game</button><button id="swapBtn">Switch to solo</button><button id="howBtn">How to play</button><button id="leaveBtn" hidden>Leave game</button></div>
+  <div class="col"><button class="pri" id="resume">Resume</button><button id="newBtn">New game</button><button id="gameModes">Game modes</button><button id="howBtn">How to play</button></div>
   <div class="sets">
   <div class="set"><span>Sound</span><div class="seg" id="sndSeg"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="set"><span>Aim speed</span><div class="seg" id="sensSeg"><button data-v="0">Fine</button><button data-v="1">Normal</button><button data-v="2">Fast</button></div></div>
@@ -236,7 +237,7 @@ body.veil #hud,body.veil #bar,body.veil #coach,body.veil #toast,body.veil #banne
   <h2 id="hwH">How to play</h2><p>Thirteen marbles sit in the chalk ring.</p>
   <ol>
     <li>Drag sideways to aim, pull down, then let go to shoot. <span>Pull back up to cancel.</span></li>
-    <li>Knock a marble out of the ring to win it and shoot again from where you stopped. <span>With two players you win only your friend's colour and the gold; your own goes back in.</span></li>
+    <li>In competitive Ring, tap up to three rival marbles or gold before shooting. Only called marbles score. Every flick passes the turn. <span>Call the rival shooter alone and hit it directly to steal one available point and send it back to the line.</span></li>
     <li>Knock nothing out and your turn ends. If your shooter stops inside the ring, one marble you won goes back. <span>The harder you pull, the more your hand shakes.</span></li>
     <li>Powers sit by your score: tap one before you pull, one per turn. The gold marble wins another. <span>Three out at once, or a carom, is a bonus point.</span></li>
     <li><span>Keyboard: arrows aim, hold Space to charge, release to shoot, Esc cancels.</span></li>

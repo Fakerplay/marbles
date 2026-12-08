@@ -2,7 +2,7 @@
 // Pure JavaScript: nothing from three.js or the DOM. The clock, the timers, the storage and the transport are injected,
 // so the same file runs in a browser and headless in Node (tools/net/t_*.mjs).
 // Choices made where the plan is silent are listed at the top of briefs/r2-interfaces.md.
-export const PROTO=1;
+export const PROTO=2;
 // Every time constant, in milliseconds (tests shorten them).
 export const T={
   tick:200,              // housekeeping interval: resends, pings, timeouts
@@ -78,8 +78,9 @@ export function validSnap(S){
     &&(S.by===-1||seatN(S.by))&&(S.sh===-1||seatN(S.sh))&&(S.k>0||(S.by===-1&&S.sh===-1))&&validGame(S.game);
 }
 const validHave=h=>h===null||(!!h&&str(h.g,24)&&fin(h.t)&&int(h.k)&&h.k>=0&&H8.test(h.h)&&(h.a===0||h.a===1));
-const validFly=f=>!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&(f.p===undefined||(int(f.p)&&f.p>=0&&f.p<=5));
-const fly0=(k,f)=>({k,x:f.x,y:f.y,yaw:f.yaw,c:f.c,p:f.p|0});
+const validCalls=a=>Array.isArray(a)&&a.length>=1&&a.length<=3&&new Set(a).size===a.length&&a.every(id=>int(id)&&id>=-1&&id<32)&&(!a.includes(-1)||a.length===1);
+const validFly=f=>validCalls(f?.calls)&&!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&(f.p===undefined||(int(f.p)&&f.p>=0&&f.p<=5));
+const fly0=(k,f)=>({k,x:f.x,y:f.y,yaw:f.yaw,c:f.c,p:f.p|0,calls:f.calls.slice()});
 // Structure, types, ranges and size of one incoming message. Returns the message, or null. (Who may send what, and for
 // which turn, depends on the state of the room and is checked there.)
 export function validate(msg){
@@ -452,7 +453,7 @@ export function createRoom({transport,clock,storage,cfg,newGame,pid,name,rnd=Mat
     },
     // The local player launches: the exact arguments of physics.launchShot. Returns false when it is not this player's shot to take.
     shot(s){
-      if(!s||!state().myTurn||statusNow()!=='playing'||!validFly({k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c,p:s.p|0}))return false;
+      if(!s||!state().myTurn||statusNow()!=='playing'||!validFly({k:S.k,x:s.x,y:s.y,yaw:s.yaw,c:s.c,p:s.p|0,calls:s.calls}))return false;
       flying=fly0(S.k,s);sim=true;aimNext=null;
       raw('shot',{...flying});refresh();
       return true;

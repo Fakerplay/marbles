@@ -48,6 +48,7 @@ const fin=Number.isFinite,int=Number.isInteger,HEX=/^[0-9a-f]{16}$/,H8=/^[0-9a-f
 const str=(s,n)=>typeof s==='string'&&s.length<=n,inXY=v=>fin(v)&&Math.abs(v)<=LIM.xy,seatN=v=>v===0||v===1;
 // Rebuild a snapshot with its keys in the one order every builder uses, every number of the game part rounded.
 function canonGame(G){return{
+  ...(G.variant?{variant:G.variant,round:G.round,first:G.first,step:G.step,target:G.target}:{}),
   m:G.m.map(a=>[z3(a[0]),z3(a[1]),a[2]]),
   pos:[0,1].map(i=>G.pos[i]?[z3(G.pos[i][0]),z3(G.pos[i][1])]:null),
   score:[G.score[0],G.score[1]],
@@ -63,12 +64,13 @@ function validX(x,n){
   return true}
 function canonS(S){return{v:1,g:S.g,t:S.t,k:S.k,cur:S.cur,phase:S.phase,seats:[S.seats[0],S.seats[1]],names:[S.names[0],S.names[1]],by:S.by,sh:S.sh,game:canonGame(S.game)}}
 function validGame(G){
-  if(!G||!Array.isArray(G.m)||G.m.length<1||G.m.length>32||!Array.isArray(G.pos)||G.pos.length!==2||!Array.isArray(G.score)||G.score.length!==2||!Array.isArray(G.st)||G.st.length!==2)return false;
+  if(!G||!Array.isArray(G.m)||(!G.variant&&G.m.length<1)||G.m.length>32||!Array.isArray(G.pos)||G.pos.length!==2||!Array.isArray(G.score)||G.score.length!==2||!Array.isArray(G.st)||G.st.length!==2)return false;
   for(const a of G.m)if(!Array.isArray(a)||a.length!==3||!inXY(a[0])||!inXY(a[1])||!(a[2]===-1||seatN(a[2])))return false;
   for(let i=0;i<2;i++){const p=G.pos[i],s=G.st[i];
     if(p!==null&&!(Array.isArray(p)&&p.length===2&&inXY(p[0])&&inXY(p[1])))return false;
-    if(!int(G.score[i])||G.score[i]<0||G.score[i]>4*G.m.length)return false;   // (bonus points can lift a score above the marbles held)
+    if(!int(G.score[i])||G.score[i]<0||G.score[i]>(G.variant?128:4*G.m.length))return false;   // (bonus points can lift a score above the marbles held)
     if(!s||!int(s.shots)||s.shots<0||!int(s.hits)||s.hits<0||!fin(s.best)||s.best<0)return false}
+  if(G.variant!==undefined&&(!['gabbi','maar','lag','dhoos'].includes(G.variant)||!int(G.round)||G.round<0||G.round>6||!seatN(G.first)||!seatN(G.step)||!int(G.target)||G.target< -1||G.target>=G.m.length))return false;
   return validX(G.x,G.m.length);
 }
 export function validSnap(S){
@@ -78,9 +80,9 @@ export function validSnap(S){
     &&(S.by===-1||seatN(S.by))&&(S.sh===-1||seatN(S.sh))&&(S.k>0||(S.by===-1&&S.sh===-1))&&validGame(S.game);
 }
 const validHave=h=>h===null||(!!h&&str(h.g,24)&&fin(h.t)&&int(h.k)&&h.k>=0&&H8.test(h.h)&&(h.a===0||h.a===1));
-const validCalls=a=>Array.isArray(a)&&a.length>=1&&a.length<=3&&new Set(a).size===a.length&&a.every(id=>int(id)&&id>=-1&&id<32)&&(!a.includes(-1)||a.length===1);
-const validFly=f=>validCalls(f?.calls)&&!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&(f.p===undefined||(int(f.p)&&f.p>=0&&f.p<=5));
-const fly0=(k,f)=>({k,x:f.x,y:f.y,yaw:f.yaw,c:f.c,p:f.p|0,calls:f.calls.slice()});
+const validCalls=a=>Array.isArray(a)&&a.length<=3&&new Set(a).size===a.length&&a.every(id=>int(id)&&id>=-1&&id<32)&&(!a.includes(-1)||a.length===1);
+const validFly=f=>validCalls(f?.calls??[])&&!!f&&int(f.k)&&f.k>=0&&inXY(f.x)&&inXY(f.y)&&fin(f.yaw)&&fin(f.c)&&f.c>=0&&f.c<=1&&(f.p===undefined||(int(f.p)&&f.p>=0&&f.p<=5));
+const fly0=(k,f)=>({k,x:f.x,y:f.y,yaw:f.yaw,c:f.c,p:f.p|0,calls:(f.calls??[]).slice()});
 // Structure, types, ranges and size of one incoming message. Returns the message, or null. (Who may send what, and for
 // which turn, depends on the state of the room and is checked there.)
 export function validate(msg){

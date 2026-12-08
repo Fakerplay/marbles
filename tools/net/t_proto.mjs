@@ -1,7 +1,7 @@
 // N1 (PLAN2 3.4): the protocol on the mock hub with a virtual clock and a toy game.
 //   node tools/net/t_proto.mjs            200 random sessions of 30 turns, then the single cases
 //   SESSIONS=20 node tools/net/t_proto.mjs   fewer sessions;  ONLY=cases|random;  SEED=n;  VERBOSE=1
-import {createMockHub,createRoom,validate,hashOf,normCode,makeCode,loadConfig,createTransport,diffGame,T,LIM} from '../../src/net.js';
+import {PROTO,createMockHub,createRoom,validate,hashOf,normCode,makeCode,loadConfig,createTransport,diffGame,T,LIM} from '../../src/net.js';
 import {makeClock,makeStorage,makeSide,rng,toyNew,toyRest,agree,TURNS} from './_harness.mjs';
 
 let failed=0;const lines=[];
@@ -131,9 +131,9 @@ async function cases(){
    const N={...S,k:k+1,by:S.cur,sh:S.cur,...toyRest(S,SHOT)};const NS={v:1,g:N.g,t:N.t,k:N.k,cur:N.cur,phase:N.phase,seats:N.seats,names:N.names,by:N.by,sh:N.sh,game:N.game};
    sh.kill();const tr=p.hub.connect();await Promise.all([tr.join(CODE,{pid:st(sh).pid,t0:1,name:'x'}),p.clock.advance(10)]);
    const n0=wa.shots.length;
-   tr.send({v:1,t:'result',from:st(sh).pid,i:9e15,k,S:NS});await p.clock.advance(50);
+   tr.send({v:PROTO,t:'result',from:st(sh).pid,i:9e15,k,S:NS});await p.clock.advance(50);
    const adopted=st(wa).k===k+1;
-   tr.send({v:1,t:'shot',from:st(sh).pid,i:9e15+1,k,...SHOT});await p.clock.advance(50);
+   tr.send({v:PROTO,t:'shot',from:st(sh).pid,i:9e15+1,k,...SHOT});await p.clock.advance(50);
    out(adopted&&wa.shots.length===n0&&st(wa).k===k+1&&!st(wa).flying,'result arrives before shot','adopted at once; the late shot is ignored')}
 
   // shot lost and resent
@@ -212,16 +212,16 @@ async function cases(){
   p=await pair({seed:16});
   {const sh=shooter(p),wa=watcher(p),from=st(sh).pid,S=st(sh).S,before=wa.have(),ev0=wa.events.length,rc0=st(wa).received;
    const tr=p.hub.connect();await Promise.all([tr.join(CODE,{pid:'ffffffffffffffff',t0:9e15,name:'evil'}),p.clock.advance(10)]);
-   const bad=[null,'text',{},{v:2,t:'shot',from,i:1,k:0,...SHOT},{v:1,t:'nope',from,i:2},{v:1,t:'shot',from:'zz',i:3,k:0,...SHOT},
-     {v:1,t:'shot',from,i:4,k:0,...SHOT,c:1.5},{v:1,t:'shot',from,i:5,k:0,...SHOT,x:5000},{v:1,t:'shot',from,i:6,k:0,...SHOT,yaw:NaN},{v:1,t:'shot',from,i:6.5,k:0,...SHOT},
-     {v:1,t:'aim',from,i:7,k:0,yaw:'1',cock:.5},{v:1,t:'result',from,i:8,k:0,S:{...S,k:5}},{v:1,t:'result',from,i:9,k:0,S:{...S,k:1,game:{...S.game,m:[[1e9,0,-1]]}}},
-     {v:1,t:'sync',from,i:10,to:st(wa).pid,S:{...S,seats:['x','y']},flying:null},{v:1,t:'start',from,i:11,S:{...S,k:3},prev:null},
-     {v:1,t:'aim',from,i:12,k:0,yaw:1,cock:.5,pad:'x'.repeat(5000)},{v:1,t:'hello',from,i:13,have:{g:1}}];
+   const bad=[null,'text',{},{v:PROTO+1,t:'shot',from,i:1,k:0,...SHOT},{v:PROTO,t:'nope',from,i:2},{v:PROTO,t:'shot',from:'zz',i:3,k:0,...SHOT},
+     {v:PROTO,t:'shot',from,i:4,k:0,...SHOT,c:1.5},{v:PROTO,t:'shot',from,i:5,k:0,...SHOT,x:5000},{v:PROTO,t:'shot',from,i:6,k:0,...SHOT,yaw:NaN},{v:PROTO,t:'shot',from,i:6.5,k:0,...SHOT},
+     {v:PROTO,t:'aim',from,i:7,k:0,yaw:'1',cock:.5},{v:PROTO,t:'result',from,i:8,k:0,S:{...S,k:5}},{v:PROTO,t:'result',from,i:9,k:0,S:{...S,k:1,game:{...S.game,m:[[1e9,0,-1]]}}},
+     {v:PROTO,t:'sync',from,i:10,to:st(wa).pid,S:{...S,seats:['x','y']},flying:null},{v:PROTO,t:'start',from,i:11,S:{...S,k:3},prev:null},
+     {v:PROTO,t:'aim',from,i:12,k:0,yaw:1,cock:.5,pad:'x'.repeat(5000)},{v:PROTO,t:'hello',from,i:13,have:{g:1}}];
    const structural=bad.every(m=>validate(m)===null);
    for(const m of bad)tr.send(m);
    // well-formed, but from the wrong sender or for the wrong turn
-   const stranger='ffffffffffffffff',ctxBad=[{v:1,t:'shot',from:stranger,i:20,k:0,...SHOT},{v:1,t:'aim',from:stranger,i:21,k:0,yaw:1,cock:.5},
-     {v:1,t:'shot',from:st(wa).pid,i:22,k:0,...SHOT},{v:1,t:'shot',from,i:23,k:7,...SHOT},{v:1,t:'full',from:stranger,i:24,to:st(wa).pid},{v:1,t:'bye',from:stranger,i:25}];
+   const stranger='ffffffffffffffff',ctxBad=[{v:PROTO,t:'shot',from:stranger,i:20,k:0,...SHOT},{v:PROTO,t:'aim',from:stranger,i:21,k:0,yaw:1,cock:.5},
+     {v:PROTO,t:'shot',from:st(wa).pid,i:22,k:0,...SHOT},{v:PROTO,t:'shot',from,i:23,k:7,...SHOT},{v:PROTO,t:'full',from:stranger,i:24,to:st(wa).pid},{v:PROTO,t:'bye',from:stranger,i:25}];
    for(const m of ctxBad)tr.send(m);
    await p.clock.advance(500);
    const quiet=wa.events.slice(ev0).every(e=>e.type==='status')&&wa.have()===before&&st(wa).status==='playing'&&!st(wa).flying;

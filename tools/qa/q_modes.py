@@ -27,7 +27,7 @@ async def main():
         n=await ev(pg,"[...document.querySelectorAll('#modeSeg button')].map(b=>b.textContent)")
         t.check('the start card offers Ring, Gabbi, Dhoos, Maar and Lag',n==['Ring','Gabbi','Dhoos','Maar','Lag'],str(n))
         await ev(pg,"__d.setVariant('gabbi')");s=await ev(pg,"({solo:document.getElementById('startSolo').hidden,online:document.getElementById('startOnline').parentElement.hidden,play:document.getElementById('startTwo').textContent,p:document.getElementById('stP').textContent})")
-        t.check('a street game is for two players on one device: solo and online are hidden',s['solo'] and s['online'] and s['play']=='Play',str(s))
+        t.check('a street game is for two players: solo is hidden, online rooms are offered',s['solo'] and not s['online'] and s['play']=='Play',str(s))
 
         # ---- the pit catches a slow marble and lets a fast one roll across
         await start(pg,'gabbi');await ev(pg,AWAY)

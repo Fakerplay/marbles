@@ -282,7 +282,8 @@ function syncMesh(b){
   else if(d>1e-5)m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),d/(b.r*S))); // otherwise: rolling without slipping
   b.px=b.x;b.py=b.y;
   m.position.set(b.x*S,b.z*S*b.shrink,b.y*S);m.scale.setScalar(b.r*S*b.shrink);
-  if(VAR!=='ring'&&pitMesh&&pitMesh.visible){const d=Math.hypot(b.x-PIT.x,b.y-PIT.y);if(d<PIT.r+b.r)m.position.y-=Math.max(0,pitDepthAt(Math.max(0,d-b.r*.6))-(d>PIT.r?(d-PIT.r)*1.5:0))*S*Math.min(1,(PIT.r+b.r-d)/b.r)}   // rolling over the hole: down into it
+  if(VAR!=='ring'&&pitMesh&&pitMesh.visible&&b.pitS){const d=Math.hypot(b.x-PIT.x,b.y-PIT.y),fl=pitDepthAt(Math.max(0,d-b.r*.6));m.position.y-=(b.pitS.in?fl:Math.min(fl,b.pitS.f))*S}   // falling into the pit, or down in it
+  else if(VAR!=='ring'&&pitMesh&&pitMesh.visible){const d=Math.hypot(b.x-PIT.x,b.y-PIT.y);if(d<PIT.r+b.r)m.position.y-=Math.max(0,pitDepthAt(Math.max(0,d-b.r*.6))-(d>PIT.r?(d-PIT.r)*1.5:0))*S*Math.min(1,(PIT.r+b.r-d)/b.r)}   // rolling over the hole: down into it
   if(!b.caus)addCaustic(b,...m.userData.caus);
   const h=b.z*S,lift=Math.max(0,1-(h-b.r*S)/6),rr_=b.r*S*b.shrink;                       // the spot slides along the sun's direction and fades as the marble leaves the ground
   b.caus.position.set(m.position.x-SUN_DIR.x*h/SUN_DIR.y,.07,m.position.z-SUN_DIR.z*h/SUN_DIR.y);b.caus.scale.set(rr_*1.25,rr_*2.6,1);
@@ -909,14 +910,43 @@ const MODES={
   lag:{name:'Lag',p:'Both flick toward the pit. Nearest wins the round. First to four.',unit:'rounds'}};
 const usesPit=()=>VAR==='gabbi'||VAR==='dhoos'||VAR==='lag';
 const twoShooters=()=>VAR==='gabbi'||VAR==='maar'||VAR==='lag';
-const inPit=b=>Math.hypot(b.x-PIT.x,b.y-PIT.y)<PIT.r*.8;
+const inPit=b=>{const d=Math.hypot(b.x-PIT.x,b.y-PIT.y);return d<PIT.r*.8||!!(b.pitS&&b.pitS.in&&d<PIT.r)};
 const farOff=b=>Math.hypot(b.x-RING.x,b.y-RING.y)>1150;
 let modeShot={first:null,hitIdle:false},mst={};   // what the shooter touched this shot; the mode's own state
 function bodyAt(x,y){for(const b of marbles)if(!b.out&&b.x===x&&b.y===y)return b;if(striker&&striker.x===x&&striker.y===y)return striker;if(idleB&&idleB.x===x&&idleB.y===y)return idleB;return null}
-// the pit: inside it the ground holds a rolling marble like grass does, and a gentle slope draws it to the middle
+// The pit, as a real hole. A marble whose centre passes the rim starts to fall (g t²/2) while it carries on across the mouth.
+//  - fall as deep as the floor under it  → it lands in the pit and stays there
+//  - reach the far wall: it meets the edge as a ball meets a step as high as it has dropped. It loses speed on the knock
+//    (v' = v(7r-5h)/7r) and climbs out only if what is left lifts it h (v'² > 10/7 g h); otherwise it falls back and stays.
+//    So a hard shot (about 1.5 m/s or more across the middle) crosses the pit, slowed; a gentle one drops in
+// Once in, it rolls on the bowl: the slope pulls it toward the bottom, loose soil soaks up its speed, the walls hold it.
+// The state lives on the marble (b.pitS) and is advanced once per physics step, so it is the same on every machine.
+const PIT_G=PHYS.G,PIT_H=1/480;
+const pitSlope=d=>{const u=Math.min(1,d/PIT.r);return 5*PIT.d*Math.pow(u,4)/PIT.r};
+function pitStep(b,x,y){
+  const dx=x-PIT.x,dy=y-PIT.y,d=Math.hypot(dx,dy),s=b.pitS;
+  if(!s){if(d>=PIT.r)return false;b.pitS={in:false,t:0,f:0};return pitStep(b,x,y)}
+  if(d>PIT.r+b.r+2||(!s.in&&d>=PIT.r)){b.pitS=null;return false}   // moved away (placed elsewhere, or out the near side again)
+  const nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:0,vr=b.vx*nx+b.vy*ny;
+  if(!s.in){
+    s.t+=PIT_H;s.f=(s.v0||0)*s.t+.5*PIT_G*s.t*s.t;
+    const floor=pitDepthAt(Math.max(0,d-b.r*.5));
+    if(s.f>=floor-1){s.in=true;const k=.45;b.vx*=k;b.vy*=k;b.vz=0;sfx.thud(Math.min(900,PIT_G*s.t*.6),0,true);return true}   // down on the floor
+    if(d>=PIT.r-b.r*.35&&vr>0){
+      const h=s.f;if(h<b.r*.95){const v1=vr*(7*b.r-5*h)/(7*b.r),need=10/7*PIT_G*h;   // it meets the far edge h below its centre's start: rolling over a step
+        if(v1*v1>need){const v2=Math.sqrt(v1*v1-need);b.vx+=nx*(v2-vr);b.vy+=ny*(v2-vr);b.pitS=null;sfx.thud(Math.min(700,Math.abs(vr-v2)),0,false);return false}}   // climbs out over the lip, slower
+      s.in=true;b.vx-=nx*vr*1.3;b.vy-=ny*vr*1.3;b.vx*=.6;b.vy*=.6;sfx.thud(Math.min(900,Math.abs(vr)*.6),0,true);return true}   // into the far wall
+    return false}                                     // still falling across the mouth: no ground under it yet
+  // in the pit: the slope draws it down, the soil slows it, the wall keeps it
+  const sl=pitSlope(d),a=PIT_G*5/7*sl/(1+sl*sl)*PIT_H;b.vx-=nx*a;b.vy-=ny*a;
+  const k=1-5*PIT_H;b.vx*=k;b.vy*=k;
+  const wall=PIT.r-b.r*.9;
+  if(d>wall&&vr>0){b.vx-=nx*vr*1.3;b.vy-=ny*vr*1.3;b.x=PIT.x+nx*wall;b.y=PIT.y+ny*wall}
+  return false}   // (plain dirt friction: the slope, not grass-like drag, decides where it ends up)
 {const g0=hooks.inGrass;hooks.inGrass=(x,y)=>{
-  if(usesPit()){const dx=PIT.x-x,dy=PIT.y-y,d=Math.hypot(dx,dy);if(d<PIT.r){const b=bodyAt(x,y);if(b&&d>.5){const a=2400/480;b.vx+=dx/d*a;b.vy+=dy/d*a}return true}}
+  if(usesPit()){const b=bodyAt(x,y);if(b)return pitStep(b,x,y)||g0(x,y);if(Math.hypot(x-PIT.x,y-PIT.y)<PIT.r)return true}   // (no body: the aim guide's prediction)
   return g0(x,y)}}
+{const land0=hooks.land;hooks.land=(b,imp,...r)=>{if(usesPit()&&!b.pitS&&Math.hypot(b.x-PIT.x,b.y-PIT.y)<PIT.r){b.pitS={in:false,t:0,f:0,v0:Math.max(0,imp||0)};return}return land0(b,imp,...r)}}   // coming down over the mouth: there is no ground there, it keeps falling
 {const hit0=hooks.hit;hooks.hit=(a,b,...r)=>{if(VAR!=='ring'&&(a===striker||b===striker)){const o=a===striker?b:a;if(!modeShot.first)modeShot.first=o;if(o===idleB)modeShot.hitIdle=true}return hit0(a,b,...r)}}
 // The pit: the ground has a round hole cut in it (see the ground shader), and under it a bowl of dug earth: steep walls, a rounded
 // bottom, darker the deeper it goes, with a ring of loosened soil and a few clods thrown up around the rim.
@@ -925,16 +955,16 @@ const pitDepthAt=d=>{const u=Math.min(1,d/PIT.r);return PIT.d*(1-Math.pow(u,5))}
 // a low ring of loosened soil that tucks under the ground (so there is no seam), the scooped-out earth heaped on one side,
 // and crumbs scattered around it, more of them on the heap side.
 function makePit(){
-  const rnd=mkRnd(4242),g=new THREE.Group(),R=PIT.r,D=PIT.d,NA=72,NI=18,NL=7,ph=[rnd()*6.3,rnd()*6.3,rnd()*6.3,rnd()*6.3],heap=rnd()*6.3;
-  const edge=t=>R*(1.02+.06*Math.sin(2*t+ph[0])+.04*Math.sin(3*t+ph[1])+.025*Math.sin(5*t+ph[2])+.012*Math.sin(9*t+ph[3]));
+  const rnd=mkRnd(4242),g=new THREE.Group(),R=PIT.r,D=PIT.d,NA=144,NI=18,NL=10,ph=[rnd()*6.3,rnd()*6.3,rnd()*6.3,rnd()*6.3],heap=rnd()*6.3;
+  const edge=t=>R*(1.02+.05*Math.sin(2*t+ph[0])+.035*Math.sin(3*t+ph[1])+.02*Math.sin(5*t+ph[2])+.01*Math.sin(9*t+ph[3]));
   const heapAt=t=>{const d=Math.atan2(Math.sin(t-heap),Math.cos(t-heap));return Math.exp(-d*d/.5)};
   const P=[],C=[],I=[],row=NI+NL+1;
   for(let a=0;a<=NA;a++){const t=a/NA*Math.PI*2,e=edge(t),h=heapAt(t),ct=Math.cos(t),st=Math.sin(t);
     for(let j=0;j<row;j++){let r,y,k;
       if(j<=NI){const u=j/NI;r=u*e;y=-D*(1-Math.pow(u,5))*(.92+.08*Math.sin(3*t+ph[1]));
         k=.1+.5*Math.pow(1-(-y)/D,2.6)}            // dark at the bottom, light only right at the top
-      else{const v=(j-NI)/NL,w=4+h*22,bump=.55+.9*rnd();r=e+v*(8+w)+(rnd()-.5)*3;y=(Math.sin(Math.PI*Math.min(1,v*1.25))*(1+h*4.5)*bump)-(v>.85?(v-.85)*14:0);
-        k=(.6+.28*v)*(.88+.24*rnd())}   // lumpy, not a smooth ring                                 // freshly turned soil, a little darker than the trodden ground
+      else{const v=(j-NI)/NL,w=10+h*22,bump=.55+.9*rnd();r=e+v*(8+w)+(rnd()-.5)*3;y=(Math.sin(Math.PI*Math.min(1,v*1.25))*(.7+h*4)*bump)-(v>.85?(v-.85)*14:0);
+        k=(.66+.3*v)*(.85+.3*rnd())}   // lumpy, not a smooth ring                                 // freshly turned soil, a little darker than the trodden ground
       if(j===NI)y=.4+rnd()*.8;
       P.push(ct*r*S,y*S,st*r*S);C.push(k*.97,k*.81,k*.66)}}
   for(let a=0;a<NA;a++)for(let j=0;j<row-1;j++){const q=a*row+j,n=q+row;I.push(q,n,q+1,q+1,n,n+1)}
@@ -942,30 +972,31 @@ function makePit(){
   const uvs=[];for(let i=0;i<P.length;i+=3){const dz=Math.min(0,P[i+1])*1.6;uvs.push((P[i]*(1-dz/(R*S*.9))+PIT.x*S)/207,-(P[i+2]*(1-dz/(R*S*.9))+PIT.y*S+dz)/207)}   // walls get their own texture, not one smeared down themgeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geo.setIndex(I);geo.computeVertexNormals();
   const tex=A.dirtD;
-  const mat=new THREE.MeshStandardMaterial({map:tex,normalMap:A.dirtN,normalScale:new THREE.Vector2(.8,.8),vertexColors:true,roughness:1,side:THREE.DoubleSide});
+  const mat=new THREE.MeshStandardMaterial({map:tex,normalMap:A.dirtN,normalScale:new THREE.Vector2(1.4,1.4),vertexColors:true,roughness:1,side:THREE.DoubleSide});
   const bowl=new THREE.Mesh(geo,mat);bowl.receiveShadow=true;bowl.castShadow=true;g.add(bowl);
   const cm=new THREE.MeshStandardMaterial({map:tex,color:0x6e5240,roughness:1,flatShading:true}),cg=new THREE.IcosahedronGeometry(1,0);
   for(let i=0;i<46;i++){let t=rnd()*6.3;if(rnd()<.55)t=heap+(rnd()-.5)*1.6;
     const h=heapAt(t),r=edge(t)+3+Math.pow(rnd(),1.6)*(18+h*30),s=.9+Math.pow(rnd(),2)*(2.4+h*2.2);
-    const v=Math.min(1,(r-edge(t))/(8+4+h*22)),y=Math.max(0,Math.sin(Math.PI*Math.min(1,v*1.25))*(1.6+h*5.5));
+    const v=Math.min(1,(r-edge(t))/(8+10+h*22)),y=Math.max(0,Math.sin(Math.PI*Math.min(1,v*1.25))*(1.6+h*5.5));
     const c=new THREE.Mesh(cg,cm);c.scale.set(s*S*(1+rnd()*.6),s*S*.65,s*S);c.rotation.set(rnd()*6,rnd()*6,rnd()*6);
     c.position.set(Math.cos(t)*r*S,(y+s*.3)*S,Math.sin(t)*r*S);c.castShadow=c.receiveShadow=true;g.add(c)}
   for(let i=0;i<7;i++){const t=rnd()*6.3,r=edge(t)*(.35+rnd()*.45),u=r/edge(t),s=.8+rnd()*1.3;   // a few that fell in
     const c=new THREE.Mesh(cg,cm);c.scale.set(s*S,s*S*.6,s*S*1.2);c.rotation.set(rnd()*6,rnd()*6,rnd()*6);
     c.position.set(Math.cos(t)*r*S,(-D*(1-Math.pow(u,5))*.95+s*.3)*S,Math.sin(t)*r*S);c.receiveShadow=true;g.add(c)}
+  let cut=0;for(let a=0;a<360;a++)cut=Math.max(cut,edge(a/360*Math.PI*2));g.userData.cut=cut+.5;   // the ground is opened to the widest point; the soil ring covers the rest
   g.position.set(PIT.x*S,0,PIT.y*S);scene.add(g);return g;
 }
-function showPit(on){if(pitMesh)pitMesh.visible=on;const u=groundMat&&groundMat.userData.pit;if(u)u.value.set(PIT.x*S,PIT.y*S,on?PIT.r*S:0,on?1:0);shDirty=true}
+function showPit(on){if(pitMesh)pitMesh.visible=on;const u=groundMat&&groundMat.userData.pit;if(u)u.value.set(PIT.x*S,PIT.y*S,on?(pitMesh&&pitMesh.userData.cut||PIT.r)*S:0,on?1:0);shDirty=true}
 // a marble that drops into the pit sits low in it, a little off the middle so several can be seen
 function sink(m,owner){
-  m.out=true;m.sunk=true;m.owner=owner;if(!captured.includes(m))captured.push(m);m.vx=m.vy=m.vz=0;
+  m.pitS=null;m.out=true;m.sunk=true;m.owner=owner;if(!captured.includes(m))captured.push(m);m.vx=m.vy=m.vz=0;
   const k=captured.filter(c=>c.sunk).length,a=k*2.4,rr_=k<2?0:PIT.r*(k<7?.36:.55);m.mesh.visible=true;m.mesh.position.set((PIT.x+Math.cos(a)*rr_)*S,(m.r-pitDepthAt(rr_)+(k>6?m.r*1.2:0))*S,(PIT.y+Math.sin(a)*rr_)*S);m.caus&&(m.caus.visible=false);
   if(owner>=0){trayDot(m);players[owner].score++;players[owner].shown=players[owner].score}
   fx.dust(PIT.x*S,PIT.y*S,.5,0,0,DUSTC,1.1);sfx.collect&&sfx.collect(0);
 }
 // out of the pit again, onto open ground near it
 function unsink(m,rnd_){
-  const o=m.owner,i=captured.indexOf(m);if(i>=0)captured.splice(i,1);m.out=false;m.sunk=false;
+  m.pitS=null;const o=m.owner,i=captured.indexOf(m);if(i>=0)captured.splice(i,1);m.out=false;m.sunk=false;
   if(o>=0){players[o].score--;players[o].shown=players[o].score;const t=$('p'+o).querySelector('.tray');t.textContent='';for(const c of captured)if(c.owner===o)trayDot(c)}
   m.owner=-1;const q=openSpot(rnd_||Math.random);putBack(m,q.x,q.y);
 }

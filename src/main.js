@@ -948,10 +948,11 @@ const RULES={
     ['Who goes first changes each round.'],
     ['First to four rounds wins.']]}};
 let howV='ring';
+for(const b of document.querySelectorAll('.modes button[data-m]'))b.insertAdjacentHTML('afterbegin','<span class="orb" aria-hidden="true"></span>');   // each game's own marble
 function showHow(v){howV=MODES[v]?v:'ring';const R=RULES[howV],L=(howV==='ring'&&mode===1&&!online)?R.solo:R.two;
   for(const b of $('howSeg').children){const on=b.dataset.m===howV;b.setAttribute('aria-pressed',on);b.setAttribute('aria-selected',on)}
-  $('howGoal').textContent=MODES[howV].name+': '+R.goal;
-  const ol=$('howList');ol.textContent='';for(const [t,n] of L){const li=document.createElement('li');li.textContent=t;if(n){const sp=document.createElement('span');sp.textContent=' '+n;li.appendChild(sp)}ol.appendChild(li)}}
+  const g=$('howGoal');g.textContent='';g.dataset.m=howV;g.insertAdjacentHTML('afterbegin','<span class="orb" aria-hidden="true"></span>');g.append(MODES[howV].name+': '+R.goal);
+  const ol=$('howList');ol.textContent='';for(const [t,n] of L){const li=document.createElement('li'),d=document.createElement('div');d.textContent=t;if(n){const sp=document.createElement('span');sp.textContent=' '+n;d.appendChild(sp)}li.appendChild(d);ol.appendChild(li)}}
 const usesPit=()=>VAR==='gabbi'||VAR==='dhoos'||VAR==='lag';
 const twoShooters=()=>VAR==='gabbi'||VAR==='maar'||VAR==='lag';
 const inPit=b=>{const d=Math.hypot(b.x-PIT.x,b.y-PIT.y);return d<PIT.r*.8||!!(b.pitS&&b.pitS.in&&d<PIT.r)};
@@ -1461,7 +1462,7 @@ let gameSeen=false;   // has a game been on screen since the page loaded?
 function sheet(id){
   if(openSheet&&!id){if(gameSeen)governor.reset();else{gameSeen=true;governor.reset(quality.GOV.loadWarmMs)}}   // a sheet closes: the governor starts over (the first game of the page gets the long warm-up)
   openSheet=id||null;for(const s of SHEETS)$(s).hidden=s!==id;paused=!online&&(id==='menu'||id==='how');   // an online game never pauses: its menu is an overlay
-  document.body.classList.toggle('sh',!!id);   // a sheet is up: the game's banners and tips step back
+  document.body.classList.toggle('sh',!online&&(id==='how'||id==='menu'||id==='jar'));   // a sheet is up: the game's banners and tips step back
   document.body.classList.toggle('veil',id==='start'||(id==='how'&&howBack==='start')||(!!id&&state==='intro'));
   if(id){cancelPull(true);const b=[...$(id).querySelectorAll('button')].find(x=>x.getClientRects().length);if(b)b.focus({preventScroll:true})}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
@@ -1470,10 +1471,10 @@ function syncSeg(){for(const b of $('sndSeg').children)b.setAttribute('aria-pres
 function syncGfx(){const d=quality.describe();for(const b of $('gfxSeg').children)b.setAttribute('aria-pressed',b.dataset.v===d.mode);$('gfxNote').hidden=!d.reloadNeeded;for(const b of $('statSeg').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===diag.isOpen)}
 function setStats(on){if(state==='load')return;if(on)diag.open();else diag.close();store.set('stats',on?1:0);syncGfx()}
 function setMute(m){sfx.setMuted(m);store.set('mute',m?1:0);const b=$('sndBtn');b.classList.toggle('muted',m);b.setAttribute('aria-label',m?'Sound off':'Sound on');syncSeg()}
-function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('gameModes').textContent=online?'Leave room and choose game mode':'Solo, two players or online';$('mnGame').hidden=online;for(const b of $('mnSeg').children)b.setAttribute('aria-pressed',b.dataset.m===VAR);if(!online)$('mnP').textContent=MODES[VAR].name+' · '+(mode===2?'Two players':'Solo');
+function openMenu(){if(state==='load'||state==='intro'||openSheet)return;$('mnH').textContent=online?'Menu':'Paused';if(online)withCode($('mnP'),'Online · room ');else $('mnP').textContent=mode===2?'Two players':'Solo';$('gameModes').textContent=online?'Leave room and choose game mode':'Solo or online';$('mnGame').hidden=online;for(const b of $('mnSeg').children)b.setAttribute('aria-pressed',b.dataset.m===VAR);if(!online)$('mnP').textContent=MODES[VAR].name+' · '+(mode===2?'Two players':'Solo');
   $('newBtn').hidden=online;syncSeg();sheet('menu')}
 function newGame(m){if(state==='load'||online)return;if(m)mode=m;if(VAR!=='ring')mode=2;sheet(null);setup()}
-function setVariant(v){VAR=MODES[v]?v:'ring';store.set('variant',VAR);$('stP').textContent=MODES[VAR].p;$('modeNm').textContent=MODES[VAR].name;$('startHow').textContent='How '+MODES[VAR].name+' works';
+function setVariant(v){VAR=MODES[v]?v:'ring';store.set('variant',VAR);$('stP').textContent=MODES[VAR].p;$('modeNm').textContent=MODES[VAR].name;document.body.dataset.m=VAR;$('startHow').textContent='How '+MODES[VAR].name+' works';
   for(const b of $('modeSeg').children)b.setAttribute('aria-pressed',b.dataset.m===VAR);
   $('startSolo').hidden=VAR!=='ring';$('startOnline').parentElement.hidden=false;$('startTwo').textContent=VAR==='ring'?'Two players':'Play';
   if(state==='intro'){if(VAR!=='ring')mode=2;setup(true)}}

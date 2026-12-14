@@ -35,7 +35,7 @@ walk(man)
 # the chunks esbuild splits off for online play (net.<h>.js, net_supabase.<h>.js) and the helpers they share with the game (chunk.<h>.js)
 chunks=sorted(f for f in files if re.fullmatch(r'(chunk|net|net_supabase)\.[A-Z0-9]{8}\.js',f))
 cjs={f:rb(W,f).decode('utf8') for f in chunks}
-fixed={'index.html',B,B+'.LEGAL.txt','assets/manifest.json','online.json',*chunks,*[f+'.LEGAL.txt' for f in chunks if f+'.LEGAL.txt' in files],'fonts/inter-400.woff2','fonts/inter-500.woff2','favicon.ico','icon.svg','apple-touch-icon.png','social.jpg','CREDITS.txt'}
+fixed={'index.html','_headers',B,B+'.LEGAL.txt','assets/manifest.json','online.json',*chunks,*[f+'.LEGAL.txt' for f in chunks if f+'.LEGAL.txt' in files],'fonts/inter-400.woff2','fonts/inter-500.woff2','favicon.ico','icon.svg','apple-touch-icon.png','social.jpg','CREDITS.txt'}
 want=fixed|{'assets/'+u for u in listed}
 check('www/ holds exactly the release layout: page, bundle, licence file, split-off chunks, online.json, manifest and the files it lists, two fonts, four pictures, credits',set(files)==want,'missing %s extra %s'%(sorted(want-set(files)),sorted(set(files)-want)))
 badm=[u for u,e in listed.items() if 'assets/'+u not in files or ('bytes' in e and e['bytes']!=os.path.getsize(files['assets/'+u])) or ('v' in e and e['v']!=hashlib.sha256(rb(files['assets/'+u])).hexdigest()[:8])]
@@ -69,7 +69,7 @@ if okc and oc.get('transport')=='supabase':check('online.json for Supabase holds
 check('the bundle has no source map reference and still carries the debug hook names (no property mangling)','sourceMappingURL' not in js and '__d' in js and 'applyQuality' in js)
 local=html.replace('"'+site,'"') if site else html   # with --site-url the preview picture has a full address
 refs=set(re.findall(r'''(?:href|src|content)="([^"#?:]+\.[a-z0-9]+)(?:\?v=[0-9a-f]{8})?"''',local))|set(re.findall(r'url\(([^)?]+)(?:\?v=[0-9a-f]{8})?\)',local))
-loose=[f for f in files if f not in refs and not f.startswith('assets/') and f not in(B+'.LEGAL.txt','CREDITS.txt','index.html','online.json') and f not in refd and not (f.endswith('.LEGAL.txt') and f[:-10] in chunks)]
+loose=[f for f in files if f not in refs and not f.startswith('assets/') and f not in(B+'.LEGAL.txt','CREDITS.txt','index.html','online.json','_headers') and f not in refd and not (f.endswith('.LEGAL.txt') and f[:-10] in chunks)]
 check('every file outside assets/ is referenced by the page, except the two standalone texts (credits, licence comments), online.json (read by net.<h>.js) and the chunks (imported by the bundle)',not loose and (B+'.LEGAL.txt') in js,str(loose))
 stamped=[f for f in('fonts/inter-400.woff2','fonts/inter-500.woff2','favicon.ico','icon.svg','apple-touch-icon.png','social.jpg') if (f+'?v='+hashlib.sha256(rb(W,f)).hexdigest()[:8]) not in html]
 check('font and picture addresses in the page carry ?v=<hash of the file>',not stamped,str(stamped))

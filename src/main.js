@@ -1446,7 +1446,7 @@ function netLeave(){   // Leave: say bye, forget the room, back to the start car
   if(was||state!=='intro')setup(true);sheet('start');
 }
 function netRematch(){if(net.room&&net.room.rematch()){$('again').disabled=true;netNote('Waiting for your friend…')}}
-$('startOnline').onclick=()=>netOpen();$('onBack').onclick=()=>sheet('start');
+$('startOnline').onclick=e=>whenWarm(e.currentTarget,()=>netOpen());$('onBack').onclick=()=>sheet('start');
 $('onCreate').onclick=()=>netJoin('',true);$('onJoin').onclick=()=>netJoin($('onCode').value,false);
 $('onCode').addEventListener('input',e=>{const t=e.target,v=t.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(v!==t.value)t.value=v;$('onMsg').hidden=true});
 $('rmLeave').onclick=()=>netLeave();
@@ -1481,7 +1481,7 @@ function setVariant(v){VAR=MODES[v]?v:'ring';store.set('variant',VAR);$('stP').t
 $('menuBtn').onclick=openMenu;$('resume').onclick=()=>sheet(null);$('newBtn').onclick=()=>newGame();$('again').onclick=()=>online?netRematch():newGame();
 $('gameModes').onclick=netLeave;$('overSwap').onclick=()=>online?netLeave():VAR!=='ring'?sheet('start'):newGame(mode===2?1:2);
 $('modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setVariant(b.dataset.m)};setVariant(store.d.variant||'ring');
-$('startTwo').onclick=()=>newGame(2);$('startSolo').onclick=()=>newGame(1);
+$('startTwo').onclick=e=>whenWarm(e.currentTarget,()=>newGame(2));$('startSolo').onclick=e=>whenWarm(e.currentTarget,()=>newGame(1));
 let jarBack='start';$('startJar').onclick=()=>{jarBack='start';showJar();sheet('jar')};$('ovJar').onclick=()=>{jarBack='over';showJar();sheet('jar')};$('jarOk').onclick=()=>sheet(jarBack);
 $('jarG').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('shooter',+b.dataset.k);showJar();
   const me=online?net.seat:0;if(players[me]&&state!=='moving'&&state!=='snap'){players[me].col=styleOf(+b.dataset.k);if(cur===me&&striker&&!steelOn){dropBody(striker);striker.mesh=makeMarble(SR,players[me].col);syncMesh(striker)}updHud()}};
@@ -1679,6 +1679,10 @@ function draw(now,raw){
 let envTrimmed=false;
 function trimEnv(){envTrimmed=true;try{const env=renderer.properties.get(groundMat).envMap;if(!env)return;
   for(const t of diag.buffers())if(t.texture.mapping===THREE.CubeUVReflectionMapping&&t.texture!==env)t.dispose()}catch(_){}}
+// Until the warm-up behind the start card is done, a button that starts a game says so and waits for it, then goes on.
+let warmP=null;const warmWait=[];
+function whenWarm(btn,go){if(!warmP)return go();if(btn.dataset.wait)return;const t=btn.textContent;btn.dataset.wait=1;btn.textContent='Getting ready…';btn.setAttribute('aria-busy','true');
+  warmWait.push(()=>{btn.textContent=t;delete btn.dataset.wait;btn.removeAttribute('aria-busy');go()})}
 const ROOM=new URLSearchParams(location.search).get('room');   // arrived by a room link (or reloaded inside a room)
 const INTRO=!DBG||/intro/.test(location.search)||ROOM!==null;   // the debug URL drops straight into a game, as test tools expect
 const loadBar=$('loadB').firstElementChild;
@@ -1698,8 +1702,12 @@ loadAll({texSet:Q.texSet,onProgress:(n,total,phase)=>{loadBar.style.width=(total
   setup(INTRO);
   // Still behind the loading screen ("Preparing the scene…"): compile, upload and draw everything now (warmUp), so the first frames the
   // player sees do not stall. The wait for the compiler is bounded, because a browser may never report completion in a background tab.
-  try{await warmUp()}catch(e){console.warn('Warm-up skipped',e)}
-  $('load').remove();if(INTRO)sheet('start');else{document.body.classList.remove('veil');gameSeen=true}
+  if(INTRO){   // the player reads the start card while the warm-up runs; the scene fades in behind it when it is done
+    $('load').remove();document.body.classList.add('warming');sheet('start');
+    const v0=VAR;warmP=warmUp().catch(e=>console.warn('Warm-up skipped',e)).then(()=>{warmP=null;document.body.classList.remove('warming');if(VAR!==v0&&state==='intro')setVariant(VAR);for(const f of warmWait.splice(0))f()});
+    await warmP;
+  }else{try{await warmUp()}catch(e){console.warn('Warm-up skipped',e)}
+    $('load').remove();document.body.classList.remove('veil');gameSeen=true}
   if(DBG)window.__d.ready=true;
   if(ROOM!==null)netJoin(ROOM,false);
   governor.reset(quality.GOV.loadWarmMs);requestAnimationFrame(t=>{last=t;frame(t)});   // the first frame starts the clock: nothing of the loading time counts as game time

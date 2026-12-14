@@ -187,7 +187,9 @@ def release(out,site_url,stats):
     www=os.path.join(out,'www');tmp=os.path.join(out,'.tmp');os.makedirs(tmp,exist_ok=True)
     try:name,js,legal,comp,per,chunks,static=bundle(tmp)
     finally:shutil.rmtree(tmp,ignore_errors=True)
-    html=head(site_url,''.join('<link rel="modulepreload" href="%s">'%f for f in [name]+static))+'<script type="module" src="%s"></script>\n</body></html>\n'%name
+    hd=json.loads(rd(os.path.join(D,'shared','assets','manifest.json')))['shared']['hand']
+    early='<link rel="preload" href="assets/manifest.json" as="fetch" crossorigin><link rel="preload" href="assets/%s?v=%s" as="fetch" crossorigin>'%(hd['url'],hd['v'])   # fetched while the code downloads, not after it
+    html=head(site_url,''.join('<link rel="modulepreload" href="%s">'%f for f in [name]+static)+early)+'<script type="module" src="%s"></script>\n</body></html>\n'%name
     # nothing in the page or the bundle may name another website
     bad=urlscan.scan_page(html,site_url);jbad,inert=urlscan.scan_js(js.decode('utf8'))
     if bad:die('index.html references another website: '+', '.join(sorted(set(bad))))
@@ -218,6 +220,7 @@ def release(out,site_url,stats):
     md,txt=credits(nm);wr(os.path.join(www,'CREDITS.txt'),txt);wr(os.path.join(out,'CREDITS.md'),md)
     shutil.copy(os.path.join(D,'static','README.md'),os.path.join(out,'README.md'))
     for f in sorted(os.listdir(os.path.join(D,'static','hosting'))):wr(os.path.join(out,'hosting',f),rd(os.path.join(D,'static','hosting',f),'rb'))
+    wr(os.path.join(www,'_headers'),rd(os.path.join(D,'static','hosting','_headers'),'rb'))   # Netlify and Cloudflare Pages read it from the published folder: repeat visits come from the cache
     # the zip: the four entries, in a fixed order with fixed dates so that the same input gives the same file
     names=[]
     for top in('README.md','CREDITS.md','hosting','www'):

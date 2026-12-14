@@ -85,7 +85,7 @@ async def main():
                 for c in re.findall(r'"\./((?:chunk|net|net_supabase)\.[A-Z0-9]{8}\.js)"',todo.pop()):
                     if c not in seen_js:seen_js[c]=get(c)[1].decode('utf8');todo.append(seen_js[c])
             chunks=set(seen_js)-{B};used|=chunks|{c+'.LEGAL.txt' for c in chunks if c+'.LEGAL.txt' in seen_js[c]}|({'online.json'} if any('online.json' in t for t in seen_js.values()) else set())
-            standalone={'CREDITS.txt'};stray=sorted(set(disk)-used-standalone);gone=sorted((used|standalone)-set(disk));differ=[]
+            standalone={'CREDITS.txt','_headers'};stray=sorted(set(disk)-used-standalone);gone=sorted((used|standalone)-set(disk));differ=[]
             for f,pth in sorted(disk.items()):
                 try:
                     st,body,ct=get(f)

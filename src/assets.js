@@ -101,7 +101,8 @@ function decodeHand(bytes){
 //       hand : see decodeHand
 //       info : {texSet, files:[{key,url,bytes,width,height}], gpuBytes, totalBytes, skyDecodeMs} }
 export async function loadAll({texSet='full',onProgress=()=>{}}={}){
-  const res=await fetch(DIR+'manifest.json',{cache:'no-cache'});if(!res.ok)throw new Error('manifest.json: HTTP '+res.status);
+  const res=await fetch(DIR+'manifest.json');   // (no-cache comes from the server; a plain request reuses the page's early fetch)
+  if(!res.ok)throw new Error('manifest.json: HTTP '+res.status);
   const man=await res.json();if(man.version!==1)throw new Error('Unknown asset manifest version: '+man.version);
   if(!man.sets[texSet])texSet='full';
   const set=man.sets[texSet],sh=man.shared;

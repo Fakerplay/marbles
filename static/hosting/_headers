@@ -1,5 +1,5 @@
 # Optional sample for Netlify and Cloudflare Pages. The site works without it.
-# To use it, copy this file into the folder you publish, next to index.html.
+# The build puts a copy in www/, next to index.html, so uploading www/ is enough.
 # It assumes the site is at the domain root; for a sub-folder, put that folder's path in front of every address below.
 # Both hosts compress text files and set content types by themselves, so this file only sets caching.
 # The rules are written so that no two of them match the same file (both hosts would join the values).
@@ -21,6 +21,8 @@
 /chunk.*.js
   Cache-Control: public, max-age=31536000, immutable
 /net.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/net_*.js
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
